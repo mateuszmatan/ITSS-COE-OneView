@@ -10,7 +10,13 @@ import {
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { AbstractControl, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { of } from 'rxjs';
-import { BuildTool, DeployTarget, ServiceRequest, changesDatabase } from '../core/models';
+import {
+  BuildTool,
+  DeployTarget,
+  ServiceRequest,
+  SourceInspection,
+  changesDatabase,
+} from '../core/models';
 import { revalidateAll } from '@common/shared/form-controls';
 import { DIALOG } from '@common/ui/dialog';
 import { FORM_FIELD } from '@common/ui/form-field';
@@ -59,6 +65,8 @@ export interface ServiceDialogData {
   defaults: WizardDefaults;
   sources?: readonly CopySource[];
   agents?: FormControl<string>;
+  /** Whether OneView can read the sources of a repository to fill the service; null when not known. */
+  autofill?: boolean | null;
 }
 
 @Component({
@@ -112,6 +120,8 @@ export interface ServiceDialogData {
         [productCode]="data.defaults.productCode"
         [defaults]="data.defaults.settings"
         [submitted]="true"
+        [autofill]="data.autofill ?? null"
+        (sourcesInspected)="useAgentsOf($event)"
       />
     </div>
     <div class="modal-footer">
@@ -296,6 +306,11 @@ export class ServiceDialog {
     this.copyFrom.setValue(null, { emitEvent: false });
     prefillAgents(this.data.agents, imported.agentLabels);
     this.imported.set(imported);
+  }
+
+  /** The Jenkins agents the Jenkinsfile of the repository names start the agents of the pipelines. */
+  protected useAgentsOf(inspection: SourceInspection): void {
+    prefillAgents(this.data.agents, inspection.jenkinsfile?.agentLabels ?? null);
   }
 
   protected save(): void {

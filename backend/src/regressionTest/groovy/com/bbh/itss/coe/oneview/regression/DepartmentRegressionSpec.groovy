@@ -95,7 +95,7 @@ class DepartmentRegressionSpec extends OneViewSpecification {
         api.get("/api/products?search=${URLEncoder.encode(department.name.toUpperCase(), 'UTF-8')}").json*.id as Set ==
                 [ledger.id, payments.id] as Set
         api.get("/api/products/$ledger.id").json.keySet() as List ==
-                ['id', 'code', 'name', 'description', 'ownerTeam', 'contactEmail', 'departmentId', 'version', 'createdAt',
+                ['id', 'code', 'name', 'description', 'ownerTeam', 'contactEmail', 'apolloId', 'departmentId', 'version', 'createdAt',
                  'updatedAt', 'services']
     }
 

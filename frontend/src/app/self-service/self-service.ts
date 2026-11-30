@@ -33,7 +33,14 @@ import {
   tap,
 } from 'rxjs';
 import { OneViewContext } from '@common/context/oneview-context';
-import { PipelinesApi, ProductsApi, ServiceTemplateApi, SettingsApi } from '../core/api';
+import {
+  BitbucketAutomationApi,
+  JenkinsAutomationApi,
+  PipelinesApi,
+  ProductsApi,
+  ServiceTemplateApi,
+  SettingsApi,
+} from '../core/api';
 import { errorMessage, fieldProblems } from '@common/core/errors';
 import { Department, Product } from '../core/models';
 import { Notifier } from '@common/core/notifier';
@@ -46,8 +53,8 @@ import {
 } from '../core/sections';
 import { HasUnsavedChanges } from '@common/core/unsaved-changes';
 import { byDepartment } from '@common/departments/departments';
-import { jenkinsfile, sharedJobReason, sharedRunsNote } from '../products/jenkinsfile';
-import { deploysToDv } from '../products/product-form-model';
+import { jenkinsfile, sharedRunsNote } from '../products/jenkinsfile';
+import { APOLLO_ID_HELP, apolloIdControl, deploysToDv } from '../products/product-form-model';
 import { commaItems, filled, joinWords, max, text } from '@common/shared/form-controls';
 import { errorText } from '@common/shared/form-errors';
 import { counted } from '@common/shared/formatting';
@@ -66,7 +73,6 @@ import {
   deploys,
   fromService,
   jenkinsJobs,
-  jobName,
   notLoaded,
   pipelineChoices,
   pipelineLabel,
@@ -79,6 +85,7 @@ import {
   servicesToStart,
   takesDefaults,
 } from './self-service-model';
+import { JenkinsJobCreator } from './jenkins-job-creator';
 import { ServiceDialog, ServiceDialogData } from './service-dialog';
 import { DepartmentsApi } from '@common/core/api';
 
@@ -100,6 +107,7 @@ const STEPS = ['Product', 'Pipeline', 'Services', 'Review', 'Next steps'];
     FORM_FIELD,
     OvLoading,
     ChoiceTiles,
+    JenkinsJobCreator,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './self-service.html',
@@ -124,8 +132,7 @@ export class SelfService implements HasUnsavedChanges {
   protected readonly errorMessage = errorMessage;
   protected readonly notLoaded = notLoaded;
   protected readonly preparation = preparation;
-  protected readonly jobName = jobName;
-  protected readonly sharedJobReason = sharedJobReason;
+  protected readonly apolloIdHelp = APOLLO_ID_HELP;
   protected readonly sharedRunsNote = sharedRunsNote;
   protected readonly pipelineNames = pipelineNames;
 
@@ -238,6 +245,15 @@ export class SelfService implements HasUnsavedChanges {
     { initialValue: null },
   );
   private readonly library = computed(() => this.settings()?.platform.jenkinsLibrary);
+  protected readonly jenkinsUrl = computed(() => this.settings()?.platform.jenkinsUrl ?? null);
+  /** Whether OneView reads Bitbucket by itself, so that a service can be filled from its sources. */
+  private readonly autofill = toSignal(inject(BitbucketAutomationApi).ready(), {
+    initialValue: null,
+  });
+  /** Whether OneView creates Jenkins jobs by itself, which the Next steps then offer. */
+  protected readonly jenkinsAutomated = toSignal(inject(JenkinsAutomationApi).ready(), {
+    initialValue: null,
+  });
   private readonly serviceDefaults = computed(() => this.settings()?.serviceDefaults ?? null);
   private readonly templateApi = inject(ServiceTemplateApi);
   protected readonly serviceTemplate = rxResource({ stream: () => this.templateApi.get() });
@@ -270,6 +286,7 @@ export class SelfService implements HasUnsavedChanges {
     name: text('', filled, max(200), (control: AbstractControl) => this.nameInUse(control)),
     ownerTeam: text('', max(200)),
     contactEmail: text('', Validators.email, max(320)),
+    apolloId: apolloIdControl(),
   });
   protected readonly productId = new FormControl<number | null>(null);
   protected readonly agents = agentLabels('', false);
@@ -537,6 +554,7 @@ export class SelfService implements HasUnsavedChanges {
             request: service.serviceRequest ?? this.storedOf(service)!,
           })),
           agents: this.agents,
+          autofill: this.autofill(),
         },
       })
       .closed.subscribe((service) => {

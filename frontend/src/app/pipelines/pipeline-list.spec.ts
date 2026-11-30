@@ -249,10 +249,7 @@ describe('PipelineList', () => {
         text(link),
         link.getAttribute('href'),
       ]),
-    ).toEqual([
-      ['Create a pipeline step by step', '/pipelines/new'],
-      ['Set up pipelines in Self-service', '/self-service'],
-    ]);
+    ).toEqual([['Set up pipelines in Self-service', '/self-service']]);
 
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     gridCell(third, 'type').click();

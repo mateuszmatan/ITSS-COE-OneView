@@ -1,9 +1,10 @@
 package com.bbh.itss.coe.oneview.application.jenkins
 
-import com.bbh.itss.coe.oneview.application.jenkins.port.out.GenericUserSecretPort
+import com.bbh.itss.coe.oneview.application.automation.port.out.GenericUserSecretPort
 import com.bbh.itss.coe.oneview.application.jenkins.port.out.JenkinsAutomationRepositoryPort
 import com.bbh.itss.coe.oneview.application.jenkins.port.out.JenkinsPort
-import com.bbh.itss.coe.oneview.domain.jenkins.GenericLogin
+import com.bbh.itss.coe.oneview.domain.automation.GenericLogin
+import com.bbh.itss.coe.oneview.domain.automation.GenericUserAccount
 import com.bbh.itss.coe.oneview.domain.jenkins.JenkinsAutomation
 import com.bbh.itss.coe.oneview.domain.jenkins.JenkinsAutomationSettings
 import spock.lang.Specification
@@ -12,8 +13,8 @@ import java.time.Instant
 
 class JenkinsAutomationServiceSpec extends Specification {
 
-    static final JenkinsAutomationSettings READY = JenkinsAutomationSettings.builder().genericUser('svc-oneview')
-            .oisHost('ois-qc.bbh.com').oisApiKey('a2a-key').build()
+    static final JenkinsAutomationSettings READY = JenkinsAutomationSettings.builder()
+            .account(new GenericUserAccount('svc-oneview', 'ois-qc.bbh.com', 'a2a-key')).build()
 
     JenkinsAutomationRepositoryPort repository = Mock()
     GenericUserSecretPort secrets = Mock()
@@ -33,11 +34,12 @@ class JenkinsAutomationServiceSpec extends Specification {
         repository.load() >> Optional.of(new JenkinsAutomation(READY, 2, Instant.EPOCH))
 
         when:
-        service.update(2, READY.toBuilder().oisApiKey(null).pollSchedule('H/2 * * * *').build())
+        service.update(2, READY.toBuilder().account(new GenericUserAccount('svc-oneview', 'ois-qc.bbh.com', null))
+                .pollSchedule('H/2 * * * *').build())
 
         then:
         1 * repository.save({ JenkinsAutomation saved ->
-            saved.version() == 2 && saved.settings().oisApiKey() == 'a2a-key' &&
+            saved.version() == 2 && saved.settings().account().oisApiKey() == 'a2a-key' &&
                     saved.settings().pollSchedule() == 'H/2 * * * *'
         }) >> { JenkinsAutomation saved -> saved }
     }
@@ -80,7 +82,8 @@ class JenkinsAutomationServiceSpec extends Specification {
 
         then:
         !check.ok()
-        check.message().contains('the generic user, the OIS host, the OIS API key')
+        check.message() == 'OneView cannot create Jenkins jobs by itself yet: an administrator has to set the' +
+                ' generic user, the OIS host, the OIS API key under Admin, Jenkins automation.'
         0 * secrets._
         0 * jenkins._
     }

@@ -2020,6 +2020,20 @@ export function applyProductProblems(form: ProductForm, problems: FieldProblem[]
   );
 }
 
+export const APOLLO_ID_HELP =
+  'The unique ID of the application in Apollo, the application inventory of BBH. Optional; no two products may carry the same one.';
+
+/** The control of the Apollo ID of a product: optional, at most 100 characters, without spaces. */
+export const apolloIdControl = () =>
+  text(
+    '',
+    max(100),
+    matching(
+      /^[A-Za-z0-9][A-Za-z0-9._:-]*$/,
+      'Letters, digits and . _ : - only, starting with a letter or a digit',
+    ),
+  );
+
 export function createProductForm() {
   const form = new FormGroup({
     code: text('', filled, Validators.pattern(PRODUCT_CODE)),
@@ -2027,6 +2041,7 @@ export function createProductForm() {
     description: text('', max(4000)),
     ownerTeam: text('', max(200)),
     contactEmail: text('', Validators.email, max(320)),
+    apolloId: apolloIdControl(),
     departmentId: new FormControl<number | null>(null, Validators.required),
     agentLabels: agentLabels('', false),
     services: new FormArray<ServiceForm>([]),
@@ -2055,6 +2070,7 @@ export function patchProduct(form: ProductForm, product: Product): void {
     description: product.description ?? '',
     ownerTeam: product.ownerTeam ?? '',
     contactEmail: product.contactEmail ?? '',
+    apolloId: product.apolloId ?? '',
     departmentId: product.departmentId,
   });
   form.controls.services.clear();
@@ -2098,6 +2114,7 @@ export function toProductRequest(form: ProductForm, version: number | null): Pro
     description: optional(value.description),
     ownerTeam: optional(value.ownerTeam),
     contactEmail: optional(value.contactEmail),
+    apolloId: optional(value.apolloId),
     departmentId: value.departmentId,
     version,
     services: form.controls.services.controls.map(toServiceRequest),
@@ -2316,6 +2333,7 @@ const section = (
 
 export const SERVICE_SECTIONS: ServiceSection[] = [
   section('general', 'General', 'badge', ['name', 'description']),
+  section('scm', 'Bitbucket', 'merge', ['scm']),
   section('build', 'Build', 'build', ['build', 'nodeBuild']),
   section('database', 'Database changes', 'storage', ['database', 'databaseTargets'], onLiquibase),
   section('unitTests', 'Unit tests and coverage', 'fact_check', ['unitTests']),
@@ -2333,7 +2351,6 @@ export const SERVICE_SECTIONS: ServiceSection[] = [
   section('appScan', 'AppScan SAST and DAST', 'security', ['appScan']),
   section('sonar', 'SonarQube', 'analytics', ['sonar']),
   section('nexusIq', 'Nexus IQ', 'inventory', ['nexusIq', 'nexusIqApplications']),
-  section('scm', 'Bitbucket', 'merge', ['scm']),
   section('goldenFix', 'GoldenFix', 'auto_fix_high', [
     'goldenFix',
     'versionCatalogs',

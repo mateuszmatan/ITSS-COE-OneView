@@ -330,6 +330,11 @@ final class Fixtures {
             }
 
             @Override
+            Optional<ProductIdentity> findProductByApolloId(String apolloId) {
+                Optional.ofNullable((args.byApolloId as Map)?.get(apolloId) as ProductIdentity)
+            }
+
+            @Override
             boolean departmentExists(long id) {
                 id in (args.departments ?: [DEPARTMENT_ID])
             }

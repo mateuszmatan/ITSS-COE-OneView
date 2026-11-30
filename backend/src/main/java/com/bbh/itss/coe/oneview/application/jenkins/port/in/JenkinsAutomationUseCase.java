@@ -1,5 +1,6 @@
 package com.bbh.itss.coe.oneview.application.jenkins.port.in;
 
+import com.bbh.itss.coe.oneview.application.automation.ConnectionCheck;
 import com.bbh.itss.coe.oneview.domain.jenkins.JenkinsAutomation;
 import com.bbh.itss.coe.oneview.domain.jenkins.JenkinsAutomationSettings;
 
@@ -14,7 +15,4 @@ public interface JenkinsAutomationUseCase {
      * is the result, with its reason, not an exception.
      */
     ConnectionCheck check(String jenkinsUrl);
-
-    record ConnectionCheck(boolean ok, String message) {
-    }
 }

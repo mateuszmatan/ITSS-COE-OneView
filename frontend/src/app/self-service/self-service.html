@@ -100,6 +100,18 @@
               <ov-hint>Where the DevSecOps team can reach the product's owners</ov-hint>
               <ov-error>{{ errorText(productForm.controls.contactEmail) }}</ov-error>
             </ov-form-field>
+            <ov-form-field [help]="apolloIdHelp">
+              <ov-label>Apollo ID</ov-label>
+              <input
+                ovInput
+                class="mono"
+                formControlName="apolloId"
+                placeholder="APM0012345"
+                autocomplete="off"
+              />
+              <ov-hint>The ID of the application in Apollo</ov-hint>
+              <ov-error>{{ errorText(productForm.controls.apolloId) }}</ov-error>
+            </ov-form-field>
           </form>
         } @else {
           <div class="fields">
@@ -127,6 +139,8 @@
             <dl class="rows">
               <dt>Owner team</dt>
               <dd>{{ product.ownerTeam ?? 'not set' }}</dd>
+              <dt>Apollo ID</dt>
+              <dd>{{ product.apolloId ?? 'not set' }}</dd>
               <dt>Services</dt>
               <dd>{{ product.services.length }}</dd>
             </dl>
@@ -353,6 +367,12 @@
             <dt>Contact e-mail</dt>
             <dd>{{ productForm.controls.contactEmail.value || 'not set' }}</dd>
           }
+          <dt>Apollo ID</dt>
+          <dd>
+            {{
+              (existing() ? existing()!.apolloId : productForm.controls.apolloId.value) || 'not set'
+            }}
+          </dd>
           <dt>Pipeline</dt>
           <dd>{{ pipelineLabel() }}</dd>
           <dt>Jenkins agents</dt>
@@ -477,30 +497,17 @@
               }
             </li>
             <li>
-              @if (done.shared) {
-                <h3>Ask your Jenkins administrator for a job for each Jenkinsfile</h3>
-                <p>
-                  Ask for one Pipeline job for each Jenkinsfile above, not one per service, that
-                  reads the Jenkinsfile from its repository (Pipeline script from SCM){{
-                    sharedJobReason(pipeline()!)
-                  }}. Use these names:
-                </p>
-              } @else {
-                <h3>Ask your Jenkins administrator for a job for each service</h3>
-                <p>
-                  Ask for a Pipeline job per service that reads the Jenkinsfile from the service's
-                  repository (Pipeline script from SCM), with these names:
-                </p>
-              }
-              <ul class="job-names">
-                @for (job of done.jobs; track job.names) {
-                  @if (job.starts[0].pipeline; as started) {
-                    <li>
-                      {{ job.names }}: <code>{{ jobName(started) }}</code>
-                    </li>
-                  }
-                }
-              </ul>
+              <h3>Create a Jenkins job for each {{ done.shared ? 'Jenkinsfile' : 'service' }}</h3>
+              <ov-jenkins-job-creator
+                [jobs]="done.jobs"
+                [pipeline]="pipeline()!"
+                [shared]="done.shared"
+                [ready]="jenkinsAutomated()"
+                [jenkinsUrl]="jenkinsUrl()"
+                [credentialsId]="
+                  serviceTemplate.hasValue() ? serviceTemplate.value().bitbucketCredentialsId : null
+                "
+              />
             </li>
             <li>
               <h3>Run each job once</h3>

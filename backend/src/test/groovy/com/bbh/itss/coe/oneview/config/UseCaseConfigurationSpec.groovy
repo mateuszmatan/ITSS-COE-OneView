@@ -3,6 +3,7 @@ package com.bbh.itss.coe.oneview.config
 import com.bbh.itss.coe.oneview.application.UseCase
 import com.bbh.itss.coe.oneview.application.actionlog.port.out.ActionLogRepositoryPort
 import com.bbh.itss.coe.oneview.application.agile.port.out.AgileRepositoryPort
+import com.bbh.itss.coe.oneview.application.automation.port.out.GenericUserSecretPort
 import com.bbh.itss.coe.oneview.application.qa.port.out.QualityRepositoryPort
 import com.bbh.itss.coe.oneview.application.catalog.port.in.ProductsUseCase
 import com.bbh.itss.coe.oneview.application.catalog.port.out.DepartmentRepositoryPort
@@ -13,9 +14,9 @@ import com.bbh.itss.coe.oneview.application.monitoring.port.in.MonitorPipelinesU
 import com.bbh.itss.coe.oneview.application.monitoring.port.out.DashboardLinksPort
 import com.bbh.itss.coe.oneview.application.monitoring.port.out.PipelineRunsPort
 import com.bbh.itss.coe.oneview.application.bitbucket.port.in.PullRequestDecorationsUseCase
+import com.bbh.itss.coe.oneview.application.bitbucket.port.out.BitbucketAutomationRepositoryPort
 import com.bbh.itss.coe.oneview.application.bitbucket.port.out.PullRequestDecorationPort
 import com.bbh.itss.coe.oneview.application.discovery.port.out.BitbucketRepositoryPort
-import com.bbh.itss.coe.oneview.application.jenkins.port.out.GenericUserSecretPort
 import com.bbh.itss.coe.oneview.application.jenkins.port.out.JenkinsAutomationRepositoryPort
 import com.bbh.itss.coe.oneview.application.jenkins.port.out.JenkinsPort
 import com.bbh.itss.coe.oneview.application.pipeline.port.in.PipelinesUseCase
@@ -83,6 +84,7 @@ class UseCaseConfigurationSpec extends Specification {
     QualityRepositoryPort quality = Mock()
     AgileRepositoryPort agile = Mock()
     JenkinsAutomationRepositoryPort jenkinsAutomation = Mock()
+    BitbucketAutomationRepositoryPort bitbucketAutomation = Mock()
     GenericUserSecretPort secrets = Mock()
     JenkinsPort jenkins = Mock()
 
@@ -106,6 +108,8 @@ class UseCaseConfigurationSpec extends Specification {
             .withBean(QualityRepositoryPort, { quality } as Supplier<QualityRepositoryPort>)
             .withBean(AgileRepositoryPort, { agile } as Supplier<AgileRepositoryPort>)
             .withBean(JenkinsAutomationRepositoryPort, { jenkinsAutomation } as Supplier<JenkinsAutomationRepositoryPort>)
+            .withBean(BitbucketAutomationRepositoryPort,
+                    { bitbucketAutomation } as Supplier<BitbucketAutomationRepositoryPort>)
             .withBean(GenericUserSecretPort, { secrets } as Supplier<GenericUserSecretPort>)
             .withBean(JenkinsPort, { jenkins } as Supplier<JenkinsPort>)
             .withBean(KeyGenerator, { { -> 'key' } as KeyGenerator } as Supplier<KeyGenerator>)
@@ -118,10 +122,10 @@ class UseCaseConfigurationSpec extends Specification {
             assert useCases.keySet() == ['globalSettingsService', 'productCatalogService', 'departmentService',
                                          'pipelineService', 'pipelineConfigService', 'pipelineMonitoringService',
                                          'monitoringTargetsService', 'serviceTemplateService', 'actionLogService',
-                                         'pipelineReportService', 'sammMaturityService', 'inspectRepositoryService',
+                                         'pipelineReportService', 'sammMaturityService', 'inspectSourcesService',
                                          'pullRequestDecorationService', 'qualityManagementService',
                                          'agileAssessmentService', 'jenkinsAutomationService',
-                                         'guidedPipelineSetupService'] as Set
+                                         'jenkinsJobService', 'bitbucketAutomationService'] as Set
             useCases.values().each { useCase ->
                 assert isAopProxy(useCase)
                 assert (useCase as Advised).advisors*.advice.any { it instanceof TransactionInterceptor }

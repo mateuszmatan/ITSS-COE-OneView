@@ -27,7 +27,7 @@ public final class RepoStackDetector {
         String buildTool = null;
         String language = null;
         String framework = null;
-        String deployTarget = "VM";
+        String deployTarget = null;
         String javaVersion = null;
         String gradleVersion = null;
         boolean nodeBuildEnabled = false;
@@ -264,7 +264,7 @@ public final class RepoStackDetector {
         add(resolved, "build.tasks", buildTasks, "default build command of " + buildTool);
         add(resolved, "tests.unitTests.tasks", unitTestTasks, unitTestTasks != null && unitTestTasks.contains("jacoco") ? "JaCoCo found" : "default test command");
         add(resolved, "tests.unitTests.runner", testRunner, "test framework in package.json");
-        add(resolved, "deployTarget", dockerDetected ? deployTarget : null, "container or OpenShift files found");
+        add(resolved, "deployTarget", deployTarget, "container or OpenShift files found");
         add(resolved, "tools.sonar.projectKey", sonarProjectKey, "com.bbh: and the project name");
         add(resolved, "tools.sonar.sources", sonarSources, "default sources of " + language);
         add(resolved, "tools.sonar.tests", sonarTests == null || sonarTests.isEmpty() ? null : sonarTests, "default tests of " + language);
@@ -464,7 +464,9 @@ public final class RepoStackDetector {
         if (framework != null) {
             sb.append(", Framework: ").append(framework);
         }
-        sb.append(", Target: ").append(deployTarget);
+        if (deployTarget != null) {
+            sb.append(", Target: ").append(deployTarget);
+        }
         if (!sonarPropertiesDetected && sonarProjectKey != null) {
             sb.append(", Sonar defaults (").append(sonarProjectKey).append(")");
         }

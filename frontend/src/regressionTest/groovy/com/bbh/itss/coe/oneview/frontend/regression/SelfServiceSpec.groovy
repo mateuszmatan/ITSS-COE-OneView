@@ -12,10 +12,13 @@ class SelfServiceSpec extends EditorSpecification {
     static final String API_APPLICATION = '4b1c2d3e-1111-4a5b-8c9d-0e1f2a3b4c5d'
     static final String GUI_APPLICATION = '4b1c2d3e-2222-4a5b-8c9d-0e1f2a3b4c5d'
     static final String SAST_KEY_OF_GUI = '2c0ca4f4-a1a6-472a-9685-0c75f22fe713'
+    static final String REPOSITORY = 'https://bitbucket.bbh.com/projects/TRADEARCHIVE/repos/archive-api'
+    static final Map NOT_SET = [genericUser: null, oisHost: null, oisApiKeySet: false, ready: false,
+                                missing    : ['the generic user', 'the OIS host', 'the OIS API key']]
     static final String SAST = 'SAST (Static Application Security Tests) - HCL AppScan'
     static final String OSA = 'OSA (Open Source Analysis) (NexusIQ with Golden Fix and Golden Pull Request)'
 
-    def "a product manager adds a new product with a Security pipeline step by step"() {
+    def "a product manager adds a new product with a Security pipeline in five guided steps"() {
         given:
         recordClipboard()
         def store = ProductStore.created(api, 3)
@@ -38,7 +41,7 @@ class SelfServiceSpec extends EditorSpecification {
 
         when:
         choose(step(), 'Business Service', 'Custody')
-        fillIn(step(), ['Product name': 'Trade Archive', 'Owner team': 'Custody Technology'])
+        fillIn(step(), ['Product name': 'Trade Archive', 'Apollo ID': 'APM0077001', 'Owner team': 'Custody Technology'])
 
         then:
         assertThat(hintOf(step(), 'Product name')).hasText('Its product code will be TRADEARCHIVE, the short name used in job names')
@@ -94,6 +97,7 @@ class SelfServiceSpec extends EditorSpecification {
         then:
         assertThat(currentStep()).hasText('Review')
         assertThat(review('Business Service')).hasText('Custody')
+        assertThat(review('Apollo ID')).hasText('APM0077001')
         assertThat(review('Pipeline')).hasText('Security')
         assertThat(review('Jenkins agents')).hasText('linux-agent, docker')
 
@@ -107,6 +111,7 @@ class SelfServiceSpec extends EditorSpecification {
         with(request.json() as Map) {
             code == 'TRADEARCHIVE'
             name == 'Trade Archive'
+            apolloId == 'APM0077001'
             departmentId == 4
             ownerTeam == 'Custody Technology'
             agentLabels == ['linux-agent', 'docker']
@@ -258,7 +263,7 @@ class SelfServiceSpec extends EditorSpecification {
         def store = ProductStore.created(api, 3)
 
         when:
-        startWizard('Orders Database', 'Security')
+        startProduct('Orders Database', 'Security')
 
         then:
         assertThat(step().locator('.prepare li').last()).hasText('For a Liquibase service with database changes: its changelog file, the JDBC URL ' +
@@ -310,7 +315,7 @@ class SelfServiceSpec extends EditorSpecification {
 
     def "a Nexus IQ GoldenFix pipeline asks to remove a Liquibase service with database changes, which the library does not scan"() {
         when:
-        startWizard('Orders Database', OSA)
+        startProduct('Orders Database', OSA)
         button('Next: Services', true).click()
         addDatabaseService()
         input(dialog(), 'Changelog file').fill('db/changelog-master.xml')
@@ -325,7 +330,100 @@ class SelfServiceSpec extends EditorSpecification {
         ownErrors().isEmpty()
     }
 
-    void startWizard(String product, String pipeline) {
+    def "Read sources fills a service from its repository and OneView creates its Jenkins job in the last step"() {
+        given:
+        def store = ProductStore.created(api, 3)
+
+        when:
+        startProduct('Trade Archive', 'Security')
+        button('Next: Services', true).click()
+        button('Add a service', true).click()
+        input(dialog(), 'Service name').fill('archive-api')
+
+        then: 'the Bitbucket section follows General'
+        assertThat(dialog().locator('.rail-item > span:not(.problem-mark)').nth(1)).hasText('Bitbucket')
+
+        when:
+        showDialogSection('Bitbucket')
+        input(dialog(), 'Repository URL').fill(REPOSITORY)
+        buttonIn(autofill(), 'Read sources and autofill').click()
+
+        then:
+        assertThat(autofill().locator('.banner.success')).containsText('Read branch develop. Discovered stack: MAVEN (JAVA)')
+        assertThat(autofill().locator('table.auto-resolved tbody tr')).hasCount(2)
+        assertThat(autofill().locator('table.auto-resolved')).containsText('pom.xml found')
+        api.requests('POST', '/api/pipeline-setup/sources').last().json() == [repositoryUrl: REPOSITORY, branch: null]
+
+        when:
+        showDialogSection('AppScan SAST and DAST')
+        input(dialog(), 'AppScan application ID').fill(API_APPLICATION)
+        dialogButton('Add service').click()
+        button('Next: Review', true).click()
+        button('Create the pipelines', true).click()
+
+        then:
+        assertThat(step().locator('h2')).hasText('Trade Archive is saved. Now do these steps in order')
+        (awaitRequest('POST', '/api/products', 1).json() as Map).services[0].build.tool == 'MAVEN'
+        assertThat(radio(step(), 'OneView creates the Jenkins jobs')).hasAttribute('aria-checked', 'true')
+        assertThat(input(step(), 'Jenkins address')).hasValue('https://jenkins.bbh.com')
+        assertThat(jobRow('archive-api')).containsText('Not created yet')
+
+        when:
+        input(step(), 'Jenkinsfile').fill('ci/Jenkinsfile')
+        button('Create the Jenkins jobs', true).click()
+
+        then:
+        assertThat(jobRow('archive-api').locator('.tag')).hasText('Created')
+        assertThat(jobRow('archive-api')).containsText('It reads ci/Jenkinsfile.')
+        assertThat(button('Create the Jenkins jobs', true)).hasCount(0)
+        def pipeline = store.services[0].pipelines[0] as Map
+        with(awaitRequest('POST', "/api/pipelines/${pipeline.id}/jenkins-job", 1).json() as Map) {
+            jenkinsUrl == 'https://jenkins.bbh.com'
+            kind == 'PIPELINE'
+            repositoryUrl == SelfServiceSpec.REPOSITORY
+            branch == null
+            scriptPath == 'ci/Jenkinsfile'
+            name
+        }
+        ownErrors().isEmpty()
+    }
+
+    def "without the generic users of Admin the sources are not read and the Jenkins jobs are left to the Jenkins administrator"() {
+        given:
+        ProductStore.created(api, 3)
+        api.respond('GET', '/api/bitbucket-automation', (fixture('bitbucket-automation.json') as Map) + NOT_SET)
+        api.respond('GET', '/api/jenkins-automation', (fixture('jenkins-automation.json') as Map) + NOT_SET)
+
+        when:
+        startProduct('Trade Archive', 'Security')
+        button('Next: Services', true).click()
+        button('Add a service', true).click()
+        input(dialog(), 'Service name').fill('archive-api')
+        showDialogSection('Bitbucket')
+
+        then:
+        assertThat(buttonIn(autofill(), 'Read sources and autofill')).isDisabled()
+        assertThat(autofill().locator('.banner.info')).containsText('Switched off: OneView has no generic user for Bitbucket yet.')
+        assertThat(autofill().locator('.banner.info a')).hasAttribute('href', '/admin/bitbucket')
+
+        when:
+        showDialogSection('AppScan SAST and DAST')
+        input(dialog(), 'AppScan application ID').fill(API_APPLICATION)
+        dialogButton('Add service').click()
+        button('Next: Review', true).click()
+        button('Create the pipelines', true).click()
+
+        then:
+        assertThat(step().locator('h2')).hasText('Trade Archive is saved. Now do these steps in order')
+        assertThat(radio(step(), 'OneView creates the Jenkins jobs')).isDisabled()
+        assertThat(radio(step(), 'I ask my Jenkins administrator')).hasAttribute('aria-checked', 'true')
+        assertThat(page.getByTestId('jobs-not-automated').locator('a')).hasAttribute('href', '/admin/jenkins')
+        assertThat(button('Create the Jenkins jobs', true)).hasCount(0)
+        api.requests('POST', '/api/pipeline-setup/sources').isEmpty()
+        ownErrors().isEmpty()
+    }
+
+    void startProduct(String product, String pipeline) {
         open('/self-service')
         choose(step(), 'Business Service', 'Custody')
         input(step(), 'Product name').fill(product)
@@ -381,6 +479,14 @@ class SelfServiceSpec extends EditorSpecification {
 
     Locator choiceError() {
         step().locator('.choice-error')
+    }
+
+    Locator autofill() {
+        dialog().getByTestId('autofill')
+    }
+
+    Locator jobRow(String names) {
+        step().getByTestId("job-$names")
     }
 
     Locator review(String term) {

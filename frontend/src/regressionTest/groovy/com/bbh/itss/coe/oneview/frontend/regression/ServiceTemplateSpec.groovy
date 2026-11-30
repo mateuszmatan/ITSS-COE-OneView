@@ -10,7 +10,7 @@ class ServiceTemplateSpec extends EditorSpecification {
     def "an admin changes the template of a new service and sees what a service gets from it"() {
         when:
         open('/admin/products')
-        tab('Service template').click()
+        part('DevSecOps').click()
         page.waitForURL('**/admin/template')
 
         then:

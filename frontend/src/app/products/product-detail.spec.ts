@@ -96,6 +96,18 @@ describe('ProductDetail', () => {
     expect(page().querySelector('svg-icon')).toBeNull();
   });
 
+  it('shows the Apollo ID of a product that has one', async () => {
+    await load(product({ apolloId: 'APM0012345' }));
+
+    expect(fact('Apollo ID')).toBe('APM0012345');
+  });
+
+  it('shows no Apollo ID for a product without one', async () => {
+    await load();
+
+    expect(fact('Apollo ID')).toBe('');
+  });
+
   it('says where each service is deployed, except a Liquibase service with database changes, which changes its databases', async () => {
     const liquibase = { buildTool: 'LIQUIBASE' as const, pipelines: [] };
     await load(

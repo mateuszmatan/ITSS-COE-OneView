@@ -3,13 +3,12 @@ package com.bbh.itss.coe.oneview.domain.jenkins;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
-/** The kinds of Jenkins job OneView reads; it creates the first two. */
+/** The kinds of Jenkins job OneView creates. */
 @Getter
 @RequiredArgsConstructor
 public enum JobKind {
     PIPELINE("Pipeline"),
-    MULTIBRANCH("Multibranch Pipeline"),
-    OTHER("Other job");
+    MULTIBRANCH("Multibranch Pipeline");
 
     private final String label;
 }

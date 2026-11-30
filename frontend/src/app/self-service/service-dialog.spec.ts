@@ -11,6 +11,7 @@ import {
   nodeBuild,
   service,
   serviceTemplate,
+  sourceInspection,
 } from '../testing/fixtures';
 import {
   NOT_ALLOWED_DATABASE,
@@ -426,6 +427,25 @@ describe('ServiceDialog', () => {
     });
 
     expect(agents.value).toBe('docker-agent');
+  });
+
+  it('starts the Jenkins agents with those the Jenkinsfile of the read repository names, unless agents were typed', async () => {
+    const agents = new FormControl('', { nonNullable: true });
+    await open({ agents, autofill: true });
+    const inspection = sourceInspection();
+
+    component['useAgentsOf']({ ...inspection, jenkinsfile: null });
+    expect(agents.value).toBe('');
+
+    component['useAgentsOf'](inspection);
+    expect(agents.value).toBe('maven-jdk21');
+
+    agents.markAsDirty();
+    component['useAgentsOf']({
+      ...inspection,
+      jenkinsfile: { ...inspection.jenkinsfile!, agentLabels: ['mac-agent'] },
+    });
+    expect(agents.value).toBe('maven-jdk21');
   });
 
   it('keeps the empty Bitbucket credentials ID of an imported devsecops_config.yaml, also when it is renamed', async () => {

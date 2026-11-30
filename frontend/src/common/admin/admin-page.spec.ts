@@ -4,7 +4,7 @@ import { Route, Router, provideRouter, withComponentInputBinding } from '@angula
 import { RouterTestingHarness } from '@angular/router/testing';
 import { AdminArea } from '../core/sections';
 import { text } from '../testing/dom';
-import { AdminPage, tabGroups } from './admin-page';
+import { AdminPage, adminParts } from './admin-page';
 
 const DEVSECOPS_ADMIN: AdminArea = {
   section: {
@@ -46,7 +46,9 @@ const GROUPED_ADMIN: AdminArea = {
   tabs: [
     { path: '/grouped/admin/departments', label: 'Business Services', group: 'Catalog' },
     { path: '/grouped/admin/products', label: 'Products', group: 'Catalog' },
+    { path: '/grouped/admin/template', label: 'Service template', group: 'DevSecOps' },
     { path: '/grouped/admin/quality', label: 'Applications and targets', group: 'QM Metric Tool' },
+    { path: '/grouped/admin/jenkins', label: 'Jenkins automation', group: 'DevSecOps' },
   ],
 };
 
@@ -159,39 +161,80 @@ describe('AdminPage', () => {
     expect(text(page().querySelector('.tab-content'))).toBe('Library defaults');
   });
 
-  it('shows the tabs next to each other of one group under its name', async () => {
-    await harness.navigateByUrl('/grouped/admin/quality');
+  describe('with parts', () => {
+    const parts = () => [...page().querySelectorAll<HTMLAnchorElement>('nav.part-bar a')];
+    const openParts = () =>
+      parts()
+        .filter((link) => link.classList.contains('active'))
+        .map(text);
 
-    const groups = [...page().querySelectorAll<HTMLElement>('nav.tab-bar .tab-group')];
-    expect(groups.map((group) => group.getAttribute('aria-label'))).toEqual([
-      'Catalog',
-      'QM Metric Tool',
-    ]);
-    expect(groups.map((group) => text(group.querySelector('.tab-group-label')))).toEqual([
-      'Catalog',
-      'QM Metric Tool',
-    ]);
-    expect([...groups[0].querySelectorAll('a')].map(text)).toEqual([
-      'Business Services',
-      'Products',
-    ]);
-    expect(active()).toEqual(['Applications and targets']);
-  });
+    it('shows the parts first and below them only the pages of the part that is open', async () => {
+      await harness.navigateByUrl('/grouped/admin/jenkins');
 
-  it('keeps tabs without a group, and the same group apart when other tabs are between', () => {
-    expect(
-      tabGroups([
-        { path: '/a', label: 'A' },
-        { path: '/b', label: 'B', group: 'One' },
-        { path: '/c', label: 'C', group: 'Two' },
-        { path: '/d', label: 'D', group: 'One' },
-      ]).map((group) => [group.label, group.tabs.map((tab) => tab.label)]),
-    ).toEqual([
-      [null, ['A']],
-      ['One', ['B']],
-      ['Two', ['C']],
-      ['One', ['D']],
-    ]);
+      expect(page().querySelector('nav.part-bar')?.getAttribute('aria-label')).toBe(
+        'Grouped Admin',
+      );
+      expect(parts().map(text)).toEqual(['Catalog', 'DevSecOps', 'QM Metric Tool']);
+      expect(parts().map((link) => link.getAttribute('href'))).toEqual([
+        '/grouped/admin/departments',
+        '/grouped/admin/template',
+        '/grouped/admin/quality',
+      ]);
+      expect(openParts()).toEqual(['DevSecOps']);
+      expect(parts().map((link) => link.getAttribute('aria-current'))).toEqual([
+        null,
+        'true',
+        null,
+      ]);
+      expect(page().querySelector('nav.tab-bar')?.getAttribute('aria-label')).toBe('DevSecOps');
+      expect(tabs().map(text)).toEqual(['Service template', 'Jenkins automation']);
+      expect(active()).toEqual(['Jenkins automation']);
+      expect(current()).toEqual(['Jenkins automation']);
+    });
+
+    it('opens a part on its first page and shows the pages of that part', async () => {
+      await harness.navigateByUrl('/grouped/admin/jenkins');
+
+      parts()[0].click();
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/grouped/admin/departments');
+      expect(openParts()).toEqual(['Catalog']);
+      expect(tabs().map(text)).toEqual(['Business Services', 'Products']);
+      expect(active()).toEqual(['Business Services']);
+      expect(text(page().querySelector('.tab-content'))).toBe('Business Services');
+    });
+
+    it('shows no second level for a part with a single page', async () => {
+      await harness.navigateByUrl('/grouped/admin/quality?search=ledger');
+
+      expect(openParts()).toEqual(['QM Metric Tool']);
+      expect(page().querySelector('nav.tab-bar')).toBeNull();
+      expect(text(page().querySelector('.tab-content'))).toBe('Applications and targets');
+    });
+
+    it('shows no parts for an area whose tabs name none', async () => {
+      await harness.navigateByUrl('/admin/products');
+
+      expect(page().querySelector('nav.part-bar')).toBeNull();
+      expect(page().querySelector('nav.tab-bar')?.classList.contains('second-level')).toBe(false);
+    });
+
+    it('puts the tabs of one group in one part and makes a tab without a group a part of its own', () => {
+      expect(
+        adminParts([
+          { path: '/a', label: 'A' },
+          { path: '/b', label: 'B', group: 'One' },
+          { path: '/c', label: 'C', group: 'Two' },
+          { path: '/d', label: 'D', group: 'One' },
+        ]).map((part) => [part.label, part.path, part.tabs.map((tab) => tab.label)]),
+      ).toEqual([
+        ['A', '/a', ['A']],
+        ['One', '/b', ['B', 'D']],
+        ['Two', '/c', ['C']],
+      ]);
+      expect(adminParts([{ path: '/a', label: 'A' }])).toEqual([]);
+    });
   });
 
   it('shows another admin area under its own path', async () => {

@@ -46,12 +46,12 @@ describe('JenkinsAutomationPage', () => {
     await fixture.whenStable();
   }
 
-  it('says what is still needed before OneView acts by itself, and explains every field', async () => {
+  it('says what is still needed before OneView creates Jenkins jobs, and explains every field', async () => {
     await load(noJenkinsAutomation());
 
     expect(state()).toBe('Not set up');
     expect(text(page())).toContain(
-      'Still needed before OneView acts by itself: the generic user, the OIS host, the OIS API key.',
+      'Still needed before OneView can create Jenkins jobs by itself: the generic user, the OIS host, the OIS API key.',
     );
     expect(text(page())).toContain('No key is stored yet');
     expect(unexplained(page())).toEqual([]);
@@ -91,7 +91,9 @@ describe('JenkinsAutomationPage', () => {
     request.flush(jenkinsAutomation({ version: 3, oisHost: 'ois-qc.bbh.com:8443' }));
     await fixture.whenStable();
 
-    expect(text(toast())).toContain('OneView can now read and create Jenkins jobs by itself');
+    expect(text(toast())).toContain(
+      'Jenkins automation saved. OneView can now create Jenkins jobs by itself.',
+    );
     expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
   });
 
@@ -142,7 +144,7 @@ describe('JenkinsAutomationPage', () => {
     buttonOf(page(), 'Check the connection').click();
     await fixture.whenStable();
     expect(text(page().querySelector('[data-testid=check-result]'))).toBe(
-      'Give the address of Jenkins first.',
+      'Enter an address first.',
     );
 
     await type('Jenkins address', 'https://jenkins.bbh.com');

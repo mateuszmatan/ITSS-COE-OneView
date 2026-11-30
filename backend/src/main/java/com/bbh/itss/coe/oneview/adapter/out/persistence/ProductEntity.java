@@ -43,6 +43,7 @@ public class ProductEntity extends AuditedEntity {
     private String description;
     private String ownerTeam;
     private String contactEmail;
+    private String apolloId;
 
     @Column(name = "DEPARTMENT_ID")
     private Long departmentId;
@@ -71,6 +72,7 @@ public class ProductEntity extends AuditedEntity {
         description = details.description();
         ownerTeam = details.ownerTeam();
         contactEmail = details.contactEmail();
+        apolloId = details.apolloId();
         departmentId = details.departmentId();
     }
 

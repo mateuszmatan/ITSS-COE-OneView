@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, catchError, map, of } from 'rxjs';
 import { ContextScope, scopeParams } from '@common/context/oneview-context';
 import {
   ActionLog,
@@ -34,17 +34,16 @@ import {
   ServiceTemplate,
   ServiceTemplateRequest,
   UserProfile,
-  DiscoveredStack,
-  InspectRepoRequest,
   SammApplicationScore,
   SammDepartmentScore,
   SammOrganizationOverview,
+  BitbucketAutomation,
   ConnectionCheck,
+  GenericUserAccountRequest,
   CreateJenkinsJobRequest,
   CreatedJenkinsJob,
   JenkinsAutomation,
   JenkinsAutomationRequest,
-  JenkinsJobSnapshot,
   SourceInspection,
 } from './models';
 
@@ -99,10 +98,6 @@ export class ProductsApi {
       content,
       serviceName,
     });
-  }
-
-  inspectRepo(request: InspectRepoRequest): Observable<DiscoveredStack> {
-    return this.http.post<DiscoveredStack>('/api/catalog/inspect-repo', request);
   }
 }
 
@@ -332,7 +327,10 @@ export class AgileApi {
   }
 }
 
-/** What the guided set-up of a pipeline does outside OneView: the two reads change nothing anywhere. */
+/**
+ * What Self-service does outside OneView: it reads the sources of a repository in Bitbucket, which
+ * changes nothing, and creates the Jenkins job of a pipeline.
+ */
 @Injectable({ providedIn: 'root' })
 export class PipelineSetupApi {
   private readonly http = inject(HttpClient);
@@ -344,15 +342,40 @@ export class PipelineSetupApi {
     });
   }
 
-  readJenkinsJob(jobUrl: string): Observable<JenkinsJobSnapshot> {
-    return this.http.post<JenkinsJobSnapshot>('/api/pipeline-setup/jenkins-job', { jobUrl });
-  }
-
   createJenkinsJob(
     pipelineId: number,
     request: CreateJenkinsJobRequest,
   ): Observable<CreatedJenkinsJob> {
     return this.http.post<CreatedJenkinsJob>(`/api/pipelines/${pipelineId}/jenkins-job`, request);
+  }
+}
+
+function whetherReady(automation: Observable<{ ready: boolean }>): Observable<boolean | null> {
+  return automation.pipe(
+    map(({ ready }) => ready),
+    catchError(() => of(null)),
+  );
+}
+
+@Injectable({ providedIn: 'root' })
+export class BitbucketAutomationApi {
+  private readonly http = inject(HttpClient);
+
+  get(): Observable<BitbucketAutomation> {
+    return this.http.get<BitbucketAutomation>('/api/bitbucket-automation');
+  }
+
+  /** Whether OneView can read Bitbucket by itself; null when that cannot be told. */
+  ready(): Observable<boolean | null> {
+    return whetherReady(this.get());
+  }
+
+  update(request: GenericUserAccountRequest): Observable<BitbucketAutomation> {
+    return this.http.put<BitbucketAutomation>('/api/bitbucket-automation', request);
+  }
+
+  check(repositoryUrl: string): Observable<ConnectionCheck> {
+    return this.http.post<ConnectionCheck>('/api/bitbucket-automation/check', { repositoryUrl });
   }
 }
 
@@ -362,6 +385,11 @@ export class JenkinsAutomationApi {
 
   get(): Observable<JenkinsAutomation> {
     return this.http.get<JenkinsAutomation>('/api/jenkins-automation');
+  }
+
+  /** Whether OneView can create Jenkins jobs by itself; null when that cannot be told. */
+  ready(): Observable<boolean | null> {
+    return whetherReady(this.get());
   }
 
   update(request: JenkinsAutomationRequest): Observable<JenkinsAutomation> {

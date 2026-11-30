@@ -1,19 +1,19 @@
 package com.bbh.itss.coe.oneview.adapter.out.bitbucket
 
-import com.bbh.itss.coe.oneview.domain.jenkins.GenericLogin
+import com.bbh.itss.coe.oneview.domain.automation.GenericLogin
 import com.bbh.itss.coe.oneview.domain.shared.InvalidRequestException
 import com.bbh.itss.coe.oneview.support.FakeHttpServer
 import org.springframework.web.client.RestClient
 import spock.lang.AutoCleanup
 import spock.lang.Specification
 import spock.lang.TempDir
-import tools.jackson.databind.json.JsonMapper
 
 import java.nio.file.Path
 
 class BitbucketSourcesSpec extends Specification {
 
-    static final GenericLogin LOGIN = new GenericLogin('svc-oneview', 'secret-from-ois')
+    static final GenericLogin LOGIN = new GenericLogin('svc-bitbucket', 'secret-from-ois')
+    static final String BASIC = 'Basic ' + 'svc-bitbucket:secret-from-ois'.bytes.encodeBase64()
     static final String API = '/rest/api/1.0/projects/PAY/repos/payments-api'
 
     @AutoCleanup
@@ -22,7 +22,7 @@ class BitbucketSourcesSpec extends Specification {
     @TempDir
     Path directory
 
-    def adapter = new BitbucketHttpRepositoryAdapter(RestClient.builder(), JsonMapper.builder().build(), false)
+    def adapter = new BitbucketHttpRepositoryAdapter(RestClient.builder(), false)
 
     String getRepository() {
         "$bitbucket.url/projects/PAY/repos/payments-api/browse"
@@ -41,29 +41,51 @@ class BitbucketSourcesSpec extends Specification {
         def sources = adapter.readSources(repository, 'develop', LOGIN)
 
         then:
-        sources.fileExists('src/main/java/App.java')
-        sources.fileExists('openshift/deployment.yaml')
-        sources.directoryExists('src/main')
-        sources.directoryExists('openshift')
-        sources.readFile('pom.xml') == Optional.of('<project/>')
-        sources.readFile('Jenkinsfile') == Optional.of('devSecOpsPipeline()')
-        sources.readFile('src/main/java/App.java') == Optional.empty()
+        sources.branch() == 'develop'
+        with(sources.files()) {
+            fileExists('src/main/java/App.java')
+            fileExists('openshift/deployment.yaml')
+            directoryExists('src/main')
+            directoryExists('openshift')
+            readFile('pom.xml') == Optional.of('<project/>')
+            readFile('Jenkinsfile') == Optional.of('devSecOpsPipeline()')
+            readFile('src/main/java/App.java') == Optional.empty()
+        }
         bitbucket.requests.size() == 4
         bitbucket.requests*.method.unique() == ['GET']
-        bitbucket.requests*.headers*.authorization.unique() == ['Basic ' + 'svc-oneview:secret-from-ois'.bytes.encodeBase64()]
+        bitbucket.requests*.headers*.authorization.unique() == [BASIC]
     }
 
-    def "without a login the repository is read anonymously, from its clone address as well"() {
+    def "without a branch the default branch of the repository is asked for and read, from the clone address as well"() {
         given:
-        bitbucket.on('GET', '/rest/api/1.0/projects/pay/repos/payments-api/files.*', [body: '{"values":["build.gradle"],"isLastPage":true}'])
-        bitbucket.on('GET', '/rest/api/1.0/projects/pay/repos/payments-api/raw/build.gradle.*', [body: "plugins { id 'java' }"])
+        def api = '/rest/api/1.0/projects/pay/repos/payments-api'
+        bitbucket.on('GET', "$api/branches/default", [body: '{"id":"refs/heads/master","displayId":"master"}'])
+        bitbucket.on('GET', "$api/files\\?at=master.*", [body: '{"values":["build.gradle"],"isLastPage":true}'])
+        bitbucket.on('GET', "$api/raw/build.gradle\\?at=master", [body: "plugins { id 'java' }"])
 
         when:
-        def sources = adapter.readSources("$bitbucket.url/scm/pay/payments-api.git", 'main', null)
+        def sources = adapter.readSources("$bitbucket.url/scm/pay/payments-api.git", null, LOGIN)
 
         then:
-        sources.readFile('build.gradle') == Optional.of("plugins { id 'java' }")
-        bitbucket.requests*.headers*.authorization.unique() == [null]
+        sources.branch() == 'master'
+        sources.files().readFile('build.gradle') == Optional.of("plugins { id 'java' }")
+        bitbucket.requests*.headers*.authorization.unique() == [BASIC]
+    }
+
+    def "only what the repository holds is reported: nothing is assumed from its name"() {
+        given:
+        bitbucket.on('GET', '/rest/api/1.0/projects/PAY/repos/gradle-node-openshift/files.*',
+                [body: '{"values":["README.md"],"isLastPage":true}'])
+
+        when:
+        def files = adapter.readSources("$bitbucket.url/projects/PAY/repos/gradle-node-openshift", 'main', LOGIN).files()
+
+        then:
+        files.listFiles('') == ['README.md']
+        !files.fileExists('build.gradle')
+        !files.fileExists('package.json')
+        !files.fileExists('pom.xml')
+        !files.directoryExists('openshift')
     }
 
     def "a repository that cannot be read says why, and nothing is made up in its place"() {
@@ -71,18 +93,29 @@ class BitbucketSourcesSpec extends Specification {
         bitbucket.on('GET', "$API/files.*", [status: status])
 
         when:
-        adapter.readSources(repository, 'main', login)
+        adapter.readSources(repository, 'main', LOGIN)
 
         then:
         def refused = thrown(UncheckedIOException)
         refused.message.startsWith(message)
+        !refused.message.contains('secret-from-ois')
 
         where:
-        status | login | message
-        401    | null  | 'Bitbucket refused an anonymous reader (HTTP 401)'
-        403    | LOGIN | 'Bitbucket refused the generic user svc-oneview (HTTP 403)'
-        404    | LOGIN | 'Bitbucket has no such repository, or no branch main in it, for the generic user svc-oneview'
-        500    | LOGIN | 'Bitbucket answered HTTP 500.'
+        status | message
+        401    | 'Bitbucket refused the generic user svc-bitbucket (HTTP 401)'
+        403    | 'Bitbucket refused the generic user svc-bitbucket (HTTP 403)'
+        404    | 'Bitbucket has no such repository, or no branch main in it, for the generic user svc-bitbucket'
+        500    | 'Bitbucket answered HTTP 500.'
+    }
+
+    def "a repository that is missing says so when its default branch is asked for"() {
+        when:
+        adapter.readSources(repository, null, LOGIN)
+
+        then:
+        def refused = thrown(UncheckedIOException)
+        refused.message == 'Bitbucket has no such repository for the generic user svc-bitbucket (HTTP 404).' +
+                ' Check the address.'
     }
 
     def "a Bitbucket that does not answer is reported as unreachable"() {
@@ -103,7 +136,7 @@ class BitbucketSourcesSpec extends Specification {
         directory.resolve('pom.xml').toFile().text = '<project/>'
 
         when:
-        adapter.readSources(url ?: directory.toString(), 'main', null)
+        adapter.readSources(url ?: directory.toString(), 'main', LOGIN)
 
         then:
         def refused = thrown(InvalidRequestException)
@@ -117,10 +150,18 @@ class BitbucketSourcesSpec extends Specification {
     def "a local folder is read only where the deployment allows it"() {
         given:
         directory.resolve('pom.xml').toFile().text = '<project/>'
-        def local = new BitbucketHttpRepositoryAdapter(RestClient.builder(), JsonMapper.builder().build(), true)
+        directory.resolve('src').toFile().mkdir()
+        directory.resolve('src/App.java').toFile().text = 'class App {}'
+        def local = new BitbucketHttpRepositoryAdapter(RestClient.builder(), true)
 
-        expect:
-        local.readSources(directory.toString(), 'main', null).readFile('pom.xml') == Optional.of('<project/>')
-        local.readSources("file://$directory", 'main', null).fileExists('pom.xml')
+        when:
+        def files = local.readSources(directory.toString(), 'main', LOGIN).files()
+
+        then:
+        files.readFile('pom.xml') == Optional.of('<project/>')
+        files.fileExists('src/App.java')
+        files.readFile('src/App.java') == Optional.empty()
+        files.directoryExists('src')
+        local.readSources("file://$directory", null, LOGIN).files().fileExists('pom.xml')
     }
 }

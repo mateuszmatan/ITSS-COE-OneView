@@ -4,6 +4,7 @@
   "description": "The order book of the custody clients",
   "ownerTeam": "Order Management",
   "contactEmail": "orders-team@bbh.com",
+  "apolloId": null,
   "departmentId": 3,
   "version": null,
   "services": [

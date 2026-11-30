@@ -516,40 +516,50 @@
 
       @case ('scm') {
         <div class="form-fields">
-          <div class="span-12 auto-discover-banner">
-            <div class="auto-discover-content">
+          <ov-fields [group]="f.controls.scm" [fields]="scm" />
+          <div class="span-12 autofill" data-testid="autofill">
+            <div class="autofill-head">
               <div>
-                <strong>Repo Auto-Discovery / Smart Wizard</strong>
+                <strong>Read sources / Autofill</strong>
                 <p class="muted">
-                  Detect Maven, Gradle, Kotlin, Node.js/Cypress, Liquibase, Flutter, and OpenShift
-                  from repository structure.
+                  OneView reads the repository as the generic user of Bitbucket and fills the build
+                  tool, the build and test commands, where the service runs and the SonarQube
+                  project from what it finds. It reads the target branch, or the default branch of
+                  the repository when none is set, and changes nothing there. Check what it filled.
                 </p>
               </div>
               <button
                 type="button"
                 class="btn btn-primary"
-                [disabled]="inspectingRepo()"
-                (click)="autoDiscover()"
+                [disabled]="readingSources() || !autofill()"
+                (click)="readSources()"
               >
-                @if (inspectingRepo()) {
-                  <span>Scanning repository...</span>
-                } @else {
-                  <span>Scan &amp; Auto-fill</span>
-                }
+                {{ readingSources() ? 'Reading the sources…' : 'Read sources and autofill' }}
               </button>
             </div>
-            @if (inspectError(); as err) {
-              <div class="banner error-banner" role="alert">{{ err }}</div>
+            @if (autofill() === false) {
+              <div class="banner info" role="status">
+                <div class="banner-text">
+                  Switched off: OneView has no generic user for Bitbucket yet. An administrator sets
+                  it under
+                  <a [routerLink]="bitbucketAutomation.path"
+                    >{{ admin }}, {{ bitbucketAutomation.label }}</a
+                  >. Until then, enter the settings of the service yourself.
+                </div>
+              </div>
             }
-            @if (inspectSuccess(); as msg) {
-              <div class="banner success-banner" role="status">{{ msg }}</div>
+            @if (sourcesError(); as message) {
+              <div class="banner danger" role="alert">{{ message }}</div>
+            }
+            @if (sourcesRead(); as message) {
+              <div class="banner success" role="status">{{ message }}</div>
             }
             @if (autoResolved().length) {
-              <table class="auto-resolved" aria-label="Auto-resolved settings">
+              <table class="auto-resolved" aria-label="What the sources show">
                 <thead>
                   <tr>
                     <th>Setting</th>
-                    <th>Auto-resolved value</th>
+                    <th>Found in the sources</th>
                     <th>Why</th>
                   </tr>
                 </thead>
@@ -569,7 +579,6 @@
               </table>
             }
           </div>
-          <ov-fields [group]="f.controls.scm" [fields]="scm" />
           <ov-advanced-settings
             summary="Sign-in, clone URL and where GoldenFix finds the repository"
             [controls]="advanced().scm"
@@ -585,7 +594,15 @@
 
       @case ('goldenFix') {
         <div class="form-fields">
-          <ov-fields [group]="f.controls.goldenFix" [fields]="goldenFixField()" />
+          <ov-checkbox
+            class="span-12"
+            [checked]="runsGoldenFix()"
+            [help]="goldenFixField[0].help"
+            (checkedChange)="runGoldenFix($event)"
+          >
+            Run GoldenFix (<code>goldenFix.enabled</code>)
+          </ov-checkbox>
+          <p class="note span-12" data-testid="golden-fix-note">{{ goldenFixNote() }}</p>
           <ov-fields [group]="f" [fields]="versionCatalogs" />
           <h4 class="sub-heading span-12">External version catalog repository</h4>
           <ov-fields [group]="f.controls.versionCatalogRepo" [fields]="versionCatalogRepo" />

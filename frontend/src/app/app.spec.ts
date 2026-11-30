@@ -116,7 +116,7 @@ describe('App', () => {
       ],
       [
         'DevSecOps Self-service',
-        'Set up the DevSecOps pipelines of your product, or change them, in five guided steps. No DevSecOps knowledge needed.',
+        'Set up the DevSecOps pipelines of your product, or change them, in five guided steps: OneView fills the settings of a service from its repository and can create the Jenkins jobs for you. No DevSecOps knowledge needed.',
       ],
       [
         'DevSecOps Pipeline Monitoring',

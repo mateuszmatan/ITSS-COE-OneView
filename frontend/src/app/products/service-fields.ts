@@ -7,15 +7,17 @@ import {
   computed,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 import { AbstractControl, FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { SvgIconComponent } from 'angular-svg-icon';
+import { finalize } from 'rxjs';
 import {
   BuildTool,
   DATABASE_TARGETS,
   DatabaseTarget,
-  DeployTarget,
   DiscoveredStack,
   FLUTTER_PLATFORMS,
   GlobalSettings,
@@ -23,6 +25,7 @@ import {
   REGIONS,
   Region,
   ResolvedParameter,
+  SourceInspection,
   databaseTool,
   dotnetTool,
   liquibaseCompileStep,
@@ -32,7 +35,9 @@ import {
   scannerVersion,
   scripted,
 } from '../core/models';
-import { ProductsApi } from '../core/api';
+import { PipelineSetupApi } from '../core/api';
+import { errorMessage } from '@common/core/errors';
+import { ADMIN, ADMIN_BITBUCKET } from '../core/sections';
 import {
   Field,
   Fields,
@@ -57,6 +62,7 @@ import {
   optional,
   removeItem,
 } from '@common/shared/form-controls';
+import { OvCheckbox } from '@common/ui/checkbox';
 import { OvHelp } from '@common/ui/help';
 import { TOGGLES } from '@common/ui/toggle-group';
 import { BUILD_TOOLS, TOOL_HINTS, TOOL_LABELS } from '../shared/build-options';
@@ -132,7 +138,7 @@ const NOTES: Record<ServiceSectionId, string> = {
     'The code quality checks of SonarQube. Without a project key the analysis still runs, but the report has no dashboard link, issue counts or badges.',
   nexusIq:
     "The scan of the service's open source dependencies for known vulnerabilities in its Nexus IQ application. Without an application the stage passes with no findings; a Nexus IQ GoldenFix pipeline requires one.",
-  scm: "The Bitbucket repository of the service's code. GoldenFix raises its dependency upgrade pull requests there; without one it lists its fixes in the report only.",
+  scm: "The Bitbucket repository of the service's code. OneView can read it to fill the settings of the service for you. GoldenFix raises its dependency upgrade pull requests there; without one it lists its fixes in the report only.",
   goldenFix:
     'GoldenFix proposes safe versions of the vulnerable dependencies Nexus IQ finds, as pull requests.',
   metrics:
@@ -616,9 +622,11 @@ function invalidControls(control: AbstractControl): AbstractControl[] {
   selector: 'ov-service-fields',
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     SvgIconComponent,
     TOGGLES,
     AdvancedSettings,
+    OvCheckbox,
     OvHelp,
     Fields,
     GoldenFixFields,
@@ -637,12 +645,21 @@ export class ServiceFields {
   readonly defaults = input<GlobalSettings | null>(null);
   readonly submitted = input(false);
   readonly pipeline = input<PipelineType | null>(null);
+  /**
+   * Whether OneView can read the sources of the repository to fill the form: true once the generic user of
+   * Bitbucket is set up under Admin, false without one, null while that is not known.
+   */
+  readonly autofill = input<boolean | null>(null);
+  /** What OneView read from the sources, after it filled the form from them. */
+  readonly sourcesInspected = output<SourceInspection>();
 
   private readonly selected = signal<ServiceSectionId>('general');
   private readonly changes = formRevision(this.form);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
+  protected readonly bitbucketAutomation = ADMIN_BITBUCKET;
+  protected readonly admin = ADMIN.label;
   protected readonly regions = REGIONS;
   protected readonly regionNames = REGION_NAMES;
   protected readonly databaseTargets = DATABASE_TARGETS;
@@ -840,7 +857,7 @@ export class ServiceFields {
       [c.sonar, [...this.sonarFields(), ...this.sonarOptions()]],
       [c.nexusIq, this.nexusIqFields()],
       [c.scm, [...SCM, ...SCM_OPTIONS, ...BITBUCKET_REPOSITORY]],
-      [c.goldenFix, this.goldenFixField()],
+      [c.goldenFix, this.goldenFixField],
       [c.versionCatalogRepo, VERSION_CATALOG_REPO],
       [c.metrics, [...this.metricsFields(), ...this.metricsOptions()]],
       [c.flutter, [...FLUTTER_PLATFORM, ...FLUTTER_MODULES, ...FLUTTER_CREDENTIALS]],
@@ -1646,22 +1663,12 @@ export class ServiceFields {
     removeItem(this.form().controls.nexusIqApplications, index);
   }
 
-  protected goldenFixField(): Field[] {
-    const enabled = this.defaults()?.goldenFix.enabled;
-    return [
-      choice(
-        'enabled',
-        'Run GoldenFix',
-        tristate('Library default', 'On', 'Off'),
-        'goldenFix.enabled',
-        4,
-        {
-          hint: enabled === undefined ? '' : `Library default: ${enabled ? 'on' : 'off'}`,
-          help: 'Whether the pipeline proposes upgrades of vulnerable dependencies for this service.',
-        },
-      ),
-    ];
-  }
+  /** The switch of GoldenFix as a field, for its label where the form names its fields. */
+  protected readonly goldenFixField: Field[] = [
+    check('enabled', 'Run GoldenFix', 'goldenFix.enabled', 12, {
+      help: 'Whether the pipeline proposes upgrades of vulnerable dependencies for this service.',
+    }),
+  ];
 
   protected metricsFields(): Field[] {
     const project = `${this.productCode() || 'CODE'}-${this.form().controls.name.value || 'service'}`;
@@ -1729,45 +1736,78 @@ export class ServiceFields {
     );
   }
 
-  private readonly api = inject(ProductsApi);
-  protected readonly inspectingRepo = signal(false);
-  protected readonly inspectError = signal<string | null>(null);
-  protected readonly inspectSuccess = signal<string | null>(null);
+  private readonly setup = inject(PipelineSetupApi);
+  protected readonly readingSources = signal(false);
+  protected readonly sourcesError = signal<string | null>(null);
+  protected readonly sourcesRead = signal<string | null>(null);
   protected readonly autoResolved = signal<readonly ResolvedParameter[]>([]);
 
-  protected autoDiscover(): void {
+  /**
+   * Reads the sources of the repository as the generic user of Bitbucket and fills the form from what they show.
+   * The target branch is read when one is set, else the default branch of the repository.
+   */
+  protected readSources(): void {
     const scm = this.form().controls.scm.controls;
-    const repoUrl = scm.repositoryUrl.value?.trim();
-    if (!repoUrl) {
+    const repositoryUrl = scm.repositoryUrl.value?.trim();
+    if (!repositoryUrl) {
       scm.repositoryUrl.markAsTouched();
-      this.inspectError.set('Enter a Bitbucket repository URL first.');
+      this.sourcesError.set('Enter the repository URL first.');
       return;
     }
-    this.inspectingRepo.set(true);
-    this.inspectError.set(null);
-    this.inspectSuccess.set(null);
+    if (this.readingSources() || !this.autofill()) {
+      return;
+    }
+    this.readingSources.set(true);
+    this.sourcesError.set(null);
+    this.sourcesRead.set(null);
     this.autoResolved.set([]);
 
-    this.api
-      .inspectRepo({
-        repositoryUrl: repoUrl,
-        branch: scm.targetBranch.value?.trim() || null,
-        credentialsId: scm.credentialsId.value?.trim() || null,
-      })
+    this.setup
+      .inspectSources(repositoryUrl, scm.targetBranch.value?.trim() || null)
+      .pipe(finalize(() => this.readingSources.set(false)))
       .subscribe({
-        next: (stack) => {
-          this.inspectingRepo.set(false);
+        next: (inspection) => {
+          const { stack, branch } = inspection;
           const kept = this.applyDiscoveredStack(stack);
-          const summary =
-            stack.summaryMessage || 'Stack detected and form auto-filled successfully.';
-          this.inspectSuccess.set(kept ? `${summary} ${kept}` : summary);
+          this.sourcesRead.set(
+            [branch ? `Read branch ${branch}.` : '', stack.summaryMessage, kept ?? '']
+              .filter(Boolean)
+              .join(' '),
+          );
           this.autoResolved.set(stack.resolvedParameters ?? []);
+          this.sourcesInspected.emit(inspection);
         },
-        error: (err) => {
-          this.inspectingRepo.set(false);
-          this.inspectError.set(err?.error?.message || 'Could not inspect repository.');
-        },
+        error: (error) => this.sourcesError.set(errorMessage(error)),
       });
+  }
+
+  /** The library default of goldenFix.enabled, null while the Library defaults are not known. */
+  private readonly goldenFixDefault = computed(() => this.defaults()?.goldenFix.enabled ?? null);
+
+  /** Whether GoldenFix runs for the service: its own setting, else the library default, which is on. */
+  protected readonly runsGoldenFix = computed(() => {
+    this.changes();
+    return this.form().controls.goldenFix.controls.enabled.value ?? this.goldenFixDefault() ?? true;
+  });
+
+  protected readonly goldenFixNote = computed(() => {
+    this.changes();
+    const fallback = this.goldenFixDefault();
+    const state = fallback === null ? '' : `, which is ${fallback ? 'on' : 'off'}`;
+    return this.form().controls.goldenFix.controls.enabled.value === null
+      ? `The service follows the Library default${state}, also when that default changes.`
+      : `Set for this service; it differs from the Library default${state}.`;
+  });
+
+  /**
+   * Ticks or unticks GoldenFix for the service. A choice that equals the library default is not stored: the
+   * service then follows the default, so that no setting only repeats it.
+   */
+  protected runGoldenFix(on: boolean): void {
+    const enabled = this.form().controls.goldenFix.controls.enabled;
+    enabled.setValue(on === this.goldenFixDefault() ? null : on);
+    enabled.markAsDirty();
+    enabled.markAsTouched();
   }
 
   /**
@@ -1777,6 +1817,16 @@ export class ServiceFields {
    * for the success message when such a service keeps Liquibase although the scan found another build tool, or an
    * MSBuild service keeps MSBuild although the scan found C# / .NET, otherwise null.
    */
+  /**
+   * Whether the pipeline being set up shows the section. The sources fill only the sections on show: a value set
+   * behind a hidden section could ask for fields nobody can see.
+   */
+  private shows(id: ServiceSectionId): boolean {
+    return visibleSectionsForPipeline(this.form(), this.pipeline()).some(
+      (section) => section.id === id,
+    );
+  }
+
   private applyDiscoveredStack(stack: DiscoveredStack): string | null {
     const database = formChangesDatabase(this.form());
     const c = this.form().controls;
@@ -1789,8 +1839,9 @@ export class ServiceFields {
         c.build.controls.tool.setValue(tool);
         dropForeignCommands(this.form(), previous, tool);
       }
-      if (stack.deployTarget && ['VM', 'OPENSHIFT'].includes(stack.deployTarget)) {
-        c.deployment.controls.target.setValue(stack.deployTarget as DeployTarget);
+      const target = stack.deployTarget;
+      if ((target === 'VM' || target === 'OPENSHIFT') && this.shows('deployment')) {
+        c.deployment.controls.target.setValue(target);
       }
       if (stack.nodeBuildEnabled && tool !== 'NPM') {
         c.nodeBuild.controls.enabled.setValue(true);
@@ -1808,11 +1859,11 @@ export class ServiceFields {
       if (tool && stack.buildTasks) {
         c.build.controls.command.controls.tasks.setValue(stack.buildTasks);
       }
-      if (tool && stack.unitTestTasks && !scripted(tool)) {
+      if (tool && stack.unitTestTasks && !scripted(tool) && this.shows('unitTests')) {
         c.unitTests.controls.command.controls.tasks.setValue(stack.unitTestTasks);
       }
     }
-    if (stack.sonarProjectKey && !c.sonar.controls.projectKey.value) {
+    if (stack.sonarProjectKey && !c.sonar.controls.projectKey.value && this.shows('sonar')) {
       c.sonar.controls.projectKey.setValue(stack.sonarProjectKey);
     }
     if (keepsMsbuild) {

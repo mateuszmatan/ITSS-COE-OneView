@@ -16,17 +16,12 @@ public record JenkinsAutomation(JenkinsAutomationSettings settings, long version
         requireNonNull(settings, "settings");
     }
 
-    /**
-     * The OIS API key is never shown, so a change without one keeps the stored key while the generic user stays;
-     * clearing the generic user removes the key.
-     */
     public JenkinsAutomation change(Long expectedVersion, JenkinsAutomationSettings changed) {
         requireReadAt(expectedVersion, version);
         ValidationProblems problems = new ValidationProblems();
         changed.validate(problems);
         problems.throwIfAny();
-        boolean keepsKey = changed.oisApiKey() == null && changed.genericUser() != null;
-        return new JenkinsAutomation(keepsKey ? changed.withOisApiKey(settings.oisApiKey()) : changed, version,
+        return new JenkinsAutomation(changed.withAccount(changed.account().changedFrom(settings.account())), version,
                 updatedAt);
     }
 }

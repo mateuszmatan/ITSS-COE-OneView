@@ -267,6 +267,42 @@ class ProductCatalogRegressionSpec extends OneViewSpecification {
         api.post('/api/products', product(code: uniqueCode(), name: "product ${code.toLowerCase()}")).status == 409
     }
 
+    def "a product carries its Apollo ID, which is optional and belongs to one product only"() {
+        given:
+        def code = uniqueCode()
+        def apolloId = "APM-$code" as String
+
+        when:
+        def created = createProduct(product(code: code, name: "Product $code", apolloId: apolloId))
+
+        then:
+        created.apolloId == apolloId
+        api.get("/api/products/$created.id").json.apolloId == apolloId
+
+        and: 'no other product may carry it, in any case of its letters'
+        with(api.post('/api/products', product(code: uniqueCode(), name: "Other $code", apolloId: apolloId.toLowerCase()))) {
+            status == 409
+            body.contains("is already used by Product $code")
+        }
+        with(api.post('/api/products', product(code: uniqueCode(), name: "Odd $code", apolloId: 'not an id'))) {
+            status == 400
+            body.contains('apolloId')
+        }
+
+        when: 'the product is saved with its own ID, and then without one'
+        def kept = api.put("/api/products/$created.id", created)
+        def cleared = api.put("/api/products/$created.id", kept.json + [apolloId: null])
+
+        then:
+        kept.status == 200
+        kept.json.apolloId == apolloId
+        cleared.status == 200
+        cleared.json.apolloId == null
+
+        and: 'products without an Apollo ID do not collide'
+        createProduct(product(code: uniqueCode(), name: "Plain $code")).apolloId == null
+    }
+
     def "a new product's code is suggested from its name and never repeats an existing one"() {
         given:
         def name = "Code Hub ${uniqueCode()}"

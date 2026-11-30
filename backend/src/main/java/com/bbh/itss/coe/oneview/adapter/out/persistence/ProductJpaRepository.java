@@ -16,6 +16,8 @@ public interface ProductJpaRepository extends JpaRepository<ProductEntity, Long>
 
     Optional<ProductEntity> findByNameIgnoreCase(String name);
 
+    Optional<ProductEntity> findByApolloIdIgnoreCase(String apolloId);
+
     @Query("select p.departmentId, count(p) from ProductEntity p where p.departmentId is not null group by p.departmentId")
     List<Object[]> countByDepartment();
 }

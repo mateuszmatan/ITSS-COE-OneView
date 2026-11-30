@@ -18,6 +18,9 @@ import java.util.List;
 
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.AGENT_LABEL;
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.AGENT_LABEL_MESSAGE;
+import static com.bbh.itss.coe.oneview.domain.catalog.ProductDetails.APOLLO_ID_MAX;
+import static com.bbh.itss.coe.oneview.domain.catalog.ProductDetails.APOLLO_ID_PATTERN;
+import static com.bbh.itss.coe.oneview.domain.catalog.ProductDetails.APOLLO_ID_RULE;
 import static com.bbh.itss.coe.oneview.domain.catalog.ProductDetails.CODE_PATTERN;
 import static com.bbh.itss.coe.oneview.domain.catalog.ProductDetails.CODE_RULE;
 import static com.bbh.itss.coe.oneview.domain.catalog.ProductDetails.DESCRIPTION_MAX;
@@ -33,6 +36,8 @@ public record ProductDto(
         @Size(max = DESCRIPTION_MAX) String description,
         @Size(max = OWNER_TEAM_MAX) String ownerTeam,
         @Email @Size(max = 320) String contactEmail,
+        @Size(max = APOLLO_ID_MAX) @Pattern(regexp = "^$|" + APOLLO_ID_PATTERN, message = APOLLO_ID_RULE)
+        String apolloId,
         Long departmentId,
         Long version,
         Instant createdAt,
@@ -43,14 +48,15 @@ public record ProductDto(
 
     static ProductDto from(Product product) {
         return new ProductDto(product.id(), product.code(), product.name(), product.description(),
-                product.ownerTeam(), product.contactEmail(), product.departmentId(), product.version(),
+                product.ownerTeam(), product.contactEmail(), product.apolloId(), product.departmentId(),
+                product.version(),
                 product.createdAt(), product.updatedAt(), product.services().stream().map(ServiceDto::from).toList(),
                 null);
     }
 
     ProductCommand toCommand(PipelineType pipelineType) {
         return new ProductCommand(version,
-                new ProductDetails(code, name, description, ownerTeam, contactEmail, departmentId),
+                new ProductDetails(code, name, description, ownerTeam, contactEmail, departmentId, apolloId),
                 services.stream().map(ServiceDto::toDraft).toList(), pipelineType, agentLabels);
     }
 }

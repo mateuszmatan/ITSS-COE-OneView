@@ -1,5 +1,6 @@
 package com.bbh.itss.coe.oneview.domain.jenkins
 
+import com.bbh.itss.coe.oneview.domain.automation.GenericUserAccount
 import com.bbh.itss.coe.oneview.domain.shared.InvalidRequestException
 import spock.lang.Specification
 
@@ -9,33 +10,23 @@ import static com.bbh.itss.coe.oneview.domain.shared.Failures.STALE_VERSION
 
 class JenkinsAutomationSpec extends Specification {
 
+    static final GenericUserAccount ACCOUNT = new GenericUserAccount('svc-oneview', 'ois-qc.bbh.com', 'a2a-key')
+
     static JenkinsAutomationSettings.JenkinsAutomationSettingsBuilder settings() {
-        JenkinsAutomationSettings.builder().genericUser('svc-oneview').oisHost('ois-qc.bbh.com').oisApiKey('a2a-key')
+        JenkinsAutomationSettings.builder().account(ACCOUNT)
     }
 
     def stored = new JenkinsAutomation(settings().build(), 3, Instant.parse('2026-11-28T10:00:00Z'))
 
-    def "without settings nothing is ready and the three settings OneView needs are named"() {
+    def "without settings there is no account, and jobs get the usual schedule and library version"() {
         expect:
         with(JenkinsAutomation.NOT_SET.settings()) {
-            !ready()
-            missing() == ['the generic user', 'the OIS host', 'the OIS API key']
+            account() == GenericUserAccount.NONE
             pollSchedule() == 'H/5 * * * *'
             libraryVersion() == 'main'
             library('DevSecOpsJenkinsLibrary') == null
         }
-    }
-
-    def "the generic user, the OIS host and the OIS API key together make the automation ready"() {
-        expect:
-        settings().build().ready()
-        settings().oisHost(' ').build().missing() == ['the OIS host']
-        settings().oisApiKey(null).build().missing() == ['the OIS API key']
-    }
-
-    def "an API key without a generic user is not kept"() {
-        expect:
-        settings().genericUser(' ').build().oisApiKey() == null
+        JenkinsAutomationSettings.builder().account(null).build().account() == GenericUserAccount.NONE
     }
 
     def "a Multibranch job carries the library when its repository is set"() {
@@ -48,18 +39,19 @@ class JenkinsAutomationSpec extends Specification {
 
     def "a change without an API key keeps the stored key while the generic user stays"() {
         when:
-        def changed = stored.change(3, settings().oisApiKey(null).oisHost('ois-qc.bbh.com:8443').build())
+        def changed = stored.change(3, settings()
+                .account(new GenericUserAccount('svc-oneview', 'ois-qc.bbh.com:8443', null)).pollSchedule('H/2 * * * *')
+                .build())
 
         then:
-        changed.settings().oisApiKey() == 'a2a-key'
-        changed.settings().oisHost() == 'ois-qc.bbh.com:8443'
+        changed.settings().account() == new GenericUserAccount('svc-oneview', 'ois-qc.bbh.com:8443', 'a2a-key')
+        changed.settings().pollSchedule() == 'H/2 * * * *'
         changed.version() == 3
     }
 
-    def "a new API key replaces the stored one, and clearing the generic user removes it"() {
+    def "clearing the generic user removes the stored API key"() {
         expect:
-        stored.change(3, settings().oisApiKey('new-key').build()).settings().oisApiKey() == 'new-key'
-        stored.change(3, settings().genericUser(null).oisApiKey(null).build()).settings().oisApiKey() == null
+        stored.change(3, settings().account(GenericUserAccount.NONE).build()).settings().account().oisApiKey() == null
     }
 
     def "a change of settings read at an older version is refused"() {
@@ -80,10 +72,9 @@ class JenkinsAutomationSpec extends Specification {
         refused.problems*.field() == fields
 
         where:
-        changed                                                  | fields
-        settings().oisHost('https://ois-qc.bbh.com').build()     | ['oisHost']
-        settings().oisHost('ois qc').build()                     | ['oisHost']
-        settings().pollSchedule('often <b>').build()             | ['pollSchedule']
-        settings().genericUser('u' * 201).build()                | ['genericUser']
+        changed                                                                              | fields
+        settings().account(new GenericUserAccount('svc', 'ois qc', 'key')).build()           | ['oisHost']
+        settings().pollSchedule('often <b>').build()                                         | ['pollSchedule']
+        settings().libraryVersion('v' * 201).build()                                         | ['libraryVersion']
     }
 }

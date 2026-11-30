@@ -90,6 +90,10 @@ public final class Product {
         return details.ownerTeam();
     }
 
+    public String apolloId() {
+        return details.apolloId();
+    }
+
     public String contactEmail() {
         return details.contactEmail();
     }

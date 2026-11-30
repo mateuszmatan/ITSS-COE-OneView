@@ -76,36 +76,46 @@ class OneViewStubApi extends StubApi {
         }
         installQuality()
         installAgile()
-        installPipelineSetup()
+        installAutomations()
     }
 
-    /** The guided set-up of a pipeline: the generic user of the Admin page, the two reads and the Jenkins job OneView creates. */
-    void installPipelineSetup() {
-        def automation = fixture('jenkins-automation.json') as Map
-        get('/api/jenkins-automation') { json(automation) }
-        on('PUT', '/api/jenkins-automation') { RecordedRequest request ->
-            def sent = request.json() as Map
-            if (sent.version != automation.version) {
-                return problem(409, 'Conflict', 'The Jenkins automation was changed by someone else')
-            }
-            automation.putAll(sent.subMap(['genericUser', 'oisHost', 'pollSchedule', 'libraryRepositoryUrl', 'libraryVersion', 'libraryCredentialsId']))
-            automation.putAll(version: nextVersion(automation.version), updatedAt: now())
-            json(automation)
+    /** What OneView does by itself: the generic users of the Admin page, the read of the sources and the Jenkins jobs it creates. */
+    void installAutomations() {
+        def bitbucket = fixture('bitbucket-automation.json') as Map
+        def jenkins = fixture('jenkins-automation.json') as Map
+        installAutomation('/api/bitbucket-automation', 'The Bitbucket automation', bitbucket, [])
+        installAutomation('/api/jenkins-automation', 'The Jenkins automation', jenkins,
+                ['pollSchedule', 'libraryRepositoryUrl', 'libraryVersion', 'libraryCredentialsId'])
+        on('POST', '/api/bitbucket-automation/check') { RecordedRequest request ->
+            json([ok: true, message: "Bitbucket let ${bitbucket.genericUser} read ${request.json().repositoryUrl}".toString()])
         }
         on('POST', '/api/jenkins-automation/check') { RecordedRequest request ->
-            json([ok: true, message: "Jenkins at ${request.json().jenkinsUrl} accepted ${automation.genericUser}".toString()])
+            json([ok: true, message: "Jenkins at ${request.json().jenkinsUrl} accepted ${jenkins.genericUser}".toString()])
         }
         on('POST', '/api/pipeline-setup/sources') { json(fixture('pipeline-setup-sources.json')) }
-        on('POST', '/api/pipeline-setup/jenkins-job') { json(fixture('pipeline-setup-jenkins-job.json')) }
         on('POST', '/api/pipelines/(\\d+)/jenkins-job') { RecordedRequest request, List<String> ids ->
             def sent = request.json() as Map
             def path = [sent.folder, sent.name].findAll().join('/')
-            json([pipelineId    : ids[0] as int, jobPath: path, kind: sent.kind,
-                  jobUrl        : "${sent.jenkinsUrl}/job/${path.split('/').join('/job/')}/".toString(),
-                  trigger       : "Jenkins polls branch ${sent.branch} of the repository on the schedule ${automation.pollSchedule} and builds when it changed.".toString(),
+            json([pipelineIds    : [ids[0] as int], jobPath: path, kind: sent.kind,
+                  jobUrl         : "${sent.jenkinsUrl}/job/${path.split('/').join('/job/')}/".toString(),
+                  trigger        : "Jenkins looks for changes of the sources on the schedule ${jenkins.pollSchedule} and builds when there are any.".toString(),
                   jenkinsfilePath: sent.scriptPath ?: 'Jenkinsfile',
-                  jenkinsfile   : "@Library('DevSecOpsJenkinsLibrary') _\n\ndevSecOpsSecurityPipeline(pipelineKey: 'the-key')\n",
                   libraryAttached: false], 201)
+        }
+    }
+
+    /** A generic user of the Admin page, saved as the portal saves it: the OIS API key is kept and never sent back. */
+    private void installAutomation(String path, String name, Map automation, List<String> ownFields) {
+        get(path) { json(automation) }
+        on('PUT', path) { RecordedRequest request ->
+            def sent = request.json() as Map
+            if (sent.version != automation.version) {
+                return problem(409, 'Conflict', "$name was changed by someone else")
+            }
+            automation.putAll(sent.subMap(['genericUser', 'oisHost'] + ownFields))
+            automation.putAll(oisApiKeySet: automation.oisApiKeySet || sent.oisApiKey as boolean,
+                    version: nextVersion(automation.version), updatedAt: now())
+            json(automation)
         }
     }
 

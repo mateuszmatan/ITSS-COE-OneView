@@ -31,6 +31,7 @@ import {
 import { GeneratedKeys } from './generated-keys';
 import { createUrbanCodeApplicationForm, toServiceRequest } from './product-form-model';
 import { ProductEditor } from './product-editor';
+import { answerAutomations } from '../testing/automations';
 import { ProductNameDialog } from './product-name-dialog';
 
 describe('ProductEditor', () => {
@@ -47,6 +48,7 @@ describe('ProductEditor', () => {
     router = TestBed.inject(Router);
     vi.spyOn(router, 'navigate').mockResolvedValue(true);
     fixture = TestBed.createComponent(ProductEditor);
+    answerAutomations(http);
   });
 
   afterEach(() => http.verify());
@@ -989,7 +991,34 @@ describe('ProductEditor', () => {
     expect(helpOf(fieldOf(page(), 'Owner team')!)).toBe(
       'The team that looks after the product. Shown in the product list, on the product page and in Pipeline Monitoring, where products can also be searched by it.',
     );
+    expect(helpOf(fieldOf(page(), 'Apollo ID')!)).toBe(
+      'The unique ID of the application in Apollo, the application inventory of BBH. Optional; no two products may carry the same one.',
+    );
     expect(helpOf(fieldOf(page(), 'Service name')!)).toContain('Must be unique within the product');
+  });
+
+  it('shows the Apollo ID of a stored product and saves the one typed', async () => {
+    await edit(
+      undefined,
+      product({ services: [service(), anotherService()], apolloId: 'APM0012345' }),
+    );
+
+    expect(inputOf(page(), 'Apollo ID').value).toBe('APM0012345');
+
+    editor()['form'].controls.apolloId.setValue('APM0099999');
+    editor()['form'].markAsDirty();
+    await submit();
+
+    const request = http.expectOne({ method: 'PUT', url: '/api/products/1' });
+    expect(request.request.body.apolloId).toBe('APM0099999');
+    request.flush(product({ apolloId: 'APM0099999' }));
+    await fixture.whenStable();
+  });
+
+  it('lets its services read their sources once the generic user of Bitbucket is set up', async () => {
+    await edit([service()]);
+
+    expect(editor()['autofill']()).toBe(true);
   });
 
   it('leaves the Jenkins agents of a stored product to its pipelines', async () => {

@@ -15,6 +15,7 @@ import {
   servicePipelines,
   serviceTemplate,
 } from './testing/fixtures';
+import { answerAutomations } from './testing/automations';
 import { GoldenFixFields } from './products/golden-fix-fields';
 import { PipelineDialog } from './products/pipeline-dialog';
 import { ProductEditor } from './products/product-editor';
@@ -204,6 +205,7 @@ describe('docs/documentation.md', () => {
     });
     const http = TestBed.inject(HttpTestingController);
     const editor = TestBed.createComponent(ProductEditor);
+    answerAutomations(http);
     vi.spyOn(TestBed.inject(Dialog), 'open').mockReturnValue({
       closed: of({ name: 'CertScanner', departmentId: 3 }),
     } as unknown as DialogRef<unknown>);

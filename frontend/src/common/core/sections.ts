@@ -8,7 +8,7 @@ export interface OneViewSection {
 export interface OneViewTab {
   path: string;
   label: string;
-  /** The area or part the tab belongs to; tabs next to each other with the same group are shown under it. */
+  /** The part of the admin area the tab belongs to; the tabs of one part are shown together under it. */
   group?: string;
 }
 

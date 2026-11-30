@@ -8,6 +8,8 @@ public interface ProductDirectory {
 
     Optional<ProductIdentity> findProductByName(String name);
 
+    Optional<ProductIdentity> findProductByApolloId(String apolloId);
+
     boolean departmentExists(long id);
 
     record ProductIdentity(long id, String name) {

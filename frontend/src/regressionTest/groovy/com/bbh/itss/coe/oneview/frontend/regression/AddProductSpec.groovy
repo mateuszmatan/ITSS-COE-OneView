@@ -241,8 +241,8 @@ class AddProductSpec extends EditorSpecification {
         input(openService(), 'Changelog file').fill('db/changelog-master.xml')
 
         then:
-        assertThat(sectionNames()).hasText(['General', 'Build', 'Database changes', 'Unit tests and coverage', 'Test jobs',
-                                            'AppScan SAST and DAST', 'SonarQube', 'Nexus IQ', 'Bitbucket', 'GoldenFix',
+        assertThat(sectionNames()).hasText(['General', 'Bitbucket', 'Build', 'Database changes', 'Unit tests and coverage', 'Test jobs',
+                                            'AppScan SAST and DAST', 'SonarQube', 'Nexus IQ', 'GoldenFix',
                                             'Monitoring'] as String[])
 
         when:

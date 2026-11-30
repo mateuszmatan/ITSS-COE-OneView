@@ -129,8 +129,8 @@ class EditProductSpec extends EditorSpecification {
     def "a Gradle service switched to Liquibase shows Database changes, drops its deployment once its changelog file is set, and switched back saves what was loaded"() {
         given:
         def loaded = fixture('product-1.json') as Map
-        def gradle = ['General', 'Build', 'Unit tests and coverage', 'Test jobs', 'Deployment', 'UrbanCode Deploy', 'SSH targets',
-                      'AppScan SAST and DAST', 'SonarQube', 'Nexus IQ', 'Bitbucket', 'GoldenFix', 'Monitoring'] as String[]
+        def gradle = ['General', 'Bitbucket', 'Build', 'Unit tests and coverage', 'Test jobs', 'Deployment', 'UrbanCode Deploy',
+                      'SSH targets', 'AppScan SAST and DAST', 'SonarQube', 'Nexus IQ', 'GoldenFix', 'Monitoring'] as String[]
         ProductStore.recorded(api, 1)
         open('/admin/products/1/edit')
         expandService('gui')
@@ -143,15 +143,15 @@ class EditProductSpec extends EditorSpecification {
         choose(openService(), 'Build tool', 'Liquibase (SQL / PL/SQL)')
 
         then:
-        assertThat(sectionNames()).hasText((gradle[0..1] + 'Database changes' + gradle[2..-1]) as String[])
+        assertThat(sectionNames()).hasText((gradle[0..2] + 'Database changes' + gradle[3..-1]) as String[])
 
         when:
         showSection('Database changes')
         input(openService(), 'Changelog file').fill('db/changelog-master.xml')
 
         then:
-        assertThat(sectionNames()).hasText(['General', 'Build', 'Database changes', 'Unit tests and coverage', 'Test jobs',
-                                            'AppScan SAST and DAST', 'SonarQube', 'Nexus IQ', 'Bitbucket', 'GoldenFix',
+        assertThat(sectionNames()).hasText(['General', 'Bitbucket', 'Build', 'Database changes', 'Unit tests and coverage', 'Test jobs',
+                                            'AppScan SAST and DAST', 'SonarQube', 'Nexus IQ', 'GoldenFix',
                                             'Monitoring'] as String[])
 
         when:

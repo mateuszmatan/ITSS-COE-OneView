@@ -8,20 +8,12 @@ export const PIPELINES: OneViewSection = {
     'Every automated build, test and security pipeline of the business service or application chosen above. Open one to see its key, its Jenkinsfile and its latest runs.',
 };
 
-export const PIPELINE_WIZARD: OneViewSection = {
-  path: '/pipelines/new',
-  label: 'Create pipeline',
-  heading: 'Create a DevSecOps pipeline',
-  description:
-    'OneView leads you through it: the basics, the Bitbucket repository whose sources it reads for you, the Jenkins build you may already have, and the Jenkins job it creates for you so that every change of the sources starts the pipeline.',
-};
-
 export const SELF_SERVICE: OneViewSection = {
   path: '/self-service',
   label: 'Self-service',
   heading: 'DevSecOps Self-service',
   description:
-    'Set up the DevSecOps pipelines of your product, or change them, in five guided steps. No DevSecOps knowledge needed.',
+    'Set up the DevSecOps pipelines of your product, or change them, in five guided steps: OneView fills the settings of a service from its repository and can create the Jenkins jobs for you. No DevSecOps knowledge needed.',
 };
 
 export const MONITORING: OneViewSection = {
@@ -136,6 +128,11 @@ export const ADMIN_SETTINGS: OneViewTab = {
   label: 'Library defaults',
   group: DEVSECOPS.label,
 };
+export const ADMIN_BITBUCKET: OneViewTab = {
+  path: '/admin/bitbucket',
+  label: 'Bitbucket automation',
+  group: DEVSECOPS.label,
+};
 export const ADMIN_JENKINS: OneViewTab = {
   path: '/admin/jenkins',
   label: 'Jenkins automation',
@@ -159,6 +156,7 @@ export const ONEVIEW_ADMIN: AdminArea = {
     ADMIN_PRODUCTS,
     ADMIN_TEMPLATE,
     ADMIN_SETTINGS,
+    ADMIN_BITBUCKET,
     ADMIN_JENKINS,
     ADMIN_QA,
     ADMIN_AGILE,

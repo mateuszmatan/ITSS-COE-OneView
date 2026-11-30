@@ -1,15 +1,21 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { CONTEXT_DEPARTMENT_KEY as MY_DEPARTMENT_KEY } from '@common/context/oneview-context';
 import { RETRY } from '@common/core/errors';
-import { buttonOf, fieldOf, helpOf, text, unexplained } from '@common/testing/dom';
+import { buttonOf, fieldOf, helpOf, inputOf, text, unexplained } from '@common/testing/dom';
 import {
   anotherService,
+  bitbucketAutomation,
+  createdJenkinsJob,
   databaseService,
   department,
   globalSettings,
+  jenkinsAutomation,
+  noBitbucketAutomation,
   pipeline,
   product,
   productSummary,
@@ -19,6 +25,7 @@ import {
 } from '../testing/fixtures';
 import { SelfService } from './self-service';
 import { WizardService } from './self-service-model';
+import { answerAutomations } from '../testing/automations';
 
 const added: WizardService = {
   id: null,
@@ -56,6 +63,7 @@ describe('SelfService', () => {
       .expectOne('/api/departments')
       .flush([department(), department({ id: 5, name: 'Fund Services' })]);
     http.expectOne('/api/settings').flush(globalSettings());
+    answerAutomations(http);
     http.expectOne('/api/service-template').flush(serviceTemplate());
     await fixture.whenStable();
   });
@@ -114,6 +122,7 @@ describe('SelfService', () => {
       ]);
     http.expectOne('/api/departments').flush([department()]);
     http.expectOne('/api/settings').flush(globalSettings());
+    answerAutomations(http);
     http.expectOne('/api/service-template').flush(serviceTemplate());
     await early.whenStable();
 
@@ -167,6 +176,7 @@ describe('SelfService', () => {
       'Business Service',
       'Owner team',
       'Contact e-mail',
+      'Apollo ID',
       'Pipeline',
       'Jenkins agents',
     ]);
@@ -207,7 +217,7 @@ describe('SelfService', () => {
     expect(text(fieldOf(page(), 'Business Service')?.querySelector('ov-hint'))).toBe(
       'Saving moves the product into this business service',
     );
-    expect(review()).toEqual(['Owner team', 'Services']);
+    expect(review()).toEqual(['Owner team', 'Apollo ID', 'Services']);
 
     await next();
     wizard()['pipeline'].set('SAST');
@@ -377,7 +387,13 @@ describe('SelfService', () => {
     await click(rows()[1], 'Undo');
     await next();
 
-    expect(review()).toEqual(['Product', 'Business Service', 'Pipeline', 'Jenkins agents']);
+    expect(review()).toEqual([
+      'Product',
+      'Business Service',
+      'Apollo ID',
+      'Pipeline',
+      'Jenkins agents',
+    ]);
     expect(entries()).toEqual([
       'gui · Removed · Deleted, with its pipelines and their keys.',
       'api · Gets a Security pipeline with its own key; nothing else changes.',
@@ -601,7 +617,7 @@ describe('SelfService', () => {
 
     expect(all('.next-steps > li h3')).toEqual([
       "Put the Jenkinsfile in each service's repository",
-      'Ask your Jenkins administrator for a job for each service',
+      'Create a Jenkins job for each service',
       'Run each job once',
       'Review the golden pull requests',
       'Follow the results',
@@ -619,7 +635,7 @@ describe('SelfService', () => {
     await chooseProduct(3);
 
     expect(text(fieldOf(page(), 'Business Service')?.querySelector('ov-hint'))).toBe('');
-    expect(review()).toEqual(['Owner team', 'Services']);
+    expect(review()).toEqual(['Owner team', 'Apollo ID', 'Services']);
     expect(wizard()['departmentName']()).toBe('Corporate Technology');
     expect(fieldOf(page(), 'AppScan API key ID')).toBeNull();
   });
@@ -829,7 +845,7 @@ describe('SelfService', () => {
 
     expect(all('.next-steps > li h3').slice(0, 2)).toEqual([
       "Put the Jenkinsfile in each service's repository",
-      'Ask your Jenkins administrator for a job for each Jenkinsfile',
+      'Create a Jenkins job for each Jenkinsfile',
     ]);
     expect(step(0)).toContain(
       'Services whose pipelines share a Jenkins job share one Jenkinsfile with all their keys.',
@@ -853,9 +869,7 @@ describe('SelfService', () => {
   it('keeps a Jenkinsfile and a job for each service of a repository whose pipelines run in jobs of their own', async () => {
     await saveWithApi('DevSecOps/CERT/api-full');
 
-    expect(all('.next-steps > li h3')[1]).toBe(
-      'Ask your Jenkins administrator for a job for each service',
-    );
+    expect(all('.next-steps > li h3')[1]).toBe('Create a Jenkins job for each service');
     expect(all('.job-names li')).toEqual([
       'gui: DevSecOps/CERT/gui-full',
       'api: DevSecOps/CERT/api-full',
@@ -866,9 +880,7 @@ describe('SelfService', () => {
   it('asks for one job for each Jenkinsfile when only some services of a repository share a job', async () => {
     await saveWithApi('DevSecOps/CERT/api-full', 'DevSecOps/CERT/API-full');
 
-    expect(all('.next-steps > li h3')[1]).toBe(
-      'Ask your Jenkins administrator for a job for each Jenkinsfile',
-    );
+    expect(all('.next-steps > li h3')[1]).toBe('Create a Jenkins job for each Jenkinsfile');
     expect(all('.jenkinsfile-head')).toEqual([
       'gui · goes into https://bitbucket.bbh.com/projects/CERT/repos/gui Copy',
       'api and web · goes into https://bitbucket.bbh.com/projects/CERT/repos/gui Copy',
@@ -903,6 +915,157 @@ describe('SelfService', () => {
   });
 });
 
+describe('SelfService with the automations of Admin', () => {
+  async function open(automations: Parameters<typeof answerAutomations>[1]) {
+    TestBed.configureTestingModule({
+      imports: [SelfService],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(SelfService);
+    fixture.detectChanges();
+    http.expectOne('/api/products').flush([productSummary()]);
+    http.expectOne('/api/departments').flush([department()]);
+    const settings = globalSettings();
+    http.expectOne('/api/settings').flush({
+      ...settings,
+      platform: { ...settings.platform, jenkinsUrl: 'https://jenkins.bbh.com' },
+    });
+    answerAutomations(http, automations);
+    http.expectOne('/api/service-template').flush(serviceTemplate());
+    await fixture.whenStable();
+    return { http, fixture, wizard: fixture.componentInstance };
+  }
+
+  /** Adds the SAST pipeline to the product in the portal and goes to the Next steps. */
+  async function saved(automations: Parameters<typeof answerAutomations>[1]) {
+    const opened = await open(automations);
+    const { http, fixture, wizard } = opened;
+    wizard['productForm'].controls.departmentId.setValue(3);
+    wizard['chooseMode']('existing');
+    wizard['productId'].setValue(1);
+    http.expectOne('/api/products/1').flush(product());
+    TestBed.tick();
+    http.expectOne('/api/products/1/pipelines').flush([servicePipelines()]);
+    await fixture.whenStable();
+    for (const step of [0, 1, 2, 3]) {
+      if (step === 1) {
+        wizard['pipeline'].set('SAST');
+      }
+      wizard['next']();
+      await fixture.whenStable();
+    }
+    http.expectOne({ method: 'PUT', url: '/api/products/1?pipelineType=SAST' }).flush(product());
+    http.expectOne('/api/products/1/pipelines').flush([
+      servicePipelines({
+        pipelines: [pipeline({ id: 101, type: 'SAST', jenkinsJob: 'DevSecOps/CERT/gui-sast' })],
+      }),
+    ]);
+    await fixture.whenStable();
+    return opened;
+  }
+
+  it('offers in the Next steps to create the Jenkins jobs once the Jenkins automation is set up', async () => {
+    const { http, fixture } = await saved({ jenkins: jenkinsAutomation() });
+    const page = fixture.nativeElement as HTMLElement;
+    const creator = page.querySelector<HTMLElement>('ov-jenkins-job-creator')!;
+
+    expect(text(page.querySelectorAll('.next-steps > li h3')[1])).toBe(
+      'Create a Jenkins job for each service',
+    );
+    expect(inputOf(creator, 'Jenkins address').value).toBe('https://jenkins.bbh.com');
+    expect(inputOf(creator, 'Jenkins credential for the repositories').value).toBe(
+      serviceTemplate().bitbucketCredentialsId ?? '',
+    );
+
+    buttonOf(creator, 'Create the Jenkins jobs').click();
+    const request = http.expectOne({ method: 'POST', url: '/api/pipelines/101/jenkins-job' });
+    expect(request.request.body).toEqual(
+      expect.objectContaining({
+        folder: 'DevSecOps/CERT',
+        name: 'gui-sast',
+        repositoryUrl: 'https://bitbucket.bbh.com/projects/CERT/repos/gui',
+      }),
+    );
+    request.flush(createdJenkinsJob({ pipelineIds: [101] }));
+    await fixture.whenStable();
+
+    expect(text(creator)).toContain('Created');
+    http.verify();
+  });
+
+  it('leaves the Jenkins jobs to the Jenkins administrator without the Jenkins automation', async () => {
+    const { http, fixture } = await saved({});
+    const creator = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      'ov-jenkins-job-creator',
+    )!;
+
+    expect(creator.querySelector<HTMLButtonElement>('.tile')?.disabled).toBe(true);
+    expect(text(creator)).toContain('OneView cannot create Jenkins jobs yet');
+    expect(creator.querySelector('form')).toBeNull();
+    http.verify();
+  });
+
+  it.each([
+    [bitbucketAutomation(), true],
+    [noBitbucketAutomation(), false],
+  ])(
+    'tells the service dialog whether the sources can be read: %#',
+    async (bitbucket, autofill) => {
+      const { http, wizard } = await open({ bitbucket });
+      const dialog = vi
+        .spyOn(TestBed.inject(Dialog), 'open')
+        .mockReturnValue({ closed: of(undefined) } as unknown as DialogRef<unknown>);
+      wizard['pipeline'].set('SAST');
+
+      wizard['openService'](null);
+
+      expect(dialog.mock.calls[0][1]?.data).toEqual(expect.objectContaining({ autofill }));
+      http.verify();
+    },
+  );
+
+  it('takes the Apollo ID of a new product, shows it for review and saves it', async () => {
+    const { http, fixture, wizard } = await open({});
+    const page = fixture.nativeElement as HTMLElement;
+    const apolloId = wizard['productForm'].controls.apolloId;
+
+    expect(helpOf(fieldOf(page, 'Apollo ID')!)).toContain(
+      'The unique ID of the application in Apollo',
+    );
+    apolloId.setValue('APM 12');
+    expect(apolloId.errors).toEqual({
+      rule: 'Letters, digits and . _ : - only, starting with a letter or a digit',
+    });
+
+    wizard['productForm'].patchValue({
+      departmentId: 3,
+      name: 'Trade Archive',
+      apolloId: ' APM0012345 ',
+    });
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    http.expectOne('/api/products/code-suggestion?name=Trade%20Archive').flush({ code: 'TA' });
+    wizard['next']();
+    wizard['pipeline'].set('SAST');
+    wizard['next']();
+    wizard['services'].set([added]);
+    wizard['next']();
+    await fixture.whenStable();
+
+    const rows = [...page.querySelectorAll('dl.rows dt')].map(text);
+    expect(text(page.querySelectorAll('dl.rows dd')[rows.indexOf('Apollo ID')])).toBe('APM0012345');
+
+    wizard['next']();
+    http.expectOne('/api/products/code-suggestion?name=Trade%20Archive').flush({ code: 'TA' });
+    const request = http.expectOne({ method: 'POST', url: '/api/products?pipelineType=SAST' });
+    expect(request.request.body.apolloId).toBe('APM0012345');
+    request.flush(product({ id: 9, name: 'Trade Archive', apolloId: 'APM0012345' }));
+    http.expectOne('/api/products/9/pipelines').flush([]);
+    await fixture.whenStable();
+    http.verify();
+  });
+});
+
 describe('SelfService without departments', () => {
   it('says why no department can be chosen and still takes a product that has one', async () => {
     TestBed.configureTestingModule({
@@ -918,6 +1081,7 @@ describe('SelfService without departments', () => {
       .expectOne('/api/departments')
       .flush({ detail: 'Database unavailable' }, { status: 500, statusText: 'Server Error' });
     http.expectOne('/api/settings').flush(globalSettings());
+    answerAutomations(http);
     http.expectOne('/api/service-template').flush(serviceTemplate());
     await fixture.whenStable();
 
@@ -952,6 +1116,7 @@ describe('SelfService without products', () => {
       .flush({ detail: 'Database unavailable' }, { status: 500, statusText: 'Server Error' });
     http.expectOne('/api/departments').flush([department()]);
     http.expectOne('/api/settings').flush(globalSettings());
+    answerAutomations(http);
     http.expectOne('/api/service-template').flush(serviceTemplate());
     await fixture.whenStable();
 
@@ -986,6 +1151,7 @@ describe('SelfService in your department', () => {
     http.expectOne('/api/products').flush([productSummary()]);
     http.expectOne('/api/departments').flush([department({ id: 5, name: 'Fund Services' })]);
     http.expectOne('/api/settings').flush(globalSettings());
+    answerAutomations(http);
   }
 
   async function next() {

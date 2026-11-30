@@ -260,6 +260,12 @@ abstract class GuiSpecification extends Specification {
         page.locator('.save-bar .save-error')
     }
 
+    /** A part of an admin area, in the first row of its navigation. */
+    Locator part(String label) {
+        page.locator('nav.part-bar').getByRole(LINK, new Locator.GetByRoleOptions().setName(label).setExact(true))
+    }
+
+    /** A page of the part of an admin area that is open, in the second row of its navigation. */
     Locator tab(String label) {
         page.locator('nav.tab-bar').getByRole(LINK, new Locator.GetByRoleOptions().setName(label).setExact(true))
     }

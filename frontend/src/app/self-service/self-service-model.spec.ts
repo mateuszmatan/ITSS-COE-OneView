@@ -17,6 +17,8 @@ import {
   fromService,
   jenkinsJobs,
   jobName,
+  jobPlace,
+  jobsToCreate,
   notLoaded,
   pipelineChoices,
   pipelineNames,
@@ -516,6 +518,7 @@ describe('self-service model', () => {
         code: 'PAYMENTSHUB',
         ownerTeam: ' ',
         contactEmail: 'pay@bbh.com',
+        apolloId: ' APM0012345 ',
       },
       [added()],
       'SECURITY',
@@ -532,6 +535,7 @@ describe('self-service model', () => {
         description: null,
         ownerTeam: null,
         contactEmail: 'pay@bbh.com',
+        apolloId: 'APM0012345',
         departmentId: 5,
         version: null,
         agentLabels: ['linux-agent'],
@@ -976,5 +980,53 @@ describe('self-service model', () => {
     expect(jobName(pipeline({ type: 'NEXUS_IQ', jenkinsJob: null }))).toBe(
       'DevSecOps/CERT/gui-nexusiq',
     );
+  });
+
+  it('splits the path of a Jenkins job into its folders and its name', () => {
+    expect(jobPlace('DevSecOps/CERT/gui-full')).toEqual({
+      folder: 'DevSecOps/CERT',
+      name: 'gui-full',
+    });
+    expect(jobPlace(' /gui-full/ ')).toEqual({ folder: null, name: 'gui-full' });
+    expect(jobPlace('')).toEqual({ folder: null, name: '' });
+  });
+
+  it('tells which Jenkins jobs OneView can create and why it cannot create the others', () => {
+    const job = (names: string, repository: string, run: Pipeline | null = pipeline()) => ({
+      names,
+      starts: [{ serviceName: names, repository, pipeline: run }],
+    });
+
+    expect(
+      jobsToCreate([
+        job('gui', GUI_REPOSITORY),
+        job('api', GUI_REPOSITORY, pipeline({ id: 101, jenkinsJob: null, serviceName: 'api' })),
+        job('batch', ''),
+        job('tool', GUI_REPOSITORY, null),
+        job('worker', GUI_REPOSITORY, pipeline({ activeKey: null })),
+        job(
+          'legacy',
+          GUI_REPOSITORY,
+          pipeline({ jenkinsJob: 'https://jenkins-old.bbh.com/job/legacy/' }),
+        ),
+      ]).map(({ names, pipelineId, path, blocker }) => [names, pipelineId, path, blocker]),
+    ).toEqual([
+      ['gui', 100, 'DevSecOps/CERT/gui-full', null],
+      ['api', 101, 'DevSecOps/CERT/api-full', null],
+      [
+        'batch',
+        100,
+        'DevSecOps/CERT/gui-full',
+        'Its service has no Bitbucket repository: add one in the Services step',
+      ],
+      ['tool', null, '', 'Its pipeline is not listed yet'],
+      ['worker', 100, 'DevSecOps/CERT/gui-full', 'Its key is invalidated: issue a new key first'],
+      [
+        'legacy',
+        100,
+        'https://jenkins-old.bbh.com/job/legacy/',
+        'Its pipeline already has a Jenkins job',
+      ],
+    ]);
   });
 });

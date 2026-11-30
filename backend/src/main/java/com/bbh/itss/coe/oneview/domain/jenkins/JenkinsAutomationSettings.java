@@ -1,69 +1,45 @@
 package com.bbh.itss.coe.oneview.domain.jenkins;
 
+import com.bbh.itss.coe.oneview.domain.automation.GenericUserAccount;
 import com.bbh.itss.coe.oneview.domain.shared.ValidationProblems;
 import lombok.Builder;
 import lombok.With;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import static com.bbh.itss.coe.oneview.domain.jenkins.JenkinsJobSpec.DEFAULT_POLL_SCHEDULE;
 import static com.bbh.itss.coe.oneview.domain.jenkins.JenkinsJobSpec.SCHEDULE_PATTERN;
 import static com.bbh.itss.coe.oneview.domain.jenkins.JenkinsJobSpec.SCHEDULE_RULE;
+import static java.util.Objects.requireNonNullElse;
 import static org.apache.commons.lang3.StringUtils.defaultIfBlank;
 import static org.apache.commons.lang3.StringUtils.trimToNull;
 
 /**
- * How OneView reaches Jenkins and Bitbucket by itself: as a generic user whose secret it fetches from OIS for every
- * request and never stores. Without the generic user, the OIS host and the OIS API key, OneView reads and creates
- * nothing by itself and its users enter their settings and create their Jenkins jobs themselves.
+ * How OneView creates Jenkins jobs by itself: as a generic user whose secret it fetches from OIS for every request,
+ * with the schedule on which a job it creates looks for changes and the Git repository of the DevSecOps library for
+ * a Multibranch Pipeline job. Without the account of the generic user, OneView creates nothing in Jenkins and its
+ * users create their Jenkins jobs themselves.
  */
 @Builder(toBuilder = true)
-public record JenkinsAutomationSettings(String genericUser, String oisHost, @With String oisApiKey,
-                                        String pollSchedule, String libraryRepositoryUrl, String libraryVersion,
+public record JenkinsAutomationSettings(@With GenericUserAccount account, String pollSchedule,
+                                        String libraryRepositoryUrl, String libraryVersion,
                                         String libraryCredentialsId) {
 
     public static final JenkinsAutomationSettings NONE = builder().build();
     public static final String DEFAULT_LIBRARY_VERSION = "main";
-    public static final String OIS_HOST_PATTERN = "^[A-Za-z0-9.-]+(:[0-9]{1,5})?$";
-    public static final String OIS_HOST_RULE = "must be a host name, with :port when OIS does not listen on 443";
+    /** Where an administrator sets the automation up, as the pages of OneView name it. */
+    public static final String ADMIN_PAGE = "Jenkins automation";
 
     public JenkinsAutomationSettings {
-        genericUser = trimToNull(genericUser);
-        oisHost = trimToNull(oisHost);
-        oisApiKey = genericUser == null ? null : trimToNull(oisApiKey);
+        account = requireNonNullElse(account, GenericUserAccount.NONE);
         pollSchedule = defaultIfBlank(pollSchedule, DEFAULT_POLL_SCHEDULE).trim();
         libraryRepositoryUrl = trimToNull(libraryRepositoryUrl);
         libraryVersion = defaultIfBlank(libraryVersion, DEFAULT_LIBRARY_VERSION).trim();
         libraryCredentialsId = trimToNull(libraryCredentialsId);
     }
 
-    public boolean ready() {
-        return missing().isEmpty();
-    }
-
-    /** The settings that are still needed before OneView can act as the generic user. */
-    public List<String> missing() {
-        List<String> missing = new ArrayList<>();
-        if (genericUser == null) {
-            missing.add("the generic user");
-        }
-        if (oisHost == null) {
-            missing.add("the OIS host");
-        }
-        if (oisApiKey == null) {
-            missing.add("the OIS API key");
-        }
-        return missing;
-    }
-
     public void validate(ValidationProblems problems) {
-        problems.fits("genericUser", genericUser, 200).fits("oisHost", oisHost, 255)
-                .fits("oisApiKey", oisApiKey, 500).fits("libraryRepositoryUrl", libraryRepositoryUrl, 1000)
-                .fits("libraryVersion", libraryVersion, 200).fits("libraryCredentialsId", libraryCredentialsId, 200);
-        if (oisHost != null && !oisHost.matches(OIS_HOST_PATTERN)) {
-            problems.add("oisHost", OIS_HOST_RULE);
-        }
+        account.validate(problems);
+        problems.fits("libraryRepositoryUrl", libraryRepositoryUrl, 1000).fits("libraryVersion", libraryVersion, 200)
+                .fits("libraryCredentialsId", libraryCredentialsId, 200);
         if (!pollSchedule.matches(SCHEDULE_PATTERN)) {
             problems.add("pollSchedule", SCHEDULE_RULE);
         }

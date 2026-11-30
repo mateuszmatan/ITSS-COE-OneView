@@ -104,6 +104,11 @@ class ProductPersistenceAdapter implements ProductRepositoryPort {
     }
 
     @Override
+    public Optional<ProductIdentity> findProductByApolloId(String apolloId) {
+        return products.findByApolloIdIgnoreCase(apolloId).map(ProductPersistenceAdapter::identity);
+    }
+
+    @Override
     public boolean departmentExists(long id) {
         return departments.existsById(id);
     }

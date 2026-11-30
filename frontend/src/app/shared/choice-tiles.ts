@@ -5,6 +5,8 @@ export interface Choice<T> {
   label: string;
   description?: string;
   note?: string;
+  /** A choice that is shown but cannot be made, with its note saying why. */
+  disabled?: boolean;
 }
 
 @Component({
@@ -23,6 +25,7 @@ export interface Choice<T> {
           role="radio"
           class="tile"
           [class.selected]="option.value === value()"
+          [disabled]="option.disabled"
           [attr.aria-checked]="option.value === value()"
           [attr.aria-label]="option.label"
           [attr.aria-description]="describe(option)"
@@ -59,8 +62,18 @@ export interface Choice<T> {
       text-align: left;
       cursor: pointer;
 
-      &:hover {
+      &:hover:not(:disabled) {
         border-color: var(--ov-navy-light);
+      }
+
+      &:disabled {
+        background: var(--ov-bg, #f6f7f9);
+        cursor: not-allowed;
+
+        .tile-label,
+        .tile-description {
+          color: var(--ov-muted);
+        }
       }
 
       &:focus-visible {

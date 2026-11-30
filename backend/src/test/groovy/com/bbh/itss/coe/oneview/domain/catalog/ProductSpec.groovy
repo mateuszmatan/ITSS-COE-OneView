@@ -26,9 +26,9 @@ class ProductSpec extends Specification {
 
     def "product details trim the code and the name and store blank values as null"() {
         expect:
-        new ProductDetails(' CERT ', ' CertScanner ', ' ', ' Technology Architecture ', '', 3L) ==
-                new ProductDetails('CERT', 'CertScanner', null, 'Technology Architecture', null, 3L)
-        new ProductDetails(null, null, null, null, null, null).code() == null
+        new ProductDetails(' CERT ', ' CertScanner ', ' ', ' Technology Architecture ', '', 3L, ' APP-0042 ') ==
+                new ProductDetails('CERT', 'CertScanner', null, 'Technology Architecture', null, 3L, 'APP-0042')
+        new ProductDetails(null, null, null, null, null, null, ' ').apolloId() == null
     }
 
     def "a new product places its services in the requested order and names their metrics after itself"() {
@@ -182,7 +182,7 @@ class ProductSpec extends Specification {
 
     def "a product needs a code, a name, a department and named services, each with its own AppScan application ID"() {
         when:
-        Product.create(new ProductDetails(' ', null, null, null, null, null), [draft(name: ' ')], nobody)
+        Product.create(new ProductDetails(' ', null, null, null, null, null, null), [draft(name: ' ')], nobody)
 
         then:
         def e = thrown(InvalidRequestException)

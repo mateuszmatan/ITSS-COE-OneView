@@ -51,6 +51,10 @@ class ProductCodeSpec extends Specification {
                 Optional.empty()
             }
 
+            Optional<ProductIdentity> findProductByApolloId(String apolloId) {
+                Optional.empty()
+            }
+
             boolean departmentExists(long id) {
                 true
             }

@@ -56,7 +56,7 @@ hr { border: none; border-top: 1px solid #e2e8f0; margin: 18px 0; }
 <li><a href="#1-what-the-portal-does">1. What the portal does</a></li>
 <li><a href="#2-the-pages-of-the-portal">2. The pages of the portal</a></li>
 <li><a href="#3-products-and-services">3. Products and services</a></li>
-<li><a href="#4-add-a-service-in-the-self-service-wizard">4. Add a service in the Self-service wizard</a></li>
+<li><a href="#4-add-a-service-in-self-service">4. Add a service in Self-service</a></li>
 <li><a href="#5-add-a-service-in-the-admin-editor">5. Add a service in the admin editor</a></li>
 <li><a href="#6-build-the-frontend-with-nodejs-first-stage-0">6. Build the frontend with Node.js first (stage 0)</a></li>
 <li><a href="#7-sql-and-plsql-changes-with-liquibase">7. SQL and PL/SQL changes with Liquibase</a></li>
@@ -68,7 +68,7 @@ hr { border: none; border-top: 1px solid #e2e8f0; margin: 18px 0; }
 <li><a href="#13-library-defaults">13. Library defaults</a></li>
 <li><a href="#14-pipeline-monitoring-and-dora">14. Pipeline Monitoring and DORA</a></li>
 <li><a href="#15-owasp-samm-software-assurance-maturity-model">15. OWASP SAMM Software Assurance Maturity Model</a></li>
-<li><a href="#16-repo-auto-discovery-and-smart-wizard">16. Repo Auto-Discovery and Smart Wizard</a></li>
+<li><a href="#16-read-sources-and-autofill">16. Read sources and autofill</a></li>
 <li><a href="#17-bitbucket-pull-request-decoration--shift-left-feedback">17. Bitbucket Pull Request Decoration &amp; Shift-Left Feedback</a></li>
 <li><a href="#18-business-services">18. Business Services</a></li>
 <li><a href="#19-action-history">19. Action history</a></li>
@@ -77,7 +77,7 @@ hr { border: none; border-top: 1px solid #e2e8f0; margin: 18px 0; }
 <li><a href="#22-field-reference-from-the-portal-to-devsecops_configyaml">22. Field reference: from the portal to devsecops_config.yaml</a></li>
 <li><a href="#23-database-and-environments">23. Database and environments</a></li>
 <li><a href="#24-troubleshooting">24. Troubleshooting</a></li>
-<li><a href="#25-create-a-pipeline-step-by-step">25. Create a pipeline step by step</a></li>
+<li><a href="#25-bitbucket-and-jenkins-automation">25. Bitbucket and Jenkins automation</a></li>
 </ul>
 </div>
 
@@ -173,7 +173,7 @@ hr { border: none; border-top: 1px solid #e2e8f0; margin: 18px 0; }
 </thead>
 <tbody>
 <tr><td>Pipelines</td><td>See every pipeline of the business service or the application chosen above, or of the whole of BBH, with its key state, its Jenkins job and its last run. Open a pipeline to see its key, its settings, its Jenkinsfile, its latest runs and its pull request decorations.</td></tr>
-<tr><td>Self-service</td><td>Set up the pipelines of a product, or change them, in five guided steps. See <a href="#4-add-a-service-in-the-self-service-wizard">chapter 4</a>.</td></tr>
+<tr><td>Self-service</td><td>Set up the pipelines of a product, or change them, in five guided steps. See <a href="#4-add-a-service-in-self-service">chapter 4</a>.</td></tr>
 <tr><td>Pipeline Monitoring</td><td>See whether the latest runs passed and how often and how safely changes reach production. See <a href="#14-pipeline-monitoring-and-dora">chapter 14</a>.</td></tr>
 <tr><td>OWASP SAMM</td><td>Software Assurance Maturity Model (OWASP SAMM v2.0) posture across BBH applications and business services. Continuous maturity evaluation across 5 domains and 11 practices, scorecards, and improvement roadmaps. See <a href="#15-owasp-samm-software-assurance-maturity-model">chapter 15</a>.</td></tr>
 </tbody>
@@ -185,7 +185,7 @@ hr { border: none; border-top: 1px solid #e2e8f0; margin: 18px 0; }
 </thead>
 <tbody>
 <tr><td>Action history</td><td>See who changed what and when, with the result, in every area. See <a href="#19-action-history">chapter 19</a>.</td></tr>
-<tr><td>Admin</td><td>The administration of OneView, with six tabs in four groups: Catalog (Business Services, Products), DevSecOps (Service template, Library defaults), QM Metric Tool (Applications and targets) and Agile Assessment &amp; Adoption (Teams and assessments).</td></tr>
+<tr><td>Admin</td><td>The administration of OneView. Its first row names the four parts: Catalog, DevSecOps, QM Metric Tool and Agile Assessment &amp; Adoption. A click on a part opens its first page, and the row below lists the pages of the open part: Catalog has Business Services and Products, DevSecOps has Service template, Library defaults, Bitbucket automation and Jenkins automation. QM Metric Tool (Applications and targets) and Agile Assessment &amp; Adoption (Teams and assessments) have one page each and show no second row.</td></tr>
 </tbody>
 </table>
 <h3 id="the-help-icons-and-the-key-chips">The help icons and the key chips</h3>
@@ -205,6 +205,7 @@ hr { border: none; border-top: 1px solid #e2e8f0; margin: 18px 0; }
 <tr><td>Code</td><td>Two to 50 upper-case letters, digits, '-' or '_', starting with a letter, for example <code>PAYHUB</code>. The portal suggests it from the name. It is used in Jenkins job names and reports. It becomes <code>pipeline.product</code> in <code>devsecops_config.yaml</code>.</td></tr>
 <tr><td>Name</td><td>The full name of the product. No other product may use it.</td></tr>
 <tr><td>Business Service</td><td>The group the product belongs to.</td></tr>
+<tr><td>Apollo ID</td><td>Optional: the unique ID of the application in Apollo, for example <code>APM0012345</code>. Up to 100 letters, digits, <code>.</code>, <code>_</code>, <code>:</code> or <code>-</code>, starting with a letter or a digit. No other product may use it, whatever the case of its letters.</td></tr>
 <tr><td>Owner team</td><td>The team that looks after the product.</td></tr>
 <tr><td>Description</td><td>What the product does and who uses it.</td></tr>
 <tr><td>Contact e-mail</td><td>Where the DevSecOps team reaches the owners. A team mailbox is better than a personal address.</td></tr>
@@ -271,10 +272,9 @@ hr { border: none; border-top: 1px solid #e2e8f0; margin: 18px 0; }
 <p>A service is saved with its product. The admin editor saves with &quot;Add product&quot; or &quot;Save changes&quot;. The Self-service wizard saves in its Review step. Pipelines take the new settings the next time they run.</p>
 </div>
 
-<div class="section" id="4-add-a-service-in-the-self-service-wizard">
-<h2><span class="num">4</span> Add a service in the Self-service wizard</h2>
-<p>The Self-service wizard is the easiest way to set up the pipelines of a product. It has five steps: Product, Pipeline, Services, Review and Next steps.</p>
-<p>To set up one pipeline of one service, and to let OneView read the sources and create the Jenkins job for you, use <a href="#25-create-a-pipeline-step-by-step">Create a pipeline step by step</a> instead.</p>
+<div class="section" id="4-add-a-service-in-self-service">
+<h2><span class="num">4</span> Add a service in Self-service</h2>
+<p>Self-service is the one guided way to set up the pipelines of a product. It has five steps: Product, Pipeline, Services, Review and Next steps. On the way OneView can do two things for you, once an administrator has set them up (<a href="#25-bitbucket-and-jenkins-automation">chapter 25</a>): fill the settings of a service from its repository (<strong>Read sources / Autofill</strong>, step 3) and create the Jenkins jobs (step 5). Without that set-up both are switched off and say so; you then enter the settings yourself and ask your Jenkins administrator for the jobs.</p>
 <h3 id="before-you-start">Before you start</h3>
 <p>Have these at hand:</p>
 <ul>
@@ -289,7 +289,7 @@ hr { border: none; border-top: 1px solid #e2e8f0; margin: 18px 0; }
 <ol>
 <li>Open Self-service in the menu.</li>
 <li>Choose the Business Service.</li>
-<li>Choose &quot;A new product&quot; and type the product name. The portal shows the product code it will use, for example &quot;Its product code will be PAYHUB&quot;. Optionally type the owner team and the contact e-mail.</li>
+<li>Choose &quot;A new product&quot; and type the product name. The portal shows the product code it will use, for example &quot;Its product code will be PAYHUB&quot;. Optionally type the Apollo ID of the application, the owner team and the contact e-mail. The Apollo ID of a product in the portal is shown here and changed in Admin, Products.</li>
 <li>Or choose &quot;A product in the portal&quot; and pick the product.</li>
 <li>Click Next.</li>
 </ol>
@@ -305,15 +305,15 @@ hr { border: none; border-top: 1px solid #e2e8f0; margin: 18px 0; }
 <ol>
 <li>Click &quot;Add a service&quot;. The dialog &quot;Add a service&quot; opens. Its tag shows the pipeline.</li>
 <li>To start from another service of the product, choose it in &quot;Copy values from&quot;. To start from a file, click &quot;Import devsecops_config.yaml&quot;. Both are optional. See <a href="#10-import-a-devsecops_configyaml-and-copy-a-service">chapter 10</a>.</li>
-<li>Alternatively, use <strong>Repo Auto-Discovery / Smart Wizard (Scan &amp; Auto-fill)</strong>: Type the Bitbucket repository URL and branch, then click &quot;Scan &amp; Auto-fill&quot;. The portal reads the root folder of the branch through the Bitbucket REST API and fills in the build tool (Maven, Gradle, Android, Flutter, iOS, C# / .NET, Liquibase, SQL / PL/SQL files, pip or npm) and, for Maven, Gradle, Android and Liquibase, its build and unit test commands, and for pip its build command; the other build tools get only the build tool. For a service with another build tool than npm it ticks the Node.js build when it finds a <code>package.json</code> at the root, sets the deployment target, Virtual machine or OpenShift, and fills in the SonarQube project key when it is empty. It sets no Java or Node.js version and no test runner. A service with database changes keeps all of these except the SonarQube project key. See <a href="#16-repo-auto-discovery-and-smart-wizard">chapter 16</a>.</li>
 <li>In General, type the service name, for example <code>backend-api</code>. The portal then fills in, from the service template: the Bitbucket repository URL, the Nexus IQ application with its scan pattern and, on OpenShift, the application name and the image repositories. It offers the Nexus IQ application once: one you remove does not come back when you change the name. A new service starts with the Bitbucket credentials ID of the service template; the name never fills it in.</li>
+<li>Open Bitbucket, the section right after General. Check the repository URL and, optionally, the target branch, then click <strong>Read sources and autofill</strong> in the box &quot;Read sources / Autofill&quot;. OneView reads the target branch of the repository, or its default branch when none is set, as the generic user of Bitbucket and fills in what the sources show: the build tool (Maven, Gradle, Android, Flutter, iOS, C# / .NET, Liquibase, SQL / PL/SQL files, pip or npm) and, for Maven, Gradle, Android and Liquibase, its build and unit test commands, and for pip its build command; the other build tools get only the build tool. For a service with another build tool than npm it ticks the Node.js build when it finds a <code>package.json</code>, sets OpenShift as the deployment target when it finds container or OpenShift files and the pipeline has a Deployment section (Security and Full), and fills in the SonarQube project key when it is empty. In Self-service it also sets the &quot;Jenkins agents&quot; of step 2 to the agents the Jenkinsfile of the repository names, unless you changed them yourself. A table under the button lists each setting it found, its value and why. It sets no Java or Node.js version and no test runner, and nothing that the sources do not show. A service with database changes keeps all of these except the SonarQube project key. While no generic user is set for Bitbucket the button is switched off and the box says where an administrator sets it. See <a href="#16-read-sources-and-autofill">chapter 16</a>.</li>
 <li>In Build, choose or verify the build tool. The hint tells you how to recognise it: &quot;The code has a build.gradle or settings.gradle file and no AndroidManifest.xml&quot; means Gradle, &quot;The code has a pom.xml file&quot; means Maven, &quot;The code has a pubspec.yaml file&quot; means Flutter and &quot;The code has changelog files (changelog.xml/yaml/sql) or liquibase.properties&quot; means Liquibase (SQL / PL/SQL) and &quot;The code has only SQL and PL/SQL files (.sql, .pks, .pkb, ...) and no Liquibase changelog; the library writes the changelog&quot; means SQL / PL/SQL files (no changelog); for their commands and database changes see <a href="#add-a-liquibase-service-in-the-wizard">chapter 7</a>. For npm (Angular, Node.js), pip (Python), Android, iOS, C# / .NET and MSBuild see <a href="#npm-pip-android-ios-and-net-services">npm, pip, Android, iOS and .NET services</a>. The tasks and the artifact path come from the service template. Leave &quot;Set up the build tool automatically&quot; on.</li>
 <li>If the repository holds a frontend that npm builds, for example an Angular application, tick &quot;Build the frontend with Node.js first&quot;. Type the &quot;Folder with package.json&quot;, for example <code>frontend</code>. Leave the other Node.js fields as they are. See <a href="#6-build-the-frontend-with-nodejs-first-stage-0">chapter 6</a>.</li>
 <li>In AppScan SAST and DAST, type the AppScan application ID. There is no API key to type: the library signs in with the key of the functional user.</li>
 <li>For the OSA pipeline, check the Nexus IQ application and the Bitbucket repository.</li>
 <li>For the Full pipeline on virtual machines, add an UrbanCode Deploy application for DV.</li>
 <li>For the Security and Full pipelines, choose Virtual machine or OpenShift in Deployment. On OpenShift, fill in the RD build fields of OpenShift targets.</li>
-<li>In GoldenFix, list a shared version catalog only when the services of the repository share one with an unusual name. Most services leave the field empty. See <a href="#8-shared-version-catalogs-and-the-combined-jenkinsfile">chapter 8</a>.</li>
+<li>In GoldenFix, tick or untick &quot;Run GoldenFix (goldenFix.enabled)&quot; only when the service must differ from the Library default; the note under the checkbox says which of the two applies. List a shared version catalog only when the services of the repository share one with an unusual name. Most services leave the field empty. See <a href="#8-shared-version-catalogs-and-the-combined-jenkinsfile">chapter 8</a>.</li>
 <li>Look at the bottom of the dialog. While something is missing, it says &quot;Complete these fields first:&quot; followed by the names of the fields. Click a name: the dialog opens its section and puts the cursor in the field.</li>
 <li>When nothing is missing, &quot;Add service&quot; is active. Click it.</li>
 </ol>
@@ -323,7 +323,12 @@ hr { border: none; border-top: 1px solid #e2e8f0; margin: 18px 0; }
 <h3 id="step-5-next-steps">Step 5: Next steps</h3>
 <ol>
 <li>Copy the Jenkinsfile of each service into a file named <code>Jenkinsfile</code> in the top folder of the repository of the service. Merge it, or send it to a developer of the service.</li>
-<li>Ask your Jenkins administrator for a Pipeline job for each service, with the job names shown. The job reads the Jenkinsfile from the repository (Pipeline script from SCM).</li>
+<li>Create a Jenkins job for each service. Choose who does it:
+<ul>
+<li><strong>OneView creates the Jenkins jobs</strong>: check the Jenkins address (it starts with the Jenkins URL of the Library defaults), choose a Pipeline or a Multibranch Pipeline job, and give the branch, the Jenkinsfile path and the Jenkins credential for the repositories when they differ from <code>main</code>, <code>Jenkinsfile</code> and the Bitbucket credentials ID of the service template. Click <strong>Create the Jenkins jobs</strong>. OneView creates the jobs one after another, in the folders of their names, and shows each with its address and how it starts; a job that failed says why, and <strong>Try the remaining jobs again</strong> leaves the created ones alone. Merge the Jenkinsfile first: a job finds nothing to run without it. The choice is switched off, with the note &quot;Not set up in Admin&quot;, until an administrator has set up the Jenkins automation (<a href="#25-bitbucket-and-jenkins-automation">chapter 25</a>).</li>
+<li><strong>I ask my Jenkins administrator</strong>: the step lists the job names to ask for. Each job is a Pipeline job that reads the Jenkinsfile from the repository (Pipeline script from SCM).</li>
+</ul>
+</li>
 <li>Run each job once: open it, choose Build with Parameters, pick an agent and start it.</li>
 <li>For a Full pipeline, add the test jobs and the deployment details in Admin, or ask the DevSecOps team.</li>
 <li>For an OSA pipeline, ask a developer to review and merge the golden pull requests.</li>
@@ -498,7 +503,7 @@ hr { border: none; border-top: 1px solid #e2e8f0; margin: 18px 0; }
 <li>In the generated changelog a file that starts with <code>--liquibase formatted sql</code> is included as it is, <code>CREATE OR REPLACE</code> code (types, packages, views, functions, procedures, triggers, synonyms) runs again whenever its file changes, every other file runs once in the natural order of its path (<code>2_x.sql</code> before <code>10_x.sql</code>), and the files of the utPLSQL test folder go to the test database only.</li>
 <li>A file named <code>dso-changelog.xml</code> of your own stops the build: rename it, or choose Liquibase (SQL / PL/SQL) with it as the Changelog file.</li>
 <li>A <code>devsecops_config.yaml</code> with <code>buildTool: sql</code> and a changelog of its own (<code>database.changelogFile</code>, <code>build.liquibase</code> or <code>tests.unitTests.liquibase</code>) is imported as Liquibase (SQL / PL/SQL), as the library runs it, with a note.</li>
-<li><em>Scan &amp; Auto-fill</em> chooses this build tool for a repository with SQL or PL/SQL files and no build file, no <code>package.json</code> and no Liquibase changelog, fills the Search folder with the one top folder of the files and ticks &quot;Set up the build tool automatically&quot;.</li>
+<li><em>Read sources / Autofill</em> chooses this build tool for a repository with SQL or PL/SQL files and no build file, no <code>package.json</code> and no Liquibase changelog, fills the Search folder with the one top folder of the files and ticks &quot;Set up the build tool automatically&quot;.</li>
 </ul>
 <p>The guide of the library describes the generated changelog in its chapter 14, &quot;The changelog of buildTool sql&quot;.</p>
 <h3 id="two-ways-to-configure-a-liquibase-service">Two ways to configure a Liquibase service</h3>
@@ -621,7 +626,7 @@ hr { border: none; border-top: 1px solid #e2e8f0; margin: 18px 0; }
 <li>For the Security and Full pipelines, type the SonarQube project key; left empty, the library uses <code>com.bbh:&lt;service name&gt;</code>. A service with database changes is analysed only on a SonarQube server that analyses PL/SQL; otherwise its SonarQube stage is not required.</li>
 <li>When nothing is missing, click &quot;Add service&quot;.</li>
 </ol>
-<p>&quot;Scan &amp; Auto-fill&quot; under Bitbucket decides the build tool from the files at the root of the repository: before the Changelog file is set, a scan sets the build tool it finds there, such as Gradle or Maven in a multi-module build; once it is set, a scan keeps the build tool, the commands and the deployment settings of the service and fills in only an empty SonarQube project key.</p>
+<p>&quot;Read sources / Autofill&quot; under Bitbucket decides the build tool from the files of the repository: before the Changelog file is set, a read sets the build tool it finds there, such as Gradle or Maven in a multi-module build; once it is set, a read keeps the build tool, the commands and the deployment settings of the service and fills in only an empty SonarQube project key.</p>
 <p>The wizard checks the database settings while you type. A JDBC URL that the Library defaults do not allow, a test database that is also the RD or QC database, and a QC context filter that selects the test changesets are refused under their field; <a href="#when-a-service-with-database-changes-stops">When a service with database changes stops</a> lists every message.</p>
 <p>Under each service with database changes the list of Step 3 shows &quot;Built with Liquibase (SQL / PL/SQL), deploys its changes to its databases&quot; and its repository; a Liquibase service without database changes shows its deployment target as any service. With the OSA pipeline, Step 3 says &quot;The library runs no Nexus IQ GoldenFix pipeline for a Liquibase service with database changes. Remove these services from this pipeline:&quot; followed by their names, and Next stays disabled.</p>
 <p>The Review step warns when a new Liquibase service comes after a Gradle or Maven service of the same repository: &quot;It comes after <code>&lt;service&gt;</code> of the same repository, but the services of one repository run in their order, so the database changes reach RD before the application that needs them. Ask the DevSecOps team to move it up in the admin editor.&quot; The wizard cannot change the order of saved services.</p>
@@ -1142,7 +1147,7 @@ devSecOpsPipeline(<span class="k">projectNames</span>: <span class="s">'gateway'
 </ul>
 <h3 id="jenkins-jobs">Jenkins jobs</h3>
 <ul>
-<li>Each pipeline needs a Jenkins Pipeline job that reads the Jenkinsfile from the repository (Pipeline script from SCM). <a href="#25-create-a-pipeline-step-by-step">Create a pipeline step by step</a> creates this job for you once an administrator has set up the Jenkins automation.</li>
+<li>Each pipeline needs a Jenkins Pipeline job that reads the Jenkinsfile from the repository (Pipeline script from SCM). The Next steps of <a href="#step-5-next-steps">Self-service</a> create this job for you once an administrator has set up the Jenkins automation.</li>
 <li>The service template names the job, for example <code>DevSecOps/{CODE}/{service}-{type}</code> gives <code>DevSecOps/PAYHUB/gateway-full</code>.</li>
 <li>While the service template names a job, the pipelines that one save starts for the services of a repository share one job and one Jenkinsfile with <code>pipelineKeys</code>. A new pipeline joins a job only when two or more pipelines of its type, repository and Jenkins agents run in it already. See <a href="#8-shared-version-catalogs-and-the-combined-jenkinsfile">chapter 8</a>.</li>
 <li>Jenkins needs the global environment variable <code>ONEVIEW_URL</code>, for example <code>https://oneview.apps.bbh.com</code>. A Jenkins administrator sets it once under Manage Jenkins, System, Global properties, Environment variables. It is written as <code>https://&lt;host&gt;[:&lt;port&gt;][/&lt;path&gt;]</code>, without a user, password, query or spaces; a slash at its end is left out.</li>
@@ -1221,7 +1226,7 @@ devSecOpsPipeline(<span class="k">projectNames</span>: <span class="s">'gateway'
 </table>
 <h3 id="the-goldenfix-section-of-a-service">The GoldenFix section of a service</h3>
 <ul>
-<li>&quot;Run GoldenFix&quot;: Library default, On or Off.</li>
+<li>&quot;Run GoldenFix (goldenFix.enabled)&quot;: a checkbox. It shows what applies to the service; while the service follows the Library default the note under it says so, with that default. Ticking or unticking it to something else sets the value for this service only, and setting it back to the Library default makes the service follow the default again, so that no service only repeats it.</li>
 <li>&quot;Shared version catalogs&quot;: see <a href="#8-shared-version-catalogs-and-the-combined-jenkinsfile">chapter 8</a>.</li>
 <li>&quot;Inherit the Library defaults&quot; follows the GoldenFix policy on the Library defaults page, including later changes. The note under it summarises that policy.</li>
 <li>&quot;Override for this service&quot; shows the policy fields below. A field left empty keeps the Library default; its hint shows that value.</li>
@@ -1476,34 +1481,35 @@ devSecOpsPipeline(<span class="k">projectNames</span>: <span class="s">'gateway'
 </ul>
 </div>
 
-<div class="section" id="16-repo-auto-discovery-and-smart-wizard">
-<h2><span class="num">16</span> Repo Auto-Discovery and Smart Wizard</h2>
-<p>Onboarding new repositories into DevSecOps typically requires developers to know 15 to 20 granular settings: build tool flags, compiler versions, test result XML locations, JaCoCo report paths, Node.js versions, and deployment targets. The <strong>Repo Auto-Discovery / Smart Wizard</strong> removes this barrier by automatically detecting the application stack directly from Bitbucket.</p>
+<div class="section" id="16-read-sources-and-autofill">
+<h2><span class="num">16</span> Read sources and autofill</h2>
+<p>A new service has 15 to 20 settings that its sources already show: the build tool, its commands, whether Node.js builds a frontend first, where the service runs. <strong>Read sources / Autofill</strong> reads them from the repository in Bitbucket, so that nobody has to look them up or type them.</p>
 <h3 id="how-it-works">How it works</h3>
 <ol>
-<li>When adding or editing a service in the Self-service wizard or Admin editor, enter the <strong>Bitbucket repository URL</strong> and target <strong>Branch</strong> (<code>main</code> when it is empty).</li>
-<li>Click <strong>Scan &amp; Auto-fill</strong>.</li>
-<li>The portal executes an inspection (<code>/api/catalog/inspect-repo</code>) that lists only the root folder of the branch through the Bitbucket REST API: <code>/rest/api/1.0/projects/&lt;project&gt;/repos/&lt;repository&gt;/browse?at=&lt;branch&gt;</code> on Bitbucket Server, <code>/2.0/repositories/&lt;workspace&gt;/&lt;repository&gt;/src/&lt;branch&gt;/</code> on Bitbucket Cloud. It takes one page of that listing (up to 200 entries on Bitbucket Server) and sees the names of the files and folders at the root, but nothing inside a folder, and it reads only the root files <code>pom.xml</code>, <code>build.gradle</code>, <code>build.gradle.kts</code>, <code>package.json</code>, <code>changelog.xml</code>, <code>pubspec.yaml</code>, <code>requirements.txt</code> and <code>pyproject.toml</code>. A marker in a subfolder, such as <code>frontend/package.json</code> or <code>gradle/wrapper/gradle-wrapper.properties</code>, is never found through Bitbucket. The requests carry no login, so a repository that needs one cannot be read. A URL that starts with <code>file://</code>, <code>/</code> or <code>./</code> and names an existing folder on the portal host is read from that folder instead, up to four folder levels deep. When Bitbucket cannot be read, or the URL is no Bitbucket Server or Bitbucket Cloud repository, the scan guesses the stack from the words of the URL, such as <code>gradle</code> or <code>angular</code>.</li>
-<li>The service form is filled in immediately, and developers can review and tweak it before saving. The scan fills in only the build tool, the build and unit test commands, the Node.js build switch, the deployment target and an empty SonarQube project key; every other field keeps its value.</li>
+<li>When you add or change a service in Self-service or in the admin editor, open the section <strong>Bitbucket</strong>, right after General, and check the <strong>Repository URL</strong> and, optionally, the <strong>Target branch</strong>.</li>
+<li>Click <strong>Read sources and autofill</strong>.</li>
+<li>OneView (<code>POST /api/pipeline-setup/sources</code>) signs in to Bitbucket as the generic user of Admin, Bitbucket automation (<a href="#25-bitbucket-and-jenkins-automation">chapter 25</a>) and reads the target branch, or the default branch of the repository when none is set. On Bitbucket Server it lists every file of the branch, up to 5000 (<code>/rest/api/1.0/projects/&lt;project&gt;/repos/&lt;repository&gt;/files</code>), so it also finds markers in subfolders, such as <code>app/src/main/AndroidManifest.xml</code> or a <code>db/changelog/</code> folder. On Bitbucket Cloud it lists the root of the branch only. Of the files it finds it reads these: <code>Jenkinsfile</code>, <code>pom.xml</code>, <code>build.gradle</code>, <code>build.gradle.kts</code>, <code>settings.gradle</code>, <code>settings.gradle.kts</code>, <code>gradle/wrapper/gradle-wrapper.properties</code>, <code>package.json</code> at the root or in <code>frontend/</code>, <code>client/</code>, <code>ui/</code> or <code>web/</code>, <code>sonar-project.properties</code>, <code>pubspec.yaml</code>, <code>requirements.txt</code> and <code>pyproject.toml</code>. Every request only reads; OneView never changes a repository.</li>
+<li>The form is filled in at once, and the box shows the branch that was read, a summary and a table of each setting found, its value and why. Check what was filled before you save. The read fills in only the build tool, the build and unit test commands, the Node.js build switch, OpenShift as the deployment target, an empty SonarQube project key and, in Self-service, the Jenkins agents of the pipeline while you have not changed them; every other field keeps its value. In Self-service the read fills only the sections the chosen pipeline shows: a SAST pipeline, for example, takes the build tool and the build command and leaves the deployment target, the unit test command and the SonarQube project key alone.</li>
 </ol>
+<p>Nothing is ever guessed. When Bitbucket refuses the generic user, has no such repository or branch, or cannot be reached, the box says so with the reason and fills in nothing. While no generic user is set for Bitbucket, the button is switched off and the box names the Admin page where an administrator sets it.</p>
 <h3 id="supported-stacks-and-heuristics">Supported Stacks and Heuristics</h3>
 <p>The detector (<code>RepoStackDetector</code>) decides the build tool in the order of the library: <code>pubspec.yaml</code> (Flutter), the iOS files, <code>pom.xml</code> (Maven), the Gradle files (Android with an <code>AndroidManifest.xml</code>), the .NET files, a Liquibase changelog, the Python files, <code>package.json</code> or <code>angular.json</code> at the root (npm), and at last a repository of only SQL and PL/SQL files:</p>
 <ul>
 <li><strong>Maven</strong>: Detected via <code>pom.xml</code>.
 <ul>
-<li>Parses <code>&lt;java.version&gt;</code>, <code>&lt;maven.compiler.source&gt;</code>, <code>&lt;maven.compiler.target&gt;</code>, <code>&lt;maven.compiler.release&gt;</code> or <code>&lt;jdk.version&gt;</code> to determine the Java version, which the scan message names; it sets no JDK path.</li>
+<li>Parses <code>&lt;java.version&gt;</code>, <code>&lt;maven.compiler.source&gt;</code>, <code>&lt;maven.compiler.target&gt;</code>, <code>&lt;maven.compiler.release&gt;</code> or <code>&lt;jdk.version&gt;</code> to determine the Java version, which the result message names; it sets no JDK path.</li>
 <li>Fills in the build goals <code>clean verify</code> and the unit test goals <code>test</code>, or <code>test jacoco:report</code> when the <code>pom.xml</code> mentions JaCoCo. It sets no artifact path and no coverage reports.</li>
-<li>Detects Kotlin plugins (<code>kotlin-maven-plugin</code>) and names Kotlin in the scan message.</li>
+<li>Detects Kotlin plugins (<code>kotlin-maven-plugin</code>) and names Kotlin in the result message.</li>
 </ul>
 </li>
 <li><strong>Gradle</strong>: Detected via <code>build.gradle</code>, <code>build.gradle.kts</code>, <code>settings.gradle</code>, <code>settings.gradle.kts</code> or <code>gradle/wrapper/gradle-wrapper.properties</code>, as in the library; <code>gradlew</code> alone is no marker.
 <ul>
-<li>Reads <code>distributionUrl</code> in <code>gradle/wrapper/gradle-wrapper.properties</code> to identify the exact Gradle release (e.g. Gradle 8.5) and a Java version, which the scan message names; it sets no JDK path. That file is in a subfolder, so the scan never reads it through Bitbucket.</li>
+<li>Reads <code>distributionUrl</code> in <code>gradle/wrapper/gradle-wrapper.properties</code> to identify the exact Gradle release (e.g. Gradle 8.5) and a Java version, which the result message names; it sets no JDK path.</li>
 <li>Fills in the build tasks <code>clean build</code> and the unit test tasks <code>test</code>, or <code>test jacocoTestReport</code> when the build file mentions JaCoCo. It sets no artifact path and no coverage reports.</li>
 <li>Detects Kotlin DSL (<code>build.gradle.kts</code>) and Kotlin compiler plugins.</li>
 </ul>
 </li>
-<li><strong>Android</strong>: Detected via the Gradle files together with an <code>AndroidManifest.xml</code> at the root or in <code>app/src/main</code>. Through Bitbucket only the file at the root is found.
+<li><strong>Android</strong>: Detected via the Gradle files together with an <code>AndroidManifest.xml</code> at the root or in <code>app/src/main</code>.
 <ul>
 <li>Selects <code>ANDROID</code> as the build tool and fills in the Gradle tasks of the Gradle entry.</li>
 </ul>
@@ -1518,23 +1524,23 @@ devSecOpsPipeline(<span class="k">projectNames</span>: <span class="s">'gateway'
 <li>Selects <code>NPM</code> as the build tool. The Node.js build of the service is then its build, so the stage 0 switch stays off, and the test command stays empty: the library runs <code>npm test</code>.</li>
 </ul>
 </li>
-<li><strong>Node.js (Stage 0)</strong>: Detected via <code>package.json</code> at root or in common frontend directories (<code>frontend/</code>, <code>web/</code>, <code>client/</code>, <code>ui/</code>). Through Bitbucket only the <code>package.json</code> at the root is found.
+<li><strong>Node.js (Stage 0)</strong>: Detected via <code>package.json</code> at root or in common frontend directories (<code>frontend/</code>, <code>web/</code>, <code>client/</code>, <code>ui/</code>). On Bitbucket Cloud only the <code>package.json</code> at the root is found.
 <ul>
 <li>Automatically enables Stage 0 Node.js pre-build (<code>build.node.enabled: true</code>) of a service with another build tool than npm. The Folder with package.json and the other Node.js fields keep their values.</li>
 <li>Parses <code>engines.node</code>, but selects no Node.js installation.</li>
-<li>Inspects <code>package.json</code> to detect the frontend frameworks Angular and React and the test runners Cypress and Jest, and names them in the scan message; it names the framework only when no build that the scan also finds replaces it: Flutter, Liquibase and Python (pip) always do, Maven and Gradle when the build file mentions Spring Boot. A Python (pip) repository also names pytest instead of Cypress or Jest. It sets no coverage paths, and it writes build and unit test commands only when it finds Maven, Gradle or Liquibase, never npm commands; Flutter gets only the build tool. For a repository with only npm, the scan ticks the Node.js build, sets the deployment target and fills in an empty SonarQube project key; the build tool and the commands of the service stay as they are.</li>
+<li>Inspects <code>package.json</code> to detect the frontend frameworks Angular and React and the test runners Cypress and Jest, and names them in the result message; it names the framework only when no build that the read also finds replaces it: Flutter, Liquibase and Python (pip) always do, Maven and Gradle when the build file mentions Spring Boot. A Python (pip) repository also names pytest instead of Cypress or Jest. It sets no coverage paths, and it writes build and unit test commands only when it finds Maven, Gradle or Liquibase, never npm commands; Flutter gets only the build tool. For a repository with only npm, the read ticks the Node.js build, sets the deployment target and fills in an empty SonarQube project key; the build tool and the commands of the service stay as they are.</li>
 </ul>
 </li>
 <li><strong>C# / .NET</strong>: Detected via <code>global.json</code>, <code>Directory.Packages.props</code>, <code>Directory.Build.props</code>, <code>packages.config</code> or <code>build.cake</code> at the root, or a <code>.sln</code>, <code>.csproj</code>, <code>.fsproj</code> or <code>.vbproj</code> file.
 <ul>
-<li>Selects <code>DOTNET</code> as the build tool. It fills in no commands. A service with the build tool MSBuild keeps it, and the scan result says so, because the scan cannot tell classic .NET Framework code from SDK-style code.</li>
+<li>Selects <code>DOTNET</code> as the build tool. It fills in no commands. A service with the build tool MSBuild keeps it, and the result says so, because the read cannot tell classic .NET Framework code from SDK-style code.</li>
 </ul>
 </li>
-<li><strong>Liquibase (SQL / PL/SQL)</strong>: Detected via <code>changelog.xml</code>, <code>liquibase.properties</code>, or <code>db/changelog/</code> directories. Through Bitbucket only the two root files are found, never a <code>db/changelog/</code> folder.
+<li><strong>Liquibase (SQL / PL/SQL)</strong>: Detected via <code>changelog.xml</code>, <code>liquibase.properties</code>, or <code>db/changelog/</code> directories. On Bitbucket Cloud only the two root files are found.
 <ul>
 <li>Automatically selects <code>LIQUIBASE</code> as the primary build tool when the repository has no <code>pubspec.yaml</code>, iOS file, <code>pom.xml</code>, Gradle build or .NET file, setting the build command <code>validate</code> and the unit test commands <code>updateSQL validate</code>.</li>
 <li>It fills only the Liquibase commands. To check, package and deploy the database changes, fill in &quot;Database changes&quot; with the changelog file yourself; see <a href="#7-sql-and-plsql-changes-with-liquibase">chapter 7</a>.</li>
-<li>A service with database changes keeps its build tool, its commands and its deployment settings when it is scanned, also when the scan finds Gradle or Maven at the root of the repository, as in a multi-module build. The scan then fills in only an empty SonarQube project key, and its message says that the service keeps Liquibase and names the build tool found at the root.</li>
+<li>A service with database changes keeps its build tool, its commands and its deployment settings when its sources are read, also when the read finds Gradle or Maven at the root of the repository, as in a multi-module build. The read then fills in only an empty SonarQube project key, and its message says that the service keeps Liquibase and names the build tool found at the root.</li>
 </ul>
 </li>
 <li><strong>SQL / PL/SQL files (no changelog)</strong>: Detected when the repository has a <code>.sql</code>, <code>.pks</code>, <code>.pkb</code>, <code>.pls</code>, <code>.plb</code>, <code>.pck</code>, <code>.prc</code>, <code>.fnc</code>, <code>.trg</code>, <code>.tps</code>, <code>.tpb</code>, <code>.typ</code>, <code>.bdy</code> or <code>.vw</code> file outside folders whose name starts with a dot, and no <code>pubspec.yaml</code>, <code>pom.xml</code>, Gradle build, .NET file, Liquibase changelog, Python file or <code>package.json</code>.
@@ -1552,16 +1558,16 @@ devSecOpsPipeline(<span class="k">projectNames</span>: <span class="s">'gateway'
 <li>Selects <code>PIP</code> as the build tool and fills in the build command <code>pip install -r requirements.txt</code>, or <code>pip install .</code> for a <code>pyproject.toml</code>. The test command stays empty: the library runs <code>pytest --junitxml=junit.xml</code>.</li>
 </ul>
 </li>
-<li><strong>OpenShift Deployment Target</strong>: Detected via <code>Dockerfile</code>, <code>Containerfile</code>, or manifests in <code>openshift/</code>, <code>k8s/</code>, or <code>helm/</code>. Through Bitbucket the scan finds these folders at the root by their names, without reading what they hold.
+<li><strong>OpenShift Deployment Target</strong>: Detected via <code>Dockerfile</code>, <code>Containerfile</code>, or manifests in <code>openshift/</code>, <code>k8s/</code>, or <code>helm/</code>. The read finds these folders by their names, without reading what they hold.
 <ul>
-<li>Sets the deployment target to <code>OPENSHIFT</code>, and to <code>VM</code> when it finds none of them. It fills in no OpenShift target.</li>
+<li>Sets the deployment target to <code>OPENSHIFT</code>. When it finds none of them it names no target and the service keeps the one it has. It fills in no OpenShift target. In Self-service the form takes the target only for a pipeline with a Deployment section, Security or Full: a SAST or OSA pipeline leaves it alone.</li>
 </ul>
 </li>
 <li><strong>SonarQube Static Analysis</strong>:
 <ul>
 <li>Checks if <code>sonar-project.properties</code> is present.</li>
-<li>When omitted, infers default project key (<code>com.bbh:&lt;derivedKey&gt;</code>), discovers submodules from <code>pom.xml</code> (<code>&lt;module&gt;</code>) or <code>settings.gradle</code> (<code>include</code>; through Bitbucket the scan never reads <code>settings.gradle</code>, so it finds no Gradle modules there), infers source paths (<code>src/main/java</code>, <code>src/main/kotlin</code>, <code>lib</code>, etc.) and test paths (<code>src/test/java</code>, <code>test</code>), and preconfigures <code>tools.sonar.projectKey</code>. The form takes only the project key, and only while its Project key is empty; the modules and the source and test paths are returned by the REST API only.</li>
-<li>In the pipeline, the SonarQube stage checks if <code>sonar-project.properties</code> is present at the root of the workspace. When it is omitted, the stage writes one with the standard BBH default parameters. The scan fills in none of them except the project key: it fills in an empty Project key of the form, and the stage writes that key to <code>sonar.projectKey</code>, with <code>com.bbh:</code> in front when it has none, or, without one, the <code>com.bbh:&lt;service name&gt;</code> that the auto-resolve fills in. A Liquibase service with database changes gets no such file (<a href="#the-fields-of-a-service-with-database-changes">chapter 7</a>). The values below are those of a Maven service in Java, and the <a href="#auto-resolved-parameters-reference">Auto-Resolved Parameters Reference</a> gives those of the other build tools and languages:
+<li>When omitted, infers default project key (<code>com.bbh:&lt;derivedKey&gt;</code>), discovers submodules from <code>pom.xml</code> (<code>&lt;module&gt;</code>) or <code>settings.gradle</code> (<code>include</code>), infers source paths (<code>src/main/java</code>, <code>src/main/kotlin</code>, <code>lib</code>, etc.) and test paths (<code>src/test/java</code>, <code>test</code>), and preconfigures <code>tools.sonar.projectKey</code>. The form takes only the project key, and only while its Project key is empty; the modules and the source and test paths are returned by the REST API only.</li>
+<li>In the pipeline, the SonarQube stage checks if <code>sonar-project.properties</code> is present at the root of the workspace. When it is omitted, the stage writes one with the standard BBH default parameters. The read fills in none of them except the project key: it fills in an empty Project key of the form, and the stage writes that key to <code>sonar.projectKey</code>, with <code>com.bbh:</code> in front when it has none, or, without one, the <code>com.bbh:&lt;service name&gt;</code> that the auto-resolve fills in. A Liquibase service with database changes gets no such file (<a href="#the-fields-of-a-service-with-database-changes">chapter 7</a>). The values below are those of a Maven service in Java, and the <a href="#auto-resolved-parameters-reference">Auto-Resolved Parameters Reference</a> gives those of the other build tools and languages:
 <ul>
 <li><code>sonar.java.binaries</code>: <code>target/classes</code></li>
 <li><code>sonar.java.coveragePlugin</code>: <code>jacoco</code></li>
@@ -1581,7 +1587,7 @@ devSecOpsPipeline(<span class="k">projectNames</span>: <span class="s">'gateway'
 </li>
 </ul>
 <h3 id="auto-resolved-parameters-reference">Auto-Resolved Parameters Reference</h3>
-<p>When auto-resolution is active (<code>autoresolve parameters: true</code>, the default, which the portal never changes), the library's <code>RepoStackAutoResolver</code> resolves at run time, from the files of the pipeline workspace, the settings that the configuration of a service leaves out. This is not Scan &amp; Auto-fill, which fills in only the fields that <a href="#how-it-works">How it works</a> names. Every service of the portal has a build tool, so the Build Tool rows apply only to a <code>devsecops_config.yaml</code> without <code>buildTool</code>.</p>
+<p>When auto-resolution is active (<code>autoresolve parameters: true</code>, the default, which the portal never changes), the library's <code>RepoStackAutoResolver</code> resolves at run time, from the files of the pipeline workspace, the settings that the configuration of a service leaves out. This is not Read sources / Autofill, which fills in only the fields that <a href="#how-it-works">How it works</a> names. Every service of the portal has a build tool, so the Build Tool rows apply only to a <code>devsecops_config.yaml</code> without <code>buildTool</code>.</p>
 <p>A Liquibase service without database changes gets the Liquibase rows: empty build commands become <code>updateSQL</code>, empty unit test commands <code>validate</code>, and empty Flags of either the <code>--changelog-file=</code> option that <a href="#a-liquibase-service-without-database-changes">A Liquibase service without database changes</a> describes. Its SonarQube stage writes the <code>sonar.*</code> rows to a <code>sonar-project.properties</code> at the root of the workspace when the workspace has none there.</p>
 <p>The library leaves a Liquibase service with database changes alone: it resolves none of these settings for it except an empty SonarQube project key, which becomes <code>com.bbh:&lt;service name&gt;</code>, so it detects no Node.js build and no deployment target, and its SonarQube stage writes no <code>sonar-project.properties</code>. Such a service has no Deployment section: the portal writes no deployment target and no deployment settings for it, because its database changes replace the deployment, and the library ignores any deployment target of such a service (<a href="#two-ways-to-configure-a-liquibase-service">chapter 7</a>).</p>
 <table>
@@ -1620,7 +1626,7 @@ devSecOpsPipeline(<span class="k">projectNames</span>: <span class="s">'gateway'
 <h3 id="configuration-by-deployment-mode">Configuration by Deployment Mode</h3>
 <h4 id="1-version-with-portal-main-branch">1. Version with Portal (main branch)</h4>
 <ul>
-<li><strong>Portal Wizard (One-Click Inspect)</strong>: Click <strong>Scan &amp; Auto-fill</strong> in ITSS COE OneView after entering the Bitbucket repository URL and branch. The REST API reads the root folder of the branch and fills in the build tool, the build and unit test commands, the Node.js build switch, the deployment target and an empty SonarQube project key; every other field keeps its value. A service with database changes keeps all of them except the SonarQube project key.</li>
+<li><strong>Read sources / Autofill</strong>: Click <strong>Read sources and autofill</strong> in the Bitbucket section of a service in ITSS COE OneView. OneView reads the branch as its generic user for Bitbucket and fills in the build tool, the build and unit test commands, the Node.js build switch, OpenShift as the deployment target and an empty SonarQube project key; every other field keeps its value. A service with database changes keeps all of them except the SonarQube project key.</li>
 <li><strong>Pipeline Auto-Resolve (<code>autoResolveParameters: true</code>)</strong>: If any fields are left blank, <code>RepoStackAutoResolver</code> auto-resolves them during Jenkins execution. Explicit fields always override auto-resolution. Of a Liquibase service with database changes it fills in only an empty SonarQube project key (<a href="#auto-resolved-parameters-reference">Auto-Resolved Parameters Reference</a>).</li>
 <li><strong>Jenkinsfile</strong>:</li>
 </ul>
@@ -1638,9 +1644,9 @@ devSecOpsPipeline(<span class="k">pipelineKey</span>: <span class="s">'&lt;key f
 <li><strong>Disabling Auto-Resolve</strong>: Set <code>autoresolve parameters: false</code> under the service to enforce strict manual configuration.</li>
 <li><strong>REST API SAST</strong>: SAST and DAST go through the AppScan on Cloud REST API v4 and sign in with the one API key of the functional user from the library defaults (<code>asoc.keyId</code>, <code>asoc.token</code>); a key in <code>devsecops_config.yaml</code> is ignored with a warning, and findings marked as <code>Noise</code> are left out.</li>
 </ul>
-<h3 id="rest-api-of-the-auto-discovery">REST API of the auto-discovery</h3>
+<h3 id="rest-api-of-the-read">REST API of the read</h3>
 <ul>
-<li><code>POST /api/catalog/inspect-repo</code>: Accepts <code>{ &quot;repositoryUrl&quot;: &quot;...&quot;, &quot;branch&quot;: &quot;main&quot;, &quot;credentialsId&quot;: &quot;...&quot; }</code> and returns the detected stack configuration <code>DiscoveredStack</code>.</li>
+<li><code>POST /api/pipeline-setup/sources</code>: accepts <code>{ &quot;repositoryUrl&quot;: &quot;...&quot;, &quot;branch&quot;: &quot;develop&quot; }</code>, the branch optional, and returns <code>{ &quot;stack&quot;: ..., &quot;branch&quot;: ..., &quot;jenkinsfilePath&quot;: ..., &quot;jenkinsfile&quot;: ... }</code>: the detected stack <code>DiscoveredStack</code>, the branch that was read and what the Jenkinsfile of the branch shows (its shared libraries, the pipeline it starts, whether it carries a pipeline key, its Jenkins agents). It answers 409 Conflict while no generic user is set for Bitbucket, 400 for an address that is no Bitbucket repository and 503 with the reason when Bitbucket or OIS did not answer.</li>
 </ul>
 </div>
 
@@ -2659,76 +2665,77 @@ devSecOpsPipeline(<span class="k">pipelineKey</span>: <span class="s">'&lt;key f
 <p>Changeset 031 moved the key to the services. A product without services lost it. Enter the key on the first service of the product.</p>
 </div>
 
-<div class="section" id="25-create-a-pipeline-step-by-step">
-<h2><span class="num">25</span> Create a pipeline step by step</h2>
-<p>Pipelines, <strong>Create a pipeline step by step</strong> leads you through the set-up of one pipeline of one service. You give the basics; OneView reads the sources in Bitbucket, reads the Jenkins build the service may have today and creates the new Jenkins job, so that every change of the sources starts the pipeline. Each of these three can be skipped: you then enter the settings yourself, and OneView shows what to create in Jenkins.</p>
-<p>OneView only reads in Bitbucket, and only reads an existing Jenkins job. The one thing it creates outside itself is the new Jenkins job, with the folders it is in when Jenkins does not have them yet. It never changes or removes a job that exists.</p>
-<p><img src="images/pipeline-setup-architecture.png" alt="Architecture and data flow of the guided pipeline set-up"></p>
-<h3 id="the-five-steps">The five steps</h3>
+<div class="section" id="25-bitbucket-and-jenkins-automation">
+<h2><span class="num">25</span> Bitbucket and Jenkins automation</h2>
+<p>OneView does two things by itself for Self-service, each as a generic user that an administrator sets once in Admin, DevSecOps:</p>
 <table>
 <thead>
-<tr><th>Step</th><th>What you do</th><th>What OneView does</th></tr>
+<tr><th>What</th><th>Where it is used</th><th>Admin page</th><th>Without it</th></tr>
 </thead>
 <tbody>
-<tr><td>1. Basics</td><td>Choose the business service, a new product (name, team, contact e-mail) or a product of the portal, name the service and choose the pipeline: SAST, OSA, Security or Full.</td><td>Checks that the product does not have a service of this name yet.</td></tr>
-<tr><td>2. Sources</td><td>Give the address of the Bitbucket repository, as the browser shows it or as Git clones it over http, and the branch (<code>main</code> when empty). Press <strong>Read the sources</strong>. Complete what the sources cannot tell: the AppScan application ID, the Jenkins agents, the OpenShift project of a service on OpenShift, the Nexus IQ application of the OSA pipeline.</td><td>Lists every file of the branch and reads the build files and the Jenkinsfile. It shows each setting it found with where it found it (build tool, Java and Gradle version, build and test tasks, virtual machines or OpenShift, the SonarQube defaults, and from the Jenkinsfile the shared libraries, the pipeline it starts, the Jenkins agents and the services it names) and fills the fields in.</td></tr>
-<tr><td>3. Existing build</td><td>Give the address of the Jenkins job the service is built with today, or of one of its builds, and press <strong>Read the build</strong>. Without such a build, continue.</td><td>Reads the configuration of the job and the build (the last build when the address names none) and lists what it read: kind of job, repository, branch, credential, Jenkinsfile path, how long builds are kept, triggers, every build parameter with its default, and the values the build ran with. A password parameter is named without its value.</td></tr>
-<tr><td>4. Jenkins job</td><td>Choose <strong>OneView creates the Jenkins job</strong> or <strong>I create the Jenkins job myself</strong>. For the first, check the Jenkins address, the folder, the job name, the branch, the Jenkinsfile path and the Jenkins credential for the repository, and choose a Pipeline or a Multibranch Pipeline job.</td><td>Proposes the folder <code>DevSecOps/&lt;product code&gt;</code> and the job name <code>&lt;service&gt;-&lt;pipeline&gt;</code>, and takes the Jenkins address, the branch, the Jenkinsfile path and the credential from the existing job when one was read.</td></tr>
-<tr><td>5. Review</td><td>Check the summary and press <strong>Create the pipeline</strong>.</td><td>Saves the product, the service and the pipeline with its key, as the Self-service wizard does. Then it creates the Jenkins job and notes its address on the pipeline.</td></tr>
+<tr><td>Reads the sources of a repository in Bitbucket</td><td><strong>Read sources / Autofill</strong> in the Bitbucket section of a service (<a href="#16-read-sources-and-autofill">chapter 16</a>)</td><td>Bitbucket automation</td><td>The button is switched off and people enter the settings themselves.</td></tr>
+<tr><td>Creates Jenkins jobs</td><td><strong>OneView creates the Jenkins jobs</strong> in the Next steps of Self-service (<a href="#step-5-next-steps">chapter 4</a>)</td><td>Jenkins automation</td><td>The choice is switched off and people ask their Jenkins administrator for the jobs.</td></tr>
 </tbody>
 </table>
-<p>After the last step OneView shows what is left to do: commit the Jenkinsfile it shows, two lines that load the DevSecOps library and start the pipeline with its key, to the repository. The commit is a change of the sources, so it starts the first build.</p>
-<p>A repository of database changes (Liquibase, SQL and PL/SQL) is set up in the <a href="#add-a-liquibase-service-in-the-wizard">Self-service wizard</a>, which has the fields of a database service.</p>
-<h3 id="the-jenkins-job-oneview-creates">The Jenkins job OneView creates</h3>
-<ul>
-<li>A <strong>Pipeline</strong> job takes its script from the repository (Pipeline script from SCM, branch and Jenkinsfile path as given) and has the trigger <strong>Poll SCM</strong> with the schedule of the Jenkins automation, <code>H/5 * * * *</code> by default: every five minutes Jenkins asks the repository whether the branch changed, and builds when it did.</li>
-<li>A <strong>Multibranch Pipeline</strong> job builds every branch of the repository that has the Jenkinsfile. It scans the branches at the interval of the minutes of the same schedule. With the Git repository of the library set in the Jenkins automation, the job carries the DevSecOps library itself, under the name the Jenkinsfile loads; otherwise it uses the library registered in Jenkins, as a Pipeline job always does.</li>
-<li>From the existing job the new job takes over: the build parameters (text, multi-line text, checkbox, choice and password parameters; a password parameter without a default value), how long builds are kept, &quot;Do not allow concurrent builds&quot;, the schedule of &quot;Build periodically&quot; and the description. A parameter of another kind is named in the list of step 3, to be added by hand.</li>
-<li>The build steps of a job that is not a Pipeline job are not carried over: the new job takes its steps from the Jenkinsfile.</li>
-<li>When Jenkins already has a job of that name in that folder, OneView creates nothing and says so; choose another name or folder.</li>
-<li>When the pipeline was saved and only the job failed, the result page says why and offers <strong>Try again</strong>; the pipeline is not created a second time.</li>
-<li>The creation of the job is recorded in the Action history as &quot;Created the Jenkins job&quot; with its address.</li>
-</ul>
-<p>A Bitbucket webhook is not set up by OneView: polling works on every Jenkins without a plugin. A Jenkins with a Bitbucket webhook plugin can add the webhook trigger to the job afterwards; the job OneView created keeps working.</p>
-<h3 id="creating-the-jenkins-job-yourself">Creating the Jenkins job yourself</h3>
-<p>With <strong>I create the Jenkins job myself</strong>, or while the Jenkins automation is not set up, OneView saves the pipeline and shows the Jenkinsfile and the settings of the job: a Pipeline job that takes its script from the repository, the branch, the Jenkinsfile path, and Poll SCM or a Bitbucket webhook as its build trigger. Create it yourself or hand the page to your Jenkins administrator.</p>
-<h3 id="admin-jenkins-automation">Admin, Jenkins automation</h3>
-<p>An administrator sets up once how OneView acts in Jenkins and Bitbucket by itself:</p>
+<p>OneView only reads in Bitbucket. The one thing it creates outside itself is a new Jenkins job, with the folders it is in when Jenkins does not have them yet. It never changes or removes a job that exists.</p>
+<p><img src="images/pipeline-setup-architecture.png" alt="Architecture and data flow of the Bitbucket and Jenkins automation"></p>
+<h3 id="the-generic-user-and-its-secret">The generic user and its secret</h3>
+<p>Both pages have the same three fields. The two generic users are separate: each page stores its own, and the same account may be entered on both.</p>
 <table>
 <thead>
 <tr><th>Field</th><th>Meaning</th></tr>
 </thead>
 <tbody>
-<tr><td>Generic user</td><td>The technical account OneView signs in with to Jenkins and Bitbucket. Empty turns the automation off and removes the OIS API key.</td></tr>
+<tr><td>Generic user</td><td>The technical account OneView signs in with. Empty turns the automation off and removes the OIS API key.</td></tr>
 <tr><td>OIS host</td><td>The host of OIS that OneView asks for the secret of the generic user, for example the OIS of the QC environment. A host name, with <code>:port</code> when OIS does not listen on 443.</td></tr>
 <tr><td>OIS API key</td><td>The application-to-application (A2A) API key that OIS issued for the secret of the generic user. It is stored, never shown again and never sent back to the browser; leave the field empty to keep the stored key.</td></tr>
+</tbody>
+</table>
+<p>The secret of a generic user is not a field and is stored nowhere. For every call to Bitbucket or Jenkins, OneView fetches it from OIS the way the DevSecOps library fetches its proxy password: <code>GET https://&lt;OIS host&gt;/service/a2a/v4/Credentials?type=Password</code> with the header <code>Authorization: A2A &lt;API key&gt;</code>, signing in with the client certificate of OneView. The certificate belongs to the deployment of OneView, not to the Admin pages: see <a href="../README.md#bitbucket-and-jenkins-automation">the README</a>.</p>
+<p>The tag next to the title of each page says <strong>Ready</strong> or <strong>Not set up</strong>; while something is missing, a note names it: the generic user, the OIS host or the OIS API key. Every save is recorded in the Action history.</p>
+<h3 id="admin-bitbucket-automation">Admin, Bitbucket automation</h3>
+<p>The generic user needs read access to the repositories whose sources Self-service reads.</p>
+<p><strong>Check the connection</strong> takes the address of a repository, fetches the secret from OIS and reads the repository with it. It changes nothing and says which of the two failed. Save your changes first: the check uses what is stored.</p>
+<h3 id="admin-jenkins-automation">Admin, Jenkins automation</h3>
+<p>Besides the generic user, the page holds what every job OneView creates gets:</p>
+<table>
+<thead>
+<tr><th>Field</th><th>Meaning</th></tr>
+</thead>
+<tbody>
 <tr><td>Looks for changes</td><td>The Jenkins schedule on which a job OneView creates looks for changes, <code>H/5 * * * *</code> by default.</td></tr>
 <tr><td>Library repository, version, Jenkins credential</td><td>Optional: the Git repository of the DevSecOps library, its branch or tag (<code>main</code> by default) and the Jenkins credential to check it out, for Multibranch Pipeline jobs that carry the library themselves.</td></tr>
 </tbody>
 </table>
-<p>The secret of the generic user is not a field and is stored nowhere. For every call to Bitbucket or Jenkins, OneView fetches it from OIS the way the DevSecOps library fetches its proxy password: <code>GET https://&lt;OIS host&gt;/service/a2a/v4/Credentials?type=Password</code> with the header <code>Authorization: A2A &lt;API key&gt;</code>, signing in with the client certificate of OneView. The certificate belongs to the deployment of OneView, not to the Admin page: see <a href="../README.md#guided-pipeline-set-up">the README</a>.</p>
+<p>The generic user needs Overall/Read in Jenkins, and Job/Create in the folders where OneView creates jobs.</p>
 <p><strong>Check the connection</strong> fetches the secret from OIS and signs in to the Jenkins whose address you give. It changes nothing and says which of the two failed.</p>
-<p>What the generic user needs:</p>
+<h3 id="the-jenkins-job-oneview-creates">The Jenkins job OneView creates</h3>
 <ul>
-<li>in Jenkins: Overall/Read, Job/Read and Job/ExtendedRead (or Job/Configure) to read the configuration of existing jobs, and Job/Create in the folders where OneView creates jobs;</li>
-<li>in Bitbucket: read access to the repositories whose sources OneView reads.</li>
+<li>The job gets the name Self-service shows for it, in the folders of that name, for example <code>DevSecOps/PAYHUB/ledger-security</code>. Services whose pipelines share a Jenkinsfile get one job, and OneView notes its address on each of their pipelines.</li>
+<li>A <strong>Pipeline</strong> job takes its script from the repository (Pipeline script from SCM, branch and Jenkinsfile path as given, <code>main</code> and <code>Jenkinsfile</code> when left empty) and has the trigger <strong>Poll SCM</strong> with the schedule of the Jenkins automation: every five minutes by default Jenkins asks the repository whether the branch changed, and builds when it did.</li>
+<li>A <strong>Multibranch Pipeline</strong> job builds every branch of the repository that has the Jenkinsfile. It scans the branches at the interval of the minutes of the same schedule. With the Git repository of the library set in the Jenkins automation, the job carries the DevSecOps library itself, under the name the Jenkinsfile loads; otherwise it uses the library registered in Jenkins, as a Pipeline job always does.</li>
+<li>When Jenkins already has a job of that name in that folder, OneView creates nothing and says so.</li>
+<li>A job that could not be created says why next to its name; the pipelines are saved all the same, and <strong>Try the remaining jobs again</strong> creates only the jobs that are still missing.</li>
+<li>OneView leaves a job to you, and the list says why, when the key of its pipeline is invalidated, when its pipeline already names a Jenkins job by its address, or when its service has no Bitbucket repository.</li>
+<li>The creation of each job is recorded in the Action history as &quot;Created the Jenkins job&quot; with its address.</li>
 </ul>
-<p>While the generic user, the OIS host or the OIS API key is missing, OneView reads public repositories and jobs anonymously, step 4 offers only <strong>I create the Jenkins job myself</strong> and names what is missing.</p>
-<h3 id="when-a-step-does-not-work">When a step does not work</h3>
+<p>OneView does not commit the Jenkinsfile: copy it from the Next steps into the repository. The commit is a change of the sources, so it starts the first build of a job that exists.</p>
+<p>A Bitbucket webhook is not set up by OneView: polling works on every Jenkins without a plugin. A Jenkins with a Bitbucket webhook plugin can add the webhook trigger to the job afterwards; the job OneView created keeps working.</p>
+<h3 id="when-something-does-not-work">When something does not work</h3>
 <table>
 <thead>
 <tr><th>Message</th><th>Meaning and what to do</th></tr>
 </thead>
 <tbody>
-<tr><td>&quot;Bitbucket refused the generic user ... (HTTP 401)&quot; or &quot;an anonymous reader&quot;</td><td>The repository needs a user that may read it. Give the generic user read access, or enter the settings of step 2 yourself.</td></tr>
-<tr><td>&quot;Bitbucket has no such repository, or no branch ... in it&quot;</td><td>Check the address and the branch.</td></tr>
+<tr><td>&quot;OneView cannot read Bitbucket repositories by itself yet&quot; or &quot;OneView cannot create Jenkins jobs by itself yet&quot;</td><td>An administrator has to complete Admin, Bitbucket automation or Admin, Jenkins automation; the message names what is missing.</td></tr>
+<tr><td>&quot;Bitbucket refused the generic user ... (HTTP 401)&quot;</td><td>Give the generic user read access to the repository, or enter the settings of the service yourself.</td></tr>
+<tr><td>&quot;Bitbucket has no such repository, or no branch ... in it&quot;</td><td>Check the repository URL and the target branch of the service.</td></tr>
 <tr><td>&quot;must be the address of the repository in Bitbucket&quot;</td><td>Give the address as the browser shows it (<code>https://bitbucket/projects/KEY/repos/name</code>) or as Git clones it over http (<code>https://bitbucket/scm/key/name.git</code>).</td></tr>
-<tr><td>&quot;Jenkins refused the generic user ... (HTTP 403)&quot;</td><td>Reading the configuration of a job needs Job/ExtendedRead or Job/Configure, creating a job or a folder needs Job/Create.</td></tr>
-<tr><td>&quot;Jenkins has nothing at ...&quot;</td><td>Check the address of the job; a job inside a folder has <code>/job/&lt;folder&gt;/job/&lt;name&gt;/</code> in its address.</td></tr>
-<tr><td>&quot;Jenkins already has ...&quot;</td><td>OneView never changes an existing job. Choose another name or folder.</td></tr>
+<tr><td>&quot;Jenkins refused the generic user ... (HTTP 401 or 403)&quot;</td><td>Creating a job or a folder needs the Job/Create permission, and Overall/Read to sign in.</td></tr>
+<tr><td>&quot;Jenkins already has ...&quot;</td><td>OneView never changes an existing job. Rename or remove the job in Jenkins, or keep it and use it.</td></tr>
+<tr><td>&quot;The pipeline has no active key&quot;</td><td>Issue a new key on the page of the pipeline first: the Jenkinsfile of the job needs it.</td></tr>
 <tr><td>&quot;OIS at ... did not give the secret of the generic user (HTTP 401 or 403)&quot;</td><td>The API key is wrong, or the certificate of OneView is not registered for it in OIS.</td></tr>
 <tr><td>&quot;OneView has no OIS certificate&quot;</td><td>The deployment of OneView has no SSL bundle <code>ois</code>; see the README.</td></tr>
-<tr><td>&quot;OneView cannot act in Jenkins by itself yet&quot;</td><td>An administrator has to complete Admin, Jenkins automation. Until then, create the job yourself.</td></tr>
 </tbody>
 </table>
 </div>

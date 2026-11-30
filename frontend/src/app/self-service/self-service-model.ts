@@ -582,6 +582,7 @@ export interface NewProduct {
   code: string;
   ownerTeam: string;
   contactEmail: string;
+  apolloId: string;
 }
 
 export function productRequest(
@@ -610,6 +611,7 @@ export function productRequest(
       description: stored.description,
       ownerTeam: stored.ownerTeam,
       contactEmail: stored.contactEmail,
+      apolloId: stored.apolloId,
       departmentId: stored.departmentId ?? departmentId,
       version: stored.version,
       services: requests,
@@ -623,6 +625,7 @@ export function productRequest(
     description: null,
     ownerTeam: fresh.ownerTeam.trim() || null,
     contactEmail: fresh.contactEmail.trim() || null,
+    apolloId: fresh.apolloId.trim() || null,
     departmentId: fresh.departmentId,
     version: null,
     services: requests,
@@ -638,6 +641,7 @@ const FIELD_NAMES: Record<string, string> = {
   'scm.repositoryUrl': 'Bitbucket repository',
   'scm.credentialsId': 'Bitbucket credentials ID',
   code: 'product code',
+  apolloId: 'Apollo ID',
 };
 
 const fieldName = (field: string) => FIELD_NAMES[field.replace(/\[\d+]/g, '')] ?? field;
@@ -697,4 +701,49 @@ export function jobName(pipeline: Pipeline): string {
     pipeline.jenkinsJob ??
     `DevSecOps/${pipeline.productCode}/${pipeline.serviceName}-${pipelineTypeSlug(pipeline.type)}`
   );
+}
+
+/** Where a Jenkins job is: its folders, when it has any, and its own name. */
+export interface JobPlace {
+  folder: string | null;
+  name: string;
+}
+
+/** The place of a job named by its path, such as DevSecOps/CERT/gui-full. */
+export function jobPlace(path: string): JobPlace {
+  const names = path.split('/').filter((name) => name.trim());
+  return { folder: names.slice(0, -1).join('/') || null, name: names.at(-1) ?? '' };
+}
+
+/** A Jenkins job of the Next steps as OneView can create it, or the reason it cannot. */
+export interface JobToCreate {
+  names: string;
+  /** The pipeline the job is created for; the pipelines that share the job follow it. */
+  pipelineId: number | null;
+  path: string;
+  repository: string;
+  /** Why OneView cannot create the job, null when it can. */
+  blocker: string | null;
+}
+
+export function jobsToCreate(jobs: readonly JenkinsJob[]): JobToCreate[] {
+  return jobs.map(({ names, starts }) => {
+    const { pipeline, repository } = starts[0];
+    const path = pipeline ? jobName(pipeline) : '';
+    return {
+      names,
+      pipelineId: pipeline?.id ?? null,
+      path,
+      repository,
+      blocker: !pipeline
+        ? 'Its pipeline is not listed yet'
+        : !pipeline.activeKey
+          ? 'Its key is invalidated: issue a new key first'
+          : /^https?:\/\//i.test(path)
+            ? 'Its pipeline already has a Jenkins job'
+            : !repository
+              ? 'Its service has no Bitbucket repository: add one in the Services step'
+              : null,
+    };
+  });
 }

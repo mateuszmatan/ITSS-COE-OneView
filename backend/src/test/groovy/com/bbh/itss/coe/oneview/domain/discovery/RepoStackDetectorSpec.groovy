@@ -33,7 +33,8 @@ class RepoStackDetectorSpec extends Specification {
         stack.primaryLanguage == 'JAVA'
         stack.javaVersion == '17'
         stack.unitTestTasks == 'test jacoco:report'
-        stack.deployTarget == 'VM'
+        stack.deployTarget == null
+        !stack.summaryMessage.contains('Target')
         stack.detectedMarkers.contains('pom.xml')
     }
 

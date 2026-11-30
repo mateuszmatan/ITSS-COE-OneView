@@ -29,7 +29,13 @@ import {
   startWith,
   switchMap,
 } from 'rxjs';
-import { PipelinesApi, ProductsApi, ServiceTemplateApi, SettingsApi } from '../core/api';
+import {
+  BitbucketAutomationApi,
+  PipelinesApi,
+  ProductsApi,
+  ServiceTemplateApi,
+  SettingsApi,
+} from '../core/api';
 import { errorMessage, fieldProblems } from '@common/core/errors';
 import { Department, GlobalSettings, PipelineType, Product, ServiceTemplate } from '../core/models';
 import { ADMIN, ADMIN_PRODUCTS, adminProduct } from '../core/sections';
@@ -53,6 +59,7 @@ import { MENU_AT_END } from '@common/ui/menu';
 import { PANEL } from '@common/ui/panel';
 import { TARGET_LABELS, TOOL_LABELS } from '../shared/build-options';
 import {
+  APOLLO_ID_HELP,
   ServiceForm,
   applyProductProblems,
   createProductForm,
@@ -120,6 +127,10 @@ const productFields = (departments: readonly Department[], creating: boolean): F
     type: 'email',
     help: 'Where the DevSecOps team can reach the owners of the product; shown as a mail link on the product page. A team mailbox is preferable to a personal address.',
   }),
+  mono('apolloId', 'Apollo ID', '', 4, {
+    placeholder: 'APM0012345',
+    help: APOLLO_ID_HELP,
+  }),
   ...(creating
     ? [
         mono('agentLabels', 'Jenkins agents', 'pipeline.agentNames', 8, {
@@ -172,6 +183,10 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
   protected readonly form = createProductForm();
   protected readonly product = signal<Product | null>(null);
   protected readonly settings = signal<GlobalSettings | null>(null);
+  /** Whether OneView reads Bitbucket by itself, so that a service can be filled from its sources. */
+  protected readonly autofill = toSignal(inject(BitbucketAutomationApi).ready(), {
+    initialValue: null,
+  });
   private readonly templateApi = inject(ServiceTemplateApi);
   private readonly template = signal<ServiceTemplate | null>(null);
   protected readonly departments = signal<Department[]>([]);

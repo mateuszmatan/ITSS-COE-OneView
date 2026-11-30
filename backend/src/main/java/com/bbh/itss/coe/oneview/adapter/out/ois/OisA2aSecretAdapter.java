@@ -1,6 +1,6 @@
 package com.bbh.itss.coe.oneview.adapter.out.ois;
 
-import com.bbh.itss.coe.oneview.application.jenkins.port.out.GenericUserSecretPort;
+import com.bbh.itss.coe.oneview.application.automation.port.out.GenericUserSecretPort;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ssl.NoSuchSslBundleException;
@@ -18,7 +18,7 @@ import java.net.http.HttpResponse;
 import static java.time.Duration.ofSeconds;
 
 /**
- * Fetches the secret of the generic user from OIS the way the DevSecOps library fetches its proxy password: over
+ * Fetches the secret of a generic user from OIS the way the DevSecOps library fetches its proxy password: over
  * the application-to-application (A2A) interface, signing in with the client certificate of OneView and naming the
  * account with its API key. The certificate is the SSL bundle named by {@code oneview.ois.ssl-bundle}; the secret
  * is returned to the caller and neither stored nor logged.

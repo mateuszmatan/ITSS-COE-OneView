@@ -1,5 +1,6 @@
 package com.bbh.itss.coe.oneview.adapter.out.persistence
 
+import com.bbh.itss.coe.oneview.domain.automation.GenericUserAccount
 import com.bbh.itss.coe.oneview.domain.jenkins.JenkinsAutomation
 import com.bbh.itss.coe.oneview.domain.jenkins.JenkinsAutomationSettings
 import org.springframework.beans.factory.annotation.Autowired
@@ -27,8 +28,8 @@ class JenkinsAutomationPersistenceAdapterSpec extends Specification {
     @Autowired
     JdbcTemplate jdbc
 
-    def settings = JenkinsAutomationSettings.builder().genericUser('svc-oneview').oisHost('ois-qc.bbh.com')
-            .oisApiKey('a2a-key').pollSchedule('H/10 * * * *')
+    def settings = JenkinsAutomationSettings.builder()
+            .account(new GenericUserAccount('svc-oneview', 'ois-qc.bbh.com', 'a2a-key')).pollSchedule('H/10 * * * *')
             .libraryRepositoryUrl('https://bitbucket.bbh.com/scm/dso/dsoenhanced.git').libraryCredentialsId('bb-reader')
             .build()
 
@@ -58,7 +59,8 @@ class JenkinsAutomationPersistenceAdapterSpec extends Specification {
 
         then:
         second.version() == 1
-        !second.settings().ready()
+        second.settings().account() == GenericUserAccount.NONE
+        adapter.load().get().settings().account() == GenericUserAccount.NONE
         jdbc.queryForObject('SELECT COUNT(*) FROM DSO_JENKINS_AUTOMATION', Integer) == 1
         jdbc.queryForObject('SELECT OIS_API_KEY FROM DSO_JENKINS_AUTOMATION', String) == null
 

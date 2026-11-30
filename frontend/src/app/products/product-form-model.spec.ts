@@ -539,19 +539,19 @@ describe('sections that apply to the build tool and deployment target', () => {
   });
 
   it.each([
-    ['SAST', ['general', 'build', 'appScan', 'scm']],
-    ['NEXUS_IQ', ['general', 'build', 'appScan', 'nexusIq', 'scm', 'goldenFix']],
+    ['SAST', ['general', 'scm', 'build', 'appScan']],
+    ['NEXUS_IQ', ['general', 'scm', 'build', 'appScan', 'nexusIq', 'goldenFix']],
     [
       'SECURITY',
       [
         'general',
+        'scm',
         'build',
         'unitTests',
         'deployment',
         'appScan',
         'sonar',
         'nexusIq',
-        'scm',
         'goldenFix',
         'metrics',
       ],
@@ -854,7 +854,12 @@ describe('Node.js build', () => {
 
     expect(node.installationName.errors).toEqual({ rule: NODE_TWICE });
     expect(node.nodePath.errors).toEqual({ rule: NODE_TWICE });
-    expect(sectionInvalid(form, SERVICE_SECTIONS[1])).toBe(true);
+    expect(
+      sectionInvalid(
+        form,
+        SERVICE_SECTIONS.find(({ id }) => id === 'build')!,
+      ),
+    ).toBe(true);
 
     node.enabled.setValue(false);
 
@@ -1826,6 +1831,30 @@ describe('product form', () => {
     ]);
   });
 
+  it('carries the Apollo ID of a product, which is optional and holds no blanks', () => {
+    const form = createProductForm();
+    patchProduct(form, product({ apolloId: 'APM0012345' }));
+    const apolloId = form.controls.apolloId;
+
+    expect(apolloId.value).toBe('APM0012345');
+    expect(toProductRequest(form, 3).apolloId).toBe('APM0012345');
+
+    apolloId.setValue(' apm:0012345.b_2-x ');
+    expect(apolloId.valid).toBe(true);
+    expect(toProductRequest(form, 3).apolloId).toBe('apm:0012345.b_2-x');
+
+    apolloId.setValue('');
+    expect(apolloId.valid).toBe(true);
+    expect(toProductRequest(form, 3).apolloId).toBeNull();
+
+    apolloId.setValue('APM 12');
+    expect(apolloId.errors).toEqual({
+      rule: 'Letters, digits and . _ : - only, starting with a letter or a digit',
+    });
+    apolloId.setValue('x'.repeat(101));
+    expect(apolloId.valid).toBe(false);
+  });
+
   it('needs the department of a product that is not in one yet', () => {
     const form = createProductForm();
     patchProduct(form, product({ departmentId: null }));
@@ -2190,12 +2219,13 @@ describe('Liquibase services with and without database changes', () => {
 
     expect(form.valid && plain.valid).toBe(true);
     expect(ids(visibleSections(plain))).toEqual([
-      ...ids(visibleSections(gradle())).slice(0, 2),
+      ...ids(visibleSections(gradle())).slice(0, 3),
       'database',
-      ...ids(visibleSections(gradle())).slice(2),
+      ...ids(visibleSections(gradle())).slice(3),
     ]);
     expect(ids(visibleSections(form))).toEqual([
       'general',
+      'scm',
       'build',
       'database',
       'unitTests',
@@ -2203,7 +2233,6 @@ describe('Liquibase services with and without database changes', () => {
       'appScan',
       'sonar',
       'nexusIq',
-      'scm',
       'goldenFix',
       'metrics',
     ]);
@@ -2215,10 +2244,10 @@ describe('Liquibase services with and without database changes', () => {
     expect(c.databaseTargets.controls.QC.controls.credentialsId.value).toBe('orders-db-qc');
     expect(ids(visibleSectionsForPipeline(form, 'SAST'))).toEqual([
       'general',
+      'scm',
       'build',
       'database',
       'appScan',
-      'scm',
     ]);
   });
 

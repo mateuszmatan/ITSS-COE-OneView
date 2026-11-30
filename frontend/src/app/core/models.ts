@@ -140,7 +140,8 @@ export interface DiscoveredStack {
   buildTool: BuildTool | string | null;
   primaryLanguage: string | null;
   framework: string | null;
-  deployTarget: DeployTarget | string;
+  /** Where the sources show the service runs; null when they do not tell. */
+  deployTarget: DeployTarget | string | null;
   javaVersion: string | null;
   gradleVersion: string | null;
   nodeBuildEnabled: boolean;
@@ -158,12 +159,6 @@ export interface DiscoveredStack {
   sonarSources?: string | null;
   sonarTests?: string | null;
   resolvedParameters?: readonly ResolvedParameter[];
-}
-
-export interface InspectRepoRequest {
-  repositoryUrl: string;
-  branch?: string | null;
-  credentialsId?: string | null;
 }
 
 export interface Department extends PortalDepartment {
@@ -592,6 +587,8 @@ export interface ProductFields {
   description: string | null;
   ownerTeam: string | null;
   contactEmail: string | null;
+  /** The unique ID of the application in Apollo; no two products carry the same one. */
+  apolloId: string | null;
   departmentId: number | null;
 }
 
@@ -1247,70 +1244,23 @@ export interface AgileProfileRequest {
   version: number | null;
 }
 
-export type JobKind = 'PIPELINE' | 'MULTIBRANCH' | 'OTHER';
-export type JobParameterType = 'STRING' | 'TEXT' | 'BOOLEAN' | 'CHOICE' | 'PASSWORD';
-
-export interface JobParameter {
-  type: JobParameterType;
-  name: string;
-  defaultValue: string | null;
-  description: string | null;
-  choices: string[];
-}
-
-export interface JobTrigger {
-  kind: 'SCM_POLLING' | 'TIMER' | 'BRANCH_SCAN' | 'OTHER';
-  name: string;
-  schedule: string | null;
-}
+export type JobKind = 'PIPELINE' | 'MULTIBRANCH';
 
 /** What a Jenkinsfile says about its pipeline, as far as its text shows it. */
 export interface JenkinsfileFacts {
   libraries: string[];
   entryPoint: string | null;
-  pipelineType: PipelineType | null;
   hasPipelineKey: boolean;
   agentLabels: string[];
-  serviceNames: string[];
-  triggers: JobTrigger[];
-  parameters: string[];
 }
 
 /** What OneView detected in the sources of a repository, without changing anything. */
 export interface SourceInspection {
   stack: DiscoveredStack;
-  branch: string;
+  /** The branch that was read: the one asked for, else the default branch of the repository. */
+  branch: string | null;
   jenkinsfilePath: string | null;
   jenkinsfile: JenkinsfileFacts | null;
-  readAsGenericUser: boolean;
-}
-
-/** What OneView read from an existing Jenkins job and one of its builds, without changing anything. */
-export interface JenkinsJobSnapshot {
-  jenkinsUrl: string;
-  jobPath: string;
-  jobUrl: string;
-  kind: JobKind;
-  description: string | null;
-  repositoryUrl: string | null;
-  branch: string | null;
-  credentialsId: string | null;
-  scriptPath: string | null;
-  agentLabel: string | null;
-  parameters: JobParameter[];
-  retention: { daysToKeep: number | null; buildsToKeep: number | null } | null;
-  concurrentBuildsDisabled: boolean;
-  triggers: JobTrigger[];
-  libraries: string[];
-  inlineScript: JenkinsfileFacts | null;
-  lastBuild: {
-    number: number;
-    result: string;
-    parameters: Record<string, string>;
-    branch: string | null;
-    repositoryUrl: string | null;
-  } | null;
-  notes: string[];
 }
 
 export interface CreateJenkinsJobRequest {
@@ -1322,45 +1272,53 @@ export interface CreateJenkinsJobRequest {
   branch: string | null;
   scriptPath: string | null;
   credentialsId: string | null;
-  description: string | null;
-  parameters: JobParameter[];
-  daysToKeep: number | null;
-  buildsToKeep: number | null;
-  concurrentBuildsDisabled: boolean;
-  timerSchedule: string | null;
 }
 
 export interface CreatedJenkinsJob {
-  pipelineId: number;
+  /** The pipelines the job builds: the one it was created for and those that share the job with it. */
+  pipelineIds: number[];
   jobUrl: string;
   jobPath: string;
   kind: JobKind;
   trigger: string;
   jenkinsfilePath: string;
-  jenkinsfile: string;
   libraryAttached: boolean;
 }
 
-/** How OneView acts in Jenkins and Bitbucket as a generic user. The OIS API key is never sent back. */
-export interface JenkinsAutomation {
-  version: number;
-  updatedAt: string | null;
+/** The generic user OneView acts as in another system. The OIS API key is never sent back. */
+export interface GenericUserAccount {
   genericUser: string | null;
   oisHost: string | null;
   oisApiKeySet: boolean;
-  pollSchedule: string;
-  libraryRepositoryUrl: string | null;
-  libraryVersion: string;
-  libraryCredentialsId: string | null;
   ready: boolean;
   missing: string[];
 }
 
-export interface JenkinsAutomationRequest {
+/** What is sent to save a generic user: no OIS API key keeps the stored one. */
+export interface GenericUserAccountRequest {
   version: number;
   genericUser: string | null;
   oisHost: string | null;
   oisApiKey: string | null;
+}
+
+/** The generic user with which OneView reads the repositories in Bitbucket. */
+export interface BitbucketAutomation extends GenericUserAccount {
+  version: number;
+  updatedAt: string | null;
+}
+
+/** The generic user with which OneView creates Jenkins jobs, and what every such job gets. */
+export interface JenkinsAutomation extends GenericUserAccount {
+  version: number;
+  updatedAt: string | null;
+  pollSchedule: string;
+  libraryRepositoryUrl: string | null;
+  libraryVersion: string;
+  libraryCredentialsId: string | null;
+}
+
+export interface JenkinsAutomationRequest extends GenericUserAccountRequest {
   pollSchedule: string;
   libraryRepositoryUrl: string | null;
   libraryVersion: string;

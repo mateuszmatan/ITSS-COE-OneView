@@ -4,7 +4,6 @@ import com.bbh.itss.coe.oneview.domain.shared.ValidationProblems
 import spock.lang.Specification
 
 import static com.bbh.itss.coe.oneview.domain.jenkins.JobKind.MULTIBRANCH
-import static com.bbh.itss.coe.oneview.domain.jenkins.JobKind.OTHER
 import static com.bbh.itss.coe.oneview.domain.jenkins.JobKind.PIPELINE
 
 class JenkinsJobSpecSpec extends Specification {
@@ -34,14 +33,7 @@ class JenkinsJobSpecSpec extends Specification {
         job.branch() == 'main'
         job.scriptPath() == 'Jenkinsfile'
         job.pollSchedule() == 'H/5 * * * *'
-        job.timerSchedule() == null
-        job.parameters() == []
         invalidFields(job) == []
-    }
-
-    def "a branch read from a Jenkins job loses its wildcard remote"() {
-        expect:
-        job().branch('*/develop').build().branch() == 'develop'
     }
 
     def "a job that Jenkins would refuse or that could harm is refused on its field"() {
@@ -51,7 +43,6 @@ class JenkinsJobSpecSpec extends Specification {
         where:
         job                                                      | fields
         job().kind(null).build()                                 | ['kind']
-        job().kind(OTHER).build()                                | ['kind']
         job().name(null).build()                                 | ['name']
         job().name('a/b').build()                                | ['name']
         job().name('..').build()                                 | ['name']
@@ -61,8 +52,7 @@ class JenkinsJobSpecSpec extends Specification {
         job().scriptPath('/etc/Jenkinsfile').build()             | ['scriptPath']
         job().scriptPath('../Jenkinsfile').build()               | ['scriptPath']
         job().pollSchedule('H/5 * * * *\n<script>').build()      | ['pollSchedule']
-        job().timerSchedule('@midnight').build()                 | []
-        job().timerSchedule('H 2 * * * ; rm').build()            | ['timerSchedule']
+        job().pollSchedule('@midnight').build()                  | []
     }
 
     def "an ssh address of the repository and a Multibranch job are accepted"() {

@@ -12,7 +12,7 @@ class CatalogFixtures {
     static ProductDetails details(Map args = [:]) {
         new ProductDetails(args.code as String ?: 'CERT', args.name as String ?: 'CertScanner',
                 args.description as String, args.ownerTeam as String, args.contactEmail as String,
-                args.containsKey('departmentId') ? args.departmentId as Long : DEPARTMENT_ID)
+                args.containsKey('departmentId') ? args.departmentId as Long : DEPARTMENT_ID, args.apolloId as String)
     }
 
     static <T extends Record> T copy(Map changes, T record) {

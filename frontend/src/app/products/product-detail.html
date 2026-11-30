@@ -53,6 +53,12 @@
               </dd>
             </div>
           }
+          @if (p.apolloId) {
+            <div>
+              <dt>Apollo ID</dt>
+              <dd class="mono">{{ p.apolloId }}</dd>
+            </div>
+          }
           @if (counts(); as count) {
             <div>
               <dt>Services</dt>

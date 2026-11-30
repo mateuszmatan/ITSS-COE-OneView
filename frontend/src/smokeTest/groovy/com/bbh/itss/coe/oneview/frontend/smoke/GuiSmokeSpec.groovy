@@ -13,7 +13,7 @@ class GuiSmokeSpec extends OvSpecification {
             [label      : 'Pipelines', heading: 'DevSecOps Pipelines', path: '/pipelines',
              description: 'Every automated build, test and security pipeline of the business service or application chosen above. Open one to see its key, its Jenkinsfile and its latest runs.'],
             [label      : 'Self-service', heading: 'DevSecOps Self-service', path: '/self-service',
-             description: 'Set up the DevSecOps pipelines of your product, or change them, in five guided steps. No DevSecOps knowledge needed.'],
+             description: 'Set up the DevSecOps pipelines of your product, or change them, in five guided steps: OneView fills the settings of a service from its repository and can create the Jenkins jobs for you. No DevSecOps knowledge needed.'],
             [label      : 'Pipeline Monitoring', heading: 'DevSecOps Pipeline Monitoring', path: '/monitoring',
              description: 'How the pipelines of every product are doing: whether their latest runs passed, and how often and how safely changes reach production.'],
             [label      : 'OWASP SAMM', heading: 'DevSecOps OWASP SAMM', path: '/samm',
@@ -25,10 +25,12 @@ class GuiSmokeSpec extends OvSpecification {
             [label      : 'Admin', heading: 'OneView Admin', path: '/admin/products',
              description: 'Set up OneView for everyone: business services and their applications, what a new DevSecOps service gets and the settings every pipeline shares, the quality targets of the QM Metric Tool and the agile teams and their assessments.']]
 
-    static final Map<String, String> ADMIN_TABS = ['Business Services'       : '/admin/departments', Products: '/admin/products',
-                                                   'Service template'        : '/admin/template', 'Library defaults': '/admin/settings',
-                                                   'Jenkins automation'      : '/admin/jenkins',
-                                                   'Applications and targets': '/admin/qa', 'Teams and assessments': '/admin/agile']
+    static final Map<String, Map<String, String>> ADMIN_PARTS = [
+            'Catalog'                    : ['Business Services': '/admin/departments', Products: '/admin/products'],
+            'DevSecOps'                  : ['Service template'    : '/admin/template', 'Library defaults': '/admin/settings',
+                                            'Bitbucket automation': '/admin/bitbucket', 'Jenkins automation': '/admin/jenkins'],
+            'QM Metric Tool'             : ['Applications and targets': '/admin/qa'],
+            'Agile Assessment & Adoption': ['Teams and assessments': '/admin/agile']]
 
     static final String REGENERATED_KEY = '3f9d2c4e-8a1b-4c7d-9e2f-5b6a7c8d1e04'
 
@@ -97,15 +99,20 @@ class GuiSmokeSpec extends OvSpecification {
         }
 
         and:
-        open(ADMIN_TABS.values().first())
-        assertThat(page.locator('nav.tab-bar a')).hasText(ADMIN_TABS.keySet() as String[])
-        ADMIN_TABS.every { label, path ->
-            tab(label).click()
-            page.waitForURL("**$path")
-            assertThat(page.locator('h1')).hasText('OneView Admin')
-            assertThat(page.locator('nav.tab-bar a.active')).hasText(label)
-            assertThat(tab(label)).hasAttribute('aria-current', 'page')
-            true
+        open('/admin/departments')
+        assertThat(page.locator('nav.part-bar a')).hasText(ADMIN_PARTS.keySet() as String[])
+        ADMIN_PARTS.every { name, pages ->
+            part(name).click()
+            page.waitForURL("**${pages.values().first()}")
+            assertThat(page.locator('nav.part-bar a.active')).hasText(name)
+            pages.size() == 1 || pages.every { label, path ->
+                tab(label).click()
+                page.waitForURL("**$path")
+                assertThat(page.locator('h1')).hasText('OneView Admin')
+                assertThat(page.locator('nav.tab-bar a.active')).hasText(label)
+                assertThat(tab(label)).hasAttribute('aria-current', 'page')
+                true
+            }
         }
         ownErrors().isEmpty()
     }

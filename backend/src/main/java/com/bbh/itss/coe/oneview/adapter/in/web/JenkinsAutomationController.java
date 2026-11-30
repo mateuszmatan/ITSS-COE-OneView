@@ -1,8 +1,9 @@
 package com.bbh.itss.coe.oneview.adapter.in.web;
 
 import com.bbh.itss.coe.oneview.application.actionlog.port.in.ActionRecord;
+import com.bbh.itss.coe.oneview.application.automation.ConnectionCheck;
 import com.bbh.itss.coe.oneview.application.jenkins.port.in.JenkinsAutomationUseCase;
-import com.bbh.itss.coe.oneview.application.jenkins.port.in.JenkinsAutomationUseCase.ConnectionCheck;
+import com.bbh.itss.coe.oneview.domain.automation.GenericUserAccount;
 import com.bbh.itss.coe.oneview.domain.jenkins.JenkinsAutomation;
 import com.bbh.itss.coe.oneview.domain.jenkins.JenkinsAutomationSettings;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -24,13 +25,16 @@ import java.util.List;
 
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.URL;
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.URL_MESSAGE;
-import static com.bbh.itss.coe.oneview.domain.jenkins.JenkinsAutomationSettings.OIS_HOST_PATTERN;
-import static com.bbh.itss.coe.oneview.domain.jenkins.JenkinsAutomationSettings.OIS_HOST_RULE;
+import static com.bbh.itss.coe.oneview.domain.automation.GenericUserAccount.GENERIC_USER_MAX;
+import static com.bbh.itss.coe.oneview.domain.automation.GenericUserAccount.OIS_API_KEY_MAX;
+import static com.bbh.itss.coe.oneview.domain.automation.GenericUserAccount.OIS_HOST_MAX;
+import static com.bbh.itss.coe.oneview.domain.automation.GenericUserAccount.OIS_HOST_PATTERN;
+import static com.bbh.itss.coe.oneview.domain.automation.GenericUserAccount.OIS_HOST_RULE;
 import static com.bbh.itss.coe.oneview.domain.jenkins.JenkinsJobSpec.SCHEDULE_PATTERN;
 import static com.bbh.itss.coe.oneview.domain.jenkins.JenkinsJobSpec.SCHEDULE_RULE;
 import static com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY;
 
-/** The settings with which OneView acts in Jenkins and Bitbucket as a generic user. The OIS API key is never sent back. */
+/** The settings with which OneView creates Jenkins jobs as a generic user. The OIS API key is never sent back. */
 @RestController
 @RequestMapping("/api/jenkins-automation")
 @RequiredArgsConstructor
@@ -65,9 +69,10 @@ public class JenkinsAutomationController {
     public record SettingsDto(
             Long version,
             Instant updatedAt,
-            @Size(max = 200) String genericUser,
-            @Size(max = 255) @Pattern(regexp = "^$|" + OIS_HOST_PATTERN, message = OIS_HOST_RULE) String oisHost,
-            @JsonProperty(access = WRITE_ONLY) @Size(max = 500) String oisApiKey,
+            @Size(max = GENERIC_USER_MAX) String genericUser,
+            @Size(max = OIS_HOST_MAX) @Pattern(regexp = "^$|" + OIS_HOST_PATTERN, message = OIS_HOST_RULE)
+            String oisHost,
+            @JsonProperty(access = WRITE_ONLY) @Size(max = OIS_API_KEY_MAX) String oisApiKey,
             Boolean oisApiKeySet,
             @Size(max = 100) @Pattern(regexp = "^$|" + SCHEDULE_PATTERN, message = SCHEDULE_RULE) String pollSchedule,
             @Size(max = 1000) @Pattern(regexp = "^((https?|ssh)://[^\\s$`\"\\\\]+)?$",
@@ -80,14 +85,15 @@ public class JenkinsAutomationController {
 
         static SettingsDto from(JenkinsAutomation stored) {
             JenkinsAutomationSettings settings = stored.settings();
-            return new SettingsDto(stored.version(), stored.updatedAt(), settings.genericUser(), settings.oisHost(),
-                    null, settings.oisApiKey() != null, settings.pollSchedule(), settings.libraryRepositoryUrl(),
-                    settings.libraryVersion(), settings.libraryCredentialsId(), settings.ready(), settings.missing());
+            GenericUserAccount account = settings.account();
+            return new SettingsDto(stored.version(), stored.updatedAt(), account.genericUser(), account.oisHost(),
+                    null, account.oisApiKey() != null, settings.pollSchedule(), settings.libraryRepositoryUrl(),
+                    settings.libraryVersion(), settings.libraryCredentialsId(), account.ready(), account.missing());
         }
 
         JenkinsAutomationSettings toSettings() {
-            return new JenkinsAutomationSettings(genericUser, oisHost, oisApiKey, pollSchedule, libraryRepositoryUrl,
-                    libraryVersion, libraryCredentialsId);
+            return new JenkinsAutomationSettings(new GenericUserAccount(genericUser, oisHost, oisApiKey), pollSchedule,
+                    libraryRepositoryUrl, libraryVersion, libraryCredentialsId);
         }
     }
 }

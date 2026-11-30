@@ -6,14 +6,22 @@ import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.apache.commons.lang3.StringUtils.trim;
 import static org.apache.commons.lang3.StringUtils.trimToNull;
 
+/**
+ * What describes a product. The Apollo ID is the unique ID of the application in Apollo; it is optional, and no two
+ * products may carry the same one.
+ */
 public record ProductDetails(String code, String name, String description, String ownerTeam, String contactEmail,
-                             Long departmentId) {
+                             Long departmentId, String apolloId) {
 
     public static final String CODE_PATTERN = "^[A-Z][A-Z0-9_-]{1,49}$";
     public static final String CODE_RULE = "use 2 to 50 upper case letters, digits, '-' or '_', starting with a letter";
     public static final int NAME_MAX = 200;
     public static final int DESCRIPTION_MAX = 4000;
     public static final int OWNER_TEAM_MAX = 200;
+    public static final int APOLLO_ID_MAX = 100;
+    public static final String APOLLO_ID_PATTERN = "^[A-Za-z0-9][A-Za-z0-9._:-]*$";
+    public static final String APOLLO_ID_RULE = "use letters, digits, '.', '_', ':' or '-', starting with a letter or"
+            + " a digit";
 
     public ProductDetails {
         code = trim(code);
@@ -21,6 +29,7 @@ public record ProductDetails(String code, String name, String description, Strin
         description = trimToNull(description);
         ownerTeam = trimToNull(ownerTeam);
         contactEmail = trimToNull(contactEmail);
+        apolloId = trimToNull(apolloId);
     }
 
     public ValidationProblems validate(ValidationProblems problems, ProductDirectory directory) {
@@ -32,7 +41,11 @@ public record ProductDetails(String code, String name, String description, Strin
         }
         problems.fits("name", name, NAME_MAX)
                 .fits("description", description, DESCRIPTION_MAX)
-                .fits("ownerTeam", ownerTeam, OWNER_TEAM_MAX);
+                .fits("ownerTeam", ownerTeam, OWNER_TEAM_MAX)
+                .fits("apolloId", apolloId, APOLLO_ID_MAX);
+        if (apolloId != null && !apolloId.matches(APOLLO_ID_PATTERN)) {
+            problems.add("apolloId", APOLLO_ID_RULE);
+        }
         if (departmentId == null) {
             problems.add("departmentId", "choose the product's business service");
         } else if (!directory.departmentExists(departmentId)) {
@@ -52,5 +65,13 @@ public record ProductDetails(String code, String name, String description, Strin
                 .ifPresent(other -> {
                     throw new IllegalStateException("A product named " + other.name() + " already exists");
                 });
+        if (apolloId != null) {
+            directory.findProductByApolloId(apolloId)
+                    .filter(other -> !other.isProduct(productId))
+                    .ifPresent(other -> {
+                        throw new IllegalStateException("Apollo ID " + apolloId + " is already used by "
+                                + other.name());
+                    });
+        }
     }
 }

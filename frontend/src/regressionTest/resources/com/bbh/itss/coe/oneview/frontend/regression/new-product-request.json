@@ -4,6 +4,7 @@
   "description": "The next generation of the certificate scanner",
   "ownerTeam": "Technology Architecture",
   "contactEmail": "ta-team@bbh.com",
+  "apolloId": null,
   "departmentId": 3,
   "agentLabels": [
     "linux-agent",

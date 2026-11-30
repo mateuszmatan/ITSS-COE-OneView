@@ -2,7 +2,6 @@ package com.bbh.itss.coe.oneview.domain.jenkins;
 
 import com.bbh.itss.coe.oneview.domain.pipeline.PipelineType;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -14,13 +13,12 @@ import static java.util.regex.Pattern.DOTALL;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 
 /**
- * What a Jenkinsfile says about its pipeline, as far as its text shows it: the shared libraries it loads, the entry
- * point of the DevSecOps library it calls, whether it carries a pipeline key, its Jenkins agents, the services it
- * names, its own triggers and the parameters it declares. The key itself is never kept.
+ * What the Jenkinsfile of a repository says about its pipeline, as far as its text shows it: the shared libraries
+ * it loads, the entry point of the DevSecOps library it calls, whether it carries a pipeline key and the Jenkins
+ * agents it names. The key itself is never kept.
  */
-public record JenkinsfileFacts(List<String> libraries, String entryPoint, PipelineType pipelineType,
-                               boolean hasPipelineKey, List<String> agentLabels, List<String> serviceNames,
-                               List<JobTrigger> triggers, List<String> parameters) {
+public record JenkinsfileFacts(List<String> libraries, String entryPoint, boolean hasPipelineKey,
+                               List<String> agentLabels) {
 
     private static final Pattern COMMENT = Pattern.compile("/\\*.*?\\*/|(?m)//[^\\n]*$", DOTALL);
     private static final Pattern QUOTED = Pattern.compile("['\"]([^'\"]+)['\"]");
@@ -31,18 +29,10 @@ public record JenkinsfileFacts(List<String> libraries, String entryPoint, Pipeli
     private static final Pattern AGENT_NAMES = Pattern.compile("\\bagentNames\\s*:\\s*\\[([^\\]]*)]");
     private static final Pattern AGENT_LABEL =
             Pattern.compile("\\b(?:label|node)\\s*\\(?\\s*['\"]([^'\"]+)['\"]");
-    private static final Pattern PROJECT_NAMES = Pattern.compile("\\bprojectNames\\s*:\\s*['\"]([^'\"]*)['\"]");
-    private static final Pattern POLL = Pattern.compile("\\bpollSCM\\s*\\(?\\s*['\"]([^'\"]*)['\"]");
-    private static final Pattern CRON = Pattern.compile("\\bcron\\s*\\(?\\s*['\"]([^'\"]*)['\"]");
-    private static final Pattern PARAMETER = Pattern.compile(
-            "\\b(?:string|booleanParam|choice|text|password)\\s*\\(\\s*name\\s*:\\s*['\"]([^'\"]+)['\"]");
 
     public JenkinsfileFacts {
         libraries = List.copyOf(libraries);
         agentLabels = List.copyOf(agentLabels);
-        serviceNames = List.copyOf(serviceNames);
-        triggers = List.copyOf(triggers);
-        parameters = List.copyOf(parameters);
     }
 
     /** Reads a Jenkinsfile; null for a missing or empty one. */
@@ -57,33 +47,13 @@ public record JenkinsfileFacts(List<String> libraries, String entryPoint, Pipeli
             libraries.addAll(all(QUOTED, annotation.group(1)));
         }
         libraries.addAll(all(LIBRARY_STEP, text));
-        PipelineType type = Arrays.stream(PipelineType.values())
-                .filter(candidate -> Pattern.compile("\\b" + candidate.entryPoint() + "\\s*[({]").matcher(text).find())
+        String entryPoint = Arrays.stream(PipelineType.values()).map(PipelineType::entryPoint)
+                .filter(candidate -> Pattern.compile("\\b" + candidate + "\\s*[({]").matcher(text).find())
                 .findFirst().orElse(null);
-        List<String> agents = all(QUOTED, first(AGENT_NAMES, text));
-        List<JobTrigger> triggers = new ArrayList<>();
-        all(POLL, text).forEach(spec -> triggers.add(new JobTrigger(JobTrigger.Kind.SCM_POLLING, "pollSCM", spec)));
-        all(CRON, text).forEach(spec -> triggers.add(new JobTrigger(JobTrigger.Kind.TIMER, "cron", spec)));
-        return new JenkinsfileFacts(List.copyOf(libraries), type == null ? null : type.entryPoint(), type,
-                KEY.matcher(text).find(), agents.isEmpty() ? all(AGENT_LABEL, text) : agents,
-                Arrays.stream(first(PROJECT_NAMES, text).split(",")).map(String::trim)
-                        .filter(name -> !name.isEmpty()).toList(),
-                triggers, all(PARAMETER, text));
-    }
-
-    /** The name of a library without the version after its @. */
-    public static String libraryName(String library) {
-        int version = library.indexOf('@');
-        return version < 0 ? library : library.substring(0, version);
-    }
-
-    public boolean loads(String library) {
-        return libraries.stream().anyMatch(loaded -> libraryName(loaded).equals(library));
-    }
-
-    private static String first(Pattern pattern, String text) {
-        Matcher matcher = pattern.matcher(text);
-        return matcher.find() ? matcher.group(1) : "";
+        Matcher named = AGENT_NAMES.matcher(text);
+        List<String> agents = named.find() ? all(QUOTED, named.group(1)) : List.of();
+        return new JenkinsfileFacts(List.copyOf(libraries), entryPoint, KEY.matcher(text).find(),
+                agents.isEmpty() ? all(AGENT_LABEL, text) : agents);
     }
 
     private static List<String> all(Pattern pattern, String text) {

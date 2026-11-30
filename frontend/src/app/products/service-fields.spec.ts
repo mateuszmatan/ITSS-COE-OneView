@@ -1,8 +1,17 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
-import { of } from 'rxjs';
-import { ProductsApi } from '../core/api';
-import { BuildTool, DeployTarget, DiscoveredStack, GlobalSettings, Service } from '../core/models';
+import { provideRouter } from '@angular/router';
+import { Observable, of, throwError } from 'rxjs';
+import { PipelineSetupApi } from '../core/api';
+import {
+  BuildTool,
+  DeployTarget,
+  DiscoveredStack,
+  GlobalSettings,
+  Service,
+  SourceInspection,
+} from '../core/models';
 import { wholeNumber } from '@common/shared/form-controls';
 import {
   buttonOf,
@@ -48,14 +57,25 @@ describe('ServiceFields', () => {
     stored: Partial<Service> | undefined = service(),
     defaults: GlobalSettings | null = globalSettings(),
   ) {
-    TestBed.configureTestingModule({ imports: [ServiceFields] });
+    TestBed.configureTestingModule({ imports: [ServiceFields], providers: [provideRouter([])] });
     form = createServiceForm(stored);
     fixture = TestBed.createComponent(ServiceFields);
     fixture.componentRef.setInput('form', form);
     fixture.componentRef.setInput('productCode', 'CERT');
     fixture.componentRef.setInput('defaults', defaults);
+    fixture.componentRef.setInput('autofill', autofill);
     await fixture.whenStable();
   }
+
+  /** Whether the generic user of Bitbucket is set up, as the page that shows the fields tells them. */
+  let autofill: boolean | null;
+  /** What was asked of Bitbucket: the repository and the branch of every read. */
+  let reads: [string, string | null][];
+
+  beforeEach(() => {
+    autofill = null;
+    reads = [];
+  });
 
   const page = () => fixture.nativeElement as HTMLElement;
   const pane = () => page().querySelector<HTMLElement>('.pane')!;
@@ -69,18 +89,41 @@ describe('ServiceFields', () => {
     await fixture.whenStable();
   }
 
-  /** Renders the stored service with a repository scan that finds the stack. */
-  async function renderScanning(stack: Partial<DiscoveredStack>, stored: Partial<Service>) {
+  /** Renders the stored service with a Bitbucket whose sources answer every read with the answer. */
+  async function renderReading(answer: Observable<SourceInspection>, stored: Partial<Service>) {
+    autofill = true;
     TestBed.configureTestingModule({
-      providers: [{ provide: ProductsApi, useValue: { inspectRepo: () => of(stack) } }],
+      providers: [
+        {
+          provide: PipelineSetupApi,
+          useValue: {
+            inspectSources: (repositoryUrl: string, branch: string | null) => {
+              reads.push([repositoryUrl, branch]);
+              return answer;
+            },
+          },
+        },
+      ],
     });
     await render(stored);
   }
 
-  /** Scans the repository with the button of the Bitbucket section. */
+  /** Renders the stored service with a repository whose sources show the stack. */
+  async function renderScanning(
+    stack: Partial<DiscoveredStack>,
+    stored: Partial<Service>,
+    branch = 'main',
+  ) {
+    await renderReading(
+      of({ stack: stack as DiscoveredStack, branch, jenkinsfilePath: null, jenkinsfile: null }),
+      stored,
+    );
+  }
+
+  /** Reads the sources with the button of the Bitbucket section. */
   async function scanRepository() {
     await open('Bitbucket');
-    buttonOf(pane(), 'Scan & Auto-fill').click();
+    buttonOf(pane(), 'Read sources and autofill').click();
     await fixture.whenStable();
   }
 
@@ -651,6 +694,7 @@ describe('ServiceFields', () => {
   describe('Database changes', () => {
     const DATABASE_SECTIONS = [
       'General',
+      'Bitbucket',
       'Build',
       'Database changes',
       'Unit tests and coverage',
@@ -658,7 +702,6 @@ describe('ServiceFields', () => {
       'AppScan SAST and DAST',
       'SonarQube',
       'Nexus IQ',
-      'Bitbucket',
       'GoldenFix',
       'Monitoring',
     ];
@@ -1685,41 +1728,13 @@ describe('ServiceFields', () => {
   });
 
   describe('GoldenFix', () => {
-    it('offers Library default, On and Off and names the Library default', async () => {
-      await render();
-      await open('GoldenFix');
-
-      const select = selectOf(pane(), 'Run GoldenFix');
-      expect(text(select.selectedOptions[0])).toBe('Library default');
-      expect(hints()).toContain('Library default: on · goldenFix.enabled');
-      expect(optionsOf(select)).toEqual(['Library default', 'On', 'Off']);
-
-      choose(select, 'Off');
-      await fixture.whenStable();
-
-      expect(form.controls.goldenFix.controls.enabled.value).toBe(false);
-    });
-
-    it('turns GoldenFix on for the service only', async () => {
-      const settings = globalSettings();
-      await render(service(), {
-        ...settings,
-        goldenFix: { ...settings.goldenFix, enabled: false },
-      });
-      await open('GoldenFix');
-
-      expect(hints()).toContain('Library default: off · goldenFix.enabled');
-      choose(selectOf(pane(), 'Run GoldenFix'), 'On');
-      await fixture.whenStable();
-
-      expect(form.controls.goldenFix.controls.enabled.value).toBe(true);
-    });
+    const policyNote = () => text(pane().querySelector('.note:not([data-testid])'));
 
     it('describes the inherited policy or shows the fields the service overrides', async () => {
       await render();
       await open('GoldenFix');
 
-      expect(pane().querySelector('.note')?.textContent).toContain(
+      expect(policyNote()).toContain(
         'maven, npm, pypi, nuget, threat level 2 and above, direct dependencies only, patch versions only, each fix verified by a build.',
       );
       expect(buttonOf(pane(), 'Inherit the Library defaults').getAttribute('aria-checked')).toBe(
@@ -1802,10 +1817,247 @@ describe('ServiceFields', () => {
       await render(service(), null);
       await open('GoldenFix');
 
-      expect(hints()).toContain('goldenFix.enabled');
-      expect(pane().querySelector('.note')?.textContent).toBe(
+      expect(policyNote()).toBe(
         'The service follows the GoldenFix defaults on the Library defaults page.',
       );
+    });
+  });
+
+  describe('Read sources / Autofill', () => {
+    const autofillBox = () => pane().querySelector<HTMLElement>('[data-testid=autofill]')!;
+    const readButton = () => buttonOf(pane(), 'Read sources and autofill');
+
+    it('comes right after General, so that the sources can fill the other sections first', async () => {
+      await render();
+
+      expect(railLabels().slice(0, 3)).toEqual(['General', 'Bitbucket', 'Build']);
+    });
+
+    it.each([
+      [false, true],
+      [null, false],
+    ])(
+      'is switched off while the generic user of Bitbucket is %s, and says where an administrator sets it up: %s',
+      async (state, explained) => {
+        autofill = state;
+        await render();
+        await open('Bitbucket');
+
+        expect(readButton().disabled).toBe(true);
+        expect(text(autofillBox()).includes('Switched off')).toBe(explained);
+        if (explained) {
+          expect(text(autofillBox())).toContain(
+            'OneView has no generic user for Bitbucket yet. An administrator sets it under Admin, Bitbucket automation.',
+          );
+          expect(autofillBox().querySelector('.banner a')?.getAttribute('href')).toBe(
+            '/admin/bitbucket',
+          );
+        }
+      },
+    );
+
+    it('reads the target branch of the repository, fills the form and shows what the sources say', async () => {
+      await renderScanning(
+        {
+          buildTool: 'MAVEN',
+          deployTarget: 'OPENSHIFT',
+          nodeBuildEnabled: false,
+          buildTasks: 'clean verify',
+          unitTestTasks: 'test',
+          summaryMessage: 'Discovered stack: MAVEN (JAVA), Target: OPENSHIFT',
+          resolvedParameters: [{ field: 'buildTool', value: 'MAVEN', reason: 'pom.xml found' }],
+        },
+        service({ scm: { ...service().scm, targetBranch: 'develop' } }),
+        'develop',
+      );
+      const inspected = vi.fn();
+      fixture.componentInstance.sourcesInspected.subscribe(inspected);
+      await scanRepository();
+
+      expect(reads).toEqual([[service().scm.repositoryUrl, 'develop']]);
+      expect(form.controls.build.controls.tool.value).toBe('MAVEN');
+      expect(form.controls.deployment.controls.target.value).toBe('OPENSHIFT');
+      expect(toolCommands()).toEqual(['clean verify', 'test']);
+      expect(text(autofillBox().querySelector('.banner.success'))).toBe(
+        'Read branch develop. Discovered stack: MAVEN (JAVA), Target: OPENSHIFT',
+      );
+      expect(
+        [...pane().querySelectorAll('table.auto-resolved tbody tr')].map((row) =>
+          [...row.querySelectorAll('td')].map(text),
+        ),
+      ).toEqual([['buildTool', 'MAVEN', 'pom.xml found']]);
+      expect(inspected).toHaveBeenCalledWith(expect.objectContaining({ branch: 'develop' }));
+    });
+
+    it('keeps where the service runs when the sources do not show it', async () => {
+      const stored = service();
+      await renderScanning(
+        {
+          buildTool: 'MAVEN',
+          deployTarget: null,
+          summaryMessage: 'Discovered stack: MAVEN (JAVA)',
+        },
+        service({ deployment: { ...stored.deployment, target: 'OPENSHIFT' } }),
+      );
+      await scanRepository();
+
+      expect(form.controls.build.controls.tool.value).toBe('MAVEN');
+      expect(form.controls.deployment.controls.target.value).toBe('OPENSHIFT');
+    });
+
+    it('fills only the sections the pipeline shows: a SAST pipeline keeps its target, test command and SonarQube key', async () => {
+      const stored = service();
+      await renderScanning(
+        {
+          buildTool: 'MAVEN',
+          deployTarget: 'OPENSHIFT',
+          buildTasks: 'clean verify',
+          unitTestTasks: 'test',
+          sonarProjectKey: 'com.bbh:gui',
+          summaryMessage: 'Discovered stack: MAVEN',
+        },
+        service({ sonar: { ...stored.sonar, projectKey: null } }),
+      );
+      const testsBefore = form.controls.unitTests.controls.command.controls.tasks.value;
+      fixture.componentRef.setInput('pipeline', 'SAST');
+      await fixture.whenStable();
+      await scanRepository();
+
+      expect(form.controls.build.controls.tool.value).toBe('MAVEN');
+      expect(form.controls.build.controls.command.controls.tasks.value).toBe('clean verify');
+      expect(form.controls.deployment.controls.target.value).toBe('VM');
+      expect(form.controls.unitTests.controls.command.controls.tasks.value).toBe(testsBefore);
+      expect(form.controls.sonar.controls.projectKey.value).toBeFalsy();
+    });
+
+    it('reads the default branch when the service names no target branch', async () => {
+      await renderScanning(
+        { summaryMessage: 'No build file found' },
+        service({ scm: { ...service().scm, targetBranch: null } }),
+      );
+      await scanRepository();
+
+      expect(reads).toEqual([[service().scm.repositoryUrl, null]]);
+    });
+
+    it('asks for the repository first and reads nothing without one', async () => {
+      await renderScanning({}, service({ scm: { ...service().scm, repositoryUrl: null } }));
+      await scanRepository();
+
+      expect(reads).toEqual([]);
+      expect(text(autofillBox().querySelector('.banner.danger'))).toBe(
+        'Enter the repository URL first.',
+      );
+    });
+
+    it('says why the sources could not be read and leaves the form as it was', async () => {
+      await renderReading(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 503,
+              error: { detail: 'Bitbucket refused the generic user svc-oneview (HTTP 403).' },
+            }),
+        ),
+        service(),
+      );
+      const before = JSON.stringify(form.getRawValue());
+      await scanRepository();
+
+      expect(text(autofillBox().querySelector('.banner.danger'))).toBe(
+        'Bitbucket refused the generic user svc-oneview (HTTP 403).',
+      );
+      expect(JSON.stringify(form.getRawValue())).toBe(before);
+      expect(readButton().disabled).toBe(false);
+    });
+  });
+
+  describe('Run GoldenFix', () => {
+    const box = () => checkboxOf(pane(), 'Run GoldenFix');
+    const note = () => text(pane().querySelector('[data-testid=golden-fix-note]'));
+    const stored = () => form.controls.goldenFix.controls.enabled.value;
+
+    async function renderGoldenFix(enabled: boolean | null, libraryDefault: boolean | null) {
+      const settings = globalSettings();
+      await render(
+        service({ goldenFix: { ...service().goldenFix, enabled } }),
+        libraryDefault === null
+          ? null
+          : { ...settings, goldenFix: { ...settings.goldenFix, enabled: libraryDefault } },
+      );
+      await open('GoldenFix');
+    }
+
+    async function toggle() {
+      box().click();
+      await fixture.whenStable();
+    }
+
+    it.each([
+      [
+        null,
+        true,
+        true,
+        'The service follows the Library default, which is on, also when that default changes.',
+      ],
+      [
+        null,
+        false,
+        false,
+        'The service follows the Library default, which is off, also when that default changes.',
+      ],
+      [
+        false,
+        true,
+        false,
+        'Set for this service; it differs from the Library default, which is on.',
+      ],
+      [
+        true,
+        false,
+        true,
+        'Set for this service; it differs from the Library default, which is off.',
+      ],
+      [
+        null,
+        null,
+        true,
+        'The service follows the Library default, also when that default changes.',
+      ],
+    ])(
+      'is a checkbox that shows %s with the Library default %s as ticked: %s',
+      async (enabled, libraryDefault, ticked, said) => {
+        await renderGoldenFix(enabled, libraryDefault);
+
+        expect(box().type).toBe('checkbox');
+        expect(box().checked).toBe(ticked);
+        expect(note()).toBe(said);
+        expect(pane().querySelector('select')).toBeNull();
+        expect(unexplained(pane())).toEqual([]);
+      },
+    );
+
+    it('stores a choice that differs from the Library default and none that repeats it', async () => {
+      await renderGoldenFix(null, true);
+
+      await toggle();
+      expect(stored()).toBe(false);
+      expect(box().checked).toBe(false);
+      expect(form.controls.goldenFix.dirty).toBe(true);
+
+      await toggle();
+      expect(stored()).toBeNull();
+      expect(box().checked).toBe(true);
+      expect(toServiceRequest(form).goldenFix.enabled).toBeNull();
+    });
+
+    it('stores what is ticked while the Library default is not known', async () => {
+      await renderGoldenFix(null, null);
+
+      await toggle();
+      expect(stored()).toBe(false);
+      await toggle();
+      expect(stored()).toBe(true);
     });
   });
 });

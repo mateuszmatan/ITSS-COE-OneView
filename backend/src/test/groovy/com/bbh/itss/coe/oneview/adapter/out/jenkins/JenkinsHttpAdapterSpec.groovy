@@ -1,6 +1,6 @@
 package com.bbh.itss.coe.oneview.adapter.out.jenkins
 
-import com.bbh.itss.coe.oneview.domain.jenkins.GenericLogin
+import com.bbh.itss.coe.oneview.domain.automation.GenericLogin
 import com.bbh.itss.coe.oneview.domain.jenkins.JenkinsJobAddress
 import com.bbh.itss.coe.oneview.domain.jenkins.JenkinsJobSpec
 import com.bbh.itss.coe.oneview.support.FakeHttpServer
@@ -14,7 +14,6 @@ class JenkinsHttpAdapterSpec extends Specification {
 
     static final GenericLogin LOGIN = new GenericLogin('svc-oneview', 'secret-from-ois')
     static final String BASIC = 'Basic ' + 'svc-oneview:secret-from-ois'.bytes.encodeBase64()
-    static final String CONFIG = '<flow-definition><description>Payments</description></flow-definition>'
 
     @AutoCleanup
     FakeHttpServer jenkins = FakeHttpServer.start()
@@ -24,7 +23,7 @@ class JenkinsHttpAdapterSpec extends Specification {
             .repositoryUrl('https://bitbucket.bbh.com/scm/pay/payments-api.git').build()
 
     JenkinsJobAddress job(String... names) {
-        new JenkinsJobAddress(jenkins.url, names as List, null)
+        new JenkinsJobAddress(jenkins.url, names as List)
     }
 
     def "Jenkins tells the name of the generic user it signed in"() {
@@ -49,72 +48,22 @@ class JenkinsHttpAdapterSpec extends Specification {
         !refused.message.contains('secret-from-ois')
     }
 
-    def "a job is read with its last build, by GET requests only"() {
+    def "a request Jenkins refuses says why, by the status it answered"() {
         given:
-        jenkins.on('GET', '/job/legacy/job/payments/config.xml', [body: CONFIG, contentType: 'application/xml'])
-        jenkins.on('GET', '/job/legacy/job/payments/lastBuild/api/json\\?tree=.*', [body: '''{"number":42,"result":"SUCCESS","actions":[
-            {"parameters":[{"name":"TARGET","value":"qc"},{"name":"DRY_RUN","value":false},{"name":"TOKEN"}]},
-            {"remoteUrls":["https://bitbucket.bbh.com/scm/pay/payments-api.git"],
-             "lastBuiltRevision":{"branch":[{"name":"refs/remotes/origin/develop"}]}}, {}, null]}'''])
+        jenkins.on('GET', '/job/secret/api/json\\?tree=name', [status: status])
 
         when:
-        def read = adapter.readJob(job('legacy', 'payments'), LOGIN)
-
-        then:
-        read.jenkinsUrl() == jenkins.url
-        read.jobPath() == 'legacy/payments'
-        read.jobUrl() == "$jenkins.url/job/legacy/job/payments/"
-        read.kind() == PIPELINE
-        read.description() == 'Payments'
-        with(read.lastBuild()) {
-            number() == 42
-            result() == 'SUCCESS'
-            parameters() == [TARGET: 'qc', DRY_RUN: 'false', TOKEN: '']
-            branch() == 'develop'
-            repositoryUrl() == 'https://bitbucket.bbh.com/scm/pay/payments-api.git'
-        }
-        jenkins.requests*.method.unique() == ['GET']
-        jenkins.requests*.headers*.authorization.unique() == [BASIC]
-    }
-
-    def "the build the address names is read, a running build has no result yet, and without a login the read is anonymous"() {
-        given:
-        jenkins.on('GET', '/job/payments/config.xml', [body: CONFIG])
-        jenkins.on('GET', '/job/payments/7/api/json.*', [body: '{"number":7,"result":null,"actions":[]}'])
-
-        when:
-        def read = adapter.readJob(new JenkinsJobAddress(jenkins.url, ['payments'], 7), null)
-
-        then:
-        read.lastBuild().number() == 7
-        read.lastBuild().result() == 'RUNNING'
-        jenkins.requests*.headers*.authorization.unique() == [null]
-    }
-
-    def "a job that never ran is read without a build"() {
-        given:
-        jenkins.on('GET', '/job/payments/config.xml', [body: CONFIG])
-
-        expect:
-        adapter.readJob(job('payments'), LOGIN).lastBuild() == null
-    }
-
-    def "a job that cannot be read says why"() {
-        given:
-        jenkins.on('GET', '/job/secret/config.xml', [status: 403])
-
-        when:
-        adapter.readJob(job(name), login)
+        adapter.exists(job('secret'), LOGIN)
 
         then:
         def refused = thrown(UncheckedIOException)
         refused.message.startsWith(message)
+        !refused.message.contains('secret-from-ois')
 
         where:
-        name      | login | message
-        'secret'  | LOGIN | 'Jenkins refused the generic user svc-oneview at'
-        'secret'  | null  | 'Jenkins refused an anonymous reader at'
-        'missing' | LOGIN | 'Jenkins has nothing at'
+        status | message
+        403    | 'Jenkins refused the generic user svc-oneview at'
+        500    | 'Jenkins answered HTTP 500 for'
     }
 
     def "a Jenkins that does not answer is reported as unreachable"() {
@@ -123,7 +72,7 @@ class JenkinsHttpAdapterSpec extends Specification {
         jenkins.close()
 
         when:
-        adapter.exists(new JenkinsJobAddress(gone, ['payments'], null), LOGIN)
+        adapter.exists(new JenkinsJobAddress(gone, ['payments']), LOGIN)
 
         then:
         def unreachable = thrown(UncheckedIOException)

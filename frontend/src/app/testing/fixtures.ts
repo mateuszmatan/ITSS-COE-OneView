@@ -10,8 +10,8 @@ import {
   DoraSummary,
   GlobalSettings,
   CreatedJenkinsJob,
+  BitbucketAutomation,
   JenkinsAutomation,
-  JenkinsJobSnapshot,
   SourceInspection,
   MonitoringOverview,
   MonitoringStatus,
@@ -427,6 +427,7 @@ export function product(overrides: Partial<Product> = {}): Product {
     description: 'TLS certificate scanner',
     ownerTeam: 'Technology Architecture',
     contactEmail: 'arch@bbh.com',
+    apolloId: null,
     departmentId: 3,
     updatedAt: '2026-10-04T08:00:00Z',
     services: [service()],
@@ -1033,6 +1034,33 @@ export function noJenkinsAutomation(): JenkinsAutomation {
   });
 }
 
+export function bitbucketAutomation(
+  overrides: Partial<BitbucketAutomation> = {},
+): BitbucketAutomation {
+  return {
+    version: 1,
+    updatedAt: '2026-11-30T09:00:00Z',
+    genericUser: 'svc-oneview-bitbucket',
+    oisHost: 'ois-qc.bbh.com',
+    oisApiKeySet: true,
+    ready: true,
+    missing: [],
+    ...overrides,
+  };
+}
+
+export function noBitbucketAutomation(): BitbucketAutomation {
+  return bitbucketAutomation({
+    version: 0,
+    updatedAt: null,
+    genericUser: null,
+    oisHost: null,
+    oisApiKeySet: false,
+    ready: false,
+    missing: ['the generic user', 'the OIS host', 'the OIS API key'],
+  });
+}
+
 export function sourceInspection(overrides: Partial<SourceInspection> = {}): SourceInspection {
   return {
     stack: {
@@ -1062,62 +1090,22 @@ export function sourceInspection(overrides: Partial<SourceInspection> = {}): Sou
     jenkinsfile: {
       libraries: ['DevSecOpsJenkinsLibrary'],
       entryPoint: 'devSecOpsPipeline',
-      pipelineType: 'FULL',
       hasPipelineKey: false,
       agentLabels: ['maven-jdk21'],
-      serviceNames: ['payments-api'],
-      triggers: [],
-      parameters: [],
     },
-    readAsGenericUser: true,
-    ...overrides,
-  };
-}
-
-export function jenkinsJob(overrides: Partial<JenkinsJobSnapshot> = {}): JenkinsJobSnapshot {
-  return {
-    jenkinsUrl: 'https://jenkins-old.bbh.com',
-    jobPath: 'legacy/payments',
-    jobUrl: 'https://jenkins-old.bbh.com/job/legacy/job/payments/',
-    kind: 'PIPELINE',
-    description: 'Payments build',
-    repositoryUrl: 'https://bitbucket.bbh.com/scm/pay/payments-api.git',
-    branch: 'release',
-    credentialsId: 'bb-reader',
-    scriptPath: 'ci/Jenkinsfile',
-    agentLabel: null,
-    parameters: [
-      { type: 'STRING', name: 'TARGET', defaultValue: 'rd', description: null, choices: [] },
-      { type: 'PASSWORD', name: 'TOKEN', defaultValue: null, description: null, choices: [] },
-    ],
-    retention: { daysToKeep: 30, buildsToKeep: null },
-    concurrentBuildsDisabled: true,
-    triggers: [{ kind: 'TIMER', name: 'Build periodically', schedule: 'H 2 * * *' }],
-    libraries: [],
-    inlineScript: null,
-    lastBuild: {
-      number: 42,
-      result: 'SUCCESS',
-      parameters: { TARGET: 'qc' },
-      branch: 'release',
-      repositoryUrl: null,
-    },
-    notes: [],
     ...overrides,
   };
 }
 
 export function createdJenkinsJob(overrides: Partial<CreatedJenkinsJob> = {}): CreatedJenkinsJob {
   return {
-    pipelineId: 100,
+    pipelineIds: [100],
     jobUrl: 'https://jenkins.bbh.com/job/DevSecOps/job/PAY/job/payments-api-security/',
     jobPath: 'DevSecOps/PAY/payments-api-security',
     kind: 'PIPELINE',
     trigger:
       'Jenkins polls branch release of the repository on the schedule H/5 * * * * and builds when it changed.',
     jenkinsfilePath: 'ci/Jenkinsfile',
-    jenkinsfile:
-      "@Library('DevSecOpsJenkinsLibrary') _\n\ndevSecOpsSecurityPipeline(pipelineKey: 'the-key')\n",
     libraryAttached: false,
     ...overrides,
   };
