@@ -924,7 +924,7 @@ class ServiceConfigReaderSpec extends Specification {
         service.service().nodeBuild().directory() == 'web'
     }
 
-    def "the delivery switch is read from the service's own deploy target and the other target's is left out"() {
+    def "the switch of the other deploy target turns the delivery off as well, as the library reads both"() {
         when:
         def service = imported('''
             appId: 109f44ac-cc06-4ca0-884e-d944904f7019
@@ -939,23 +939,125 @@ class ServiceConfigReaderSpec extends Specification {
             '''.stripIndent()).services()[0]
 
         then:
-        !service.service().deployment().nexusDeliveryDisabled()
-        service.notes() == [problem('deploy.openshift.rd.nexusDeliveryEnabled', 'not imported: the service deploys to vm')]
+        service.service().deployment().nexusDeliveryDisabled()
+        service.notes() == []
     }
 
-    def "delivery.nexusDeliveryEnabled wins over the switch of the deploy target, which is read without it"() {
+    def "any switch of the Nexus delivery that is false turns it off, as in the library: #config"() {
         when:
         def service = imported(config.stripIndent()).services()[0]
 
         then:
         service.service().deployment().nexusDeliveryDisabled() == disabled
+        service.notes() == []
+
+        where:
+        config                                                                            || disabled
+        LEGACY_SWITCH                                                                     || true
+        LEGACY_SWITCH + 'delivery: {nexusDeliveryEnabled: true}\n'                        || true
+        'deployTarget: vm\ndelivery: {nexusDeliveryEnabled: false}\n'                    || true
+        'deployTarget: vm\ndelivery: {enabled: false}\n'                                 || true
+        'deployTarget: openshift\ndelivery: {enabled: false, nexusDeliveryEnabled: true}\n' || true
+        'deployTarget: vm\ndelivery: {enabled: true, nexusDeliveryEnabled: true}\n'      || false
+        'deployTarget: vm\n'                                                              || false
+    }
+
+    def "delivery.useProjectVersion of a #tool service on #target is #outcome"() {
+        when:
+        def service = imported("""
+            appId: 109f44ac-cc06-4ca0-884e-d944904f7019
+            buildTool: ${tool.name().toLowerCase()}
+            deployTarget: ${target.name().toLowerCase()}
+            delivery:
+              useProjectVersion: true
+            """.stripIndent()).services()[0]
+
+        then:
+        service.service().nexusDelivery().useProjectVersion() == named
         service.notes() == notes
 
         where:
-        config                                                                     || disabled | notes
-        LEGACY_SWITCH                                                              || true     | []
-        LEGACY_SWITCH + 'delivery: {nexusDeliveryEnabled: true}\n'                 || false    | [problem('deploy.vm.rd.nexusDeliveryEnabled', 'not imported: delivery.nexusDeliveryEnabled wins over it')]
-        'deployTarget: vm\ndelivery: {nexusDeliveryEnabled: false}\n'             || true     | []
+        tool                | target    || named | notes
+        BuildTool.MAVEN     | VM        || true  | []
+        BuildTool.GRADLE    | VM        || true  | []
+        BuildTool.GRADLE    | OPENSHIFT || false | [problem('delivery.useProjectVersion', 'not imported: an OpenShift service names its image after the build number, not after the project version')]
+        BuildTool.NPM       | VM        || false | [problem('delivery.useProjectVersion', 'not imported: the library names the snapshot after the project version only for a Maven or Gradle service')]
+        BuildTool.ANDROID   | VM        || false | [problem('delivery.useProjectVersion', 'not imported: the library names the snapshot after the project version only for a Maven or Gradle service')]
+
+        outcome = named ? 'imported' : 'left out with a note'
+    }
+
+    def "tests.unitTests.failPipelineOnTestFailure of a #tool service is #outcome"() {
+        when:
+        def service = imported("""
+            appId: 109f44ac-cc06-4ca0-884e-d944904f7019
+            buildTool: ${tool.name().toLowerCase()}
+            tests:
+              unitTests:
+                failPipelineOnTestFailure: true
+            """.stripIndent()).services()[0]
+
+        then:
+        service.service().unitTests().failPipelineOnTestFailure() == stops
+        service.notes() == notes
+
+        where:
+        tool              || stops | notes
+        BuildTool.MAVEN   || true  | []
+        BuildTool.GRADLE  || true  | []
+        BuildTool.ANDROID || true  | []
+        BuildTool.NPM     || false | [problem('tests.unitTests.failPipelineOnTestFailure', 'not imported: the library stops the pipeline on failing unit tests only for a Gradle, Android or Maven service')]
+        BuildTool.DOTNET  || false | [problem('tests.unitTests.failPipelineOnTestFailure', 'not imported: the library stops the pipeline on failing unit tests only for a Gradle, Android or Maven service')]
+
+        outcome = stops ? 'imported' : 'left out with a note'
+    }
+
+    def "the wait for the SAST result, the scan clients and the quality gate of a service are imported, and values of the Library defaults come back empty"() {
+        when:
+        def service = imported('''
+            appId: 109f44ac-cc06-4ca0-884e-d944904f7019
+            asoc:
+              pollTimeoutMin: 90
+              pollIntervalSec: 45
+            sast:
+              scanName: cert-${GIT_BRANCH}
+            saClientUtil:
+              Linux: https://downloads.bbh.com/appscan/linux.zip
+              Windows: https://downloads.bbh.com/appscan/windows.zip
+            tools:
+              sonar:
+                qualityGate:
+                  waitForQualityGate: false
+                  timeoutMinutes: 20
+            '''.stripIndent()).services()[0]
+        def inherited = imported("""
+            appId: 109f44ac-cc06-4ca0-884e-d944904f7019
+            asoc:
+              pollTimeoutMin: ${global.scans().sastPollTimeoutMinutes()}
+              pollIntervalSec: ${global.scans().sastPollIntervalSeconds()}
+            saClientUtil:
+              Linux: ${global.platform().appScanClientLinuxUrl()}
+              Windows: ${global.platform().appScanClientWindowsUrl()}
+            tools:
+              sonar:
+                qualityGate:
+                  waitForQualityGate: ${global.scans().sonarWaitForQualityGate()}
+                  timeoutMinutes: ${global.scans().sonarQualityGateTimeoutMinutes()}
+            """.stripIndent()).services()[0]
+
+        then:
+        service.notes() == []
+        with(service.service().appScan()) {
+            [pollTimeoutMinutes(), pollIntervalSeconds(), scanName()] == [90, 45, 'cert-${GIT_BRANCH}']
+            [clientLinuxUrl(), clientWindowsUrl()] == ['https://downloads.bbh.com/appscan/linux.zip',
+                                                       'https://downloads.bbh.com/appscan/windows.zip']
+        }
+        [service.service().sonar().waitForQualityGate(), service.service().sonar().qualityGateTimeoutMinutes()] == [false, 20]
+        inherited.notes() == []
+        with(inherited.service().appScan()) {
+            [pollTimeoutMinutes(), pollIntervalSeconds(), clientLinuxUrl(), clientWindowsUrl()] == [null, null, null, null]
+        }
+        [inherited.service().sonar().waitForQualityGate(), inherited.service().sonar().qualityGateTimeoutMinutes()] == [null, null]
     }
 
     def "a Maven service imports delivery.push.maven and leaves out delivery.maven, which it replaces"() {

@@ -19,8 +19,8 @@ public final class DsoConfigBuilder {
     static final List<String> KEY_ORDER = List.of(
             "appId", "buildTool", "deployTarget", "sourceDir", "javaPath", "buildToolAutoSetup", "includedDirs",
             "excludedDirs", "appscanPath", "appName", "artifactName", "baseArtifactName", "jenkins", "asoc", "influx",
-            "coverage", "tools", "sast", "sca", "dast", "build", "database", "delivery", "scm", "goldenFix", "tests",
-            "deploy", "flutter");
+            "coverage", "tools", "sast", "sca", "dast", "saClientUtil", "build", "database", "delivery", "scm",
+            "goldenFix", "tests", "deploy", "flutter");
 
     private final GlobalSettingsValues global;
 

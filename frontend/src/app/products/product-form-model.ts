@@ -50,10 +50,12 @@ import {
   liquibaseCompileStep,
   liquibaseStep,
   mavenUpload,
+  namesVersion,
   needsJdk,
   releases,
   scannerVersion,
   scripted,
+  stopsOnTestFailure,
   pipelineTypeLabel,
 } from '../core/models';
 import { FieldProblem, PRODUCT_CODE } from '@common/core/models';
@@ -147,7 +149,7 @@ export const UCD_ENVIRONMENT = /^[A-Za-z0-9_-]{1,20}$/;
 export const MODULE_FOLDER = /^[A-Za-z0-9._/-]{1,100}$/;
 export const NEXUS_STAGE = /^[a-z-]*$/;
 export const BADGE_TOKEN = /^[A-Za-z0-9_]*$/;
-export const SCAN_NAME = /^[A-Za-z0-9._-]*$/;
+export const SCAN_NAME = /^([A-Za-z0-9._-]|\$\{GIT_BRANCH\})*$/;
 export const SCANNER_VERSION = /^[0-9A-Za-z._-]*$/;
 export const TIME_ZONE = /^[A-Za-z0-9_+/-]*$/;
 export const REMEDIATION_TYPE = /^[a-z-]{1,100}$/;
@@ -291,6 +293,7 @@ export function createNexusDeliveryForm(d?: Partial<NexusDeliverySettings> | nul
     nugetReleaseSource: nugetSource(d?.nugetReleaseSource),
     nugetReleaseCredentialsId: text(d?.nugetReleaseCredentialsId, max(200)),
     nugetPackagePattern: text(d?.nugetPackagePattern, Validators.pattern(NO_QUOTES), max(500)),
+    useProjectVersion: flag(d?.useProjectVersion),
   });
 }
 
@@ -347,6 +350,7 @@ export const NO_NEXUS_DELIVERY: NexusDeliverySettings = {
   nugetReleaseSource: null,
   nugetReleaseCredentialsId: null,
   nugetPackagePattern: null,
+  useProjectVersion: false,
 };
 
 export function toFlagsOnly(form: ToolCommandForm): ToolCommand {
@@ -386,6 +390,7 @@ export function toNexusDelivery(
     nugetReleaseSource: dotnet ? optional(v.nugetReleaseSource) : null,
     nugetReleaseCredentialsId: dotnet ? optional(v.nugetReleaseCredentialsId) : null,
     nugetPackagePattern: dotnet ? optional(v.nugetPackagePattern) : null,
+    useProjectVersion: vm && namesVersion(tool) && v.useProjectVersion,
   };
 }
 
@@ -1123,6 +1128,7 @@ export function createServiceForm(s?: Partial<ServiceRequest>, defaults?: Servic
       cypressCommand: text(s?.unitTests?.cypressCommand, max(500)),
       cypressReportsDir: text(s?.unitTests?.cypressReportsDir, max(500)),
       liquibase: createToolCommandForm(s?.unitTests?.liquibase),
+      failPipelineOnTestFailure: flag(s?.unitTests?.failPipelineOnTestFailure),
     }),
     tests: new FormGroup({
       maxParallel: parallel(s?.tests?.maxParallel),
@@ -1194,6 +1200,10 @@ export function createServiceForm(s?: Partial<ServiceRequest>, defaults?: Servic
       dastEnabled: flag(s?.appScan?.dastEnabled),
       dastTargetUrl: url(s?.appScan?.dastTargetUrl),
       dastPresenceId: text(s?.appScan?.dastPresenceId, max(100)),
+      pollTimeoutMinutes: integer(s?.appScan?.pollTimeoutMinutes, 1, 1440),
+      pollIntervalSeconds: integer(s?.appScan?.pollIntervalSeconds, 1, 3600),
+      clientLinuxUrl: url(s?.appScan?.clientLinuxUrl),
+      clientWindowsUrl: url(s?.appScan?.clientWindowsUrl),
     }),
     sonar: new FormGroup({
       projectName: text(s?.sonar?.projectName, max(200)),
@@ -1229,6 +1239,8 @@ export function createServiceForm(s?: Partial<ServiceRequest>, defaults?: Servic
         Validators.pattern(SCANNER_VERSION),
         max(50),
       ),
+      waitForQualityGate: new FormControl<boolean | null>(s?.sonar?.waitForQualityGate ?? null),
+      qualityGateTimeoutMinutes: integer(s?.sonar?.qualityGateTimeoutMinutes, 1, 1440),
     }),
     nexusIq: new FormGroup({
       serverUrl: url(s?.nexusIq?.serverUrl),
@@ -1620,7 +1632,8 @@ export function unitTestsConfigured(form: ServiceForm): boolean {
       (value) => !!optional(value),
     ) ||
     v.allowEmptyResults ||
-    v.cypressEnabled
+    v.cypressEnabled ||
+    (v.failPipelineOnTestFailure && stopsOnTestFailure(form.controls.build.controls.tool.value))
   );
 }
 
@@ -1676,6 +1689,7 @@ function syncApplicability(form: ServiceForm): void {
       key === 'enabled' || setEnabled(control, npm || node.controls.enabled.value),
   );
   setEnabled(form.controls.unitTests.controls.command, !flutter && !sql);
+  setEnabled(form.controls.unitTests.controls.failPipelineOnTestFailure, stopsOnTestFailure(tool));
   setEnabled(form.controls.sonar.controls.command, !flutter);
   const appScan = form.controls.appScan.controls;
   setEnabled(appScan.compileCommand, !flutter && !scripted(tool) && appScan.compile.value);
@@ -2064,6 +2078,7 @@ export function toServiceRequest(form: ServiceForm): ServiceRequest {
       ...sent(v.unitTests),
       command: command(c.unitTests.controls.command, !flutter, 'tests.unitTests'),
       liquibase: liquibaseStepOf(c.unitTests.controls.liquibase, liquibaseStep(tool)),
+      failPipelineOnTestFailure: stopsOnTestFailure(tool) && v.unitTests.failPipelineOnTestFailure,
     },
     tests: { ...v.tests },
     testJobs: c.testJobs.controls.map(toTestJob),

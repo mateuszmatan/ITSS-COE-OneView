@@ -15,7 +15,7 @@ import static org.apache.commons.lang3.StringUtils.trimToNull;
 public record UnitTestSettings(ToolCommand command, String resultPattern, String rootDir, String reportOutDir,
                                Boolean allowEmptyResults, String coverageReportPath,
                                Boolean cypressEnabled, String cypressCommand, String cypressReportsDir,
-                               ToolCommand liquibase) {
+                               ToolCommand liquibase, Boolean failPipelineOnTestFailure) {
 
     public static final UnitTestSettings NONE = builder().build();
 
@@ -30,6 +30,7 @@ public record UnitTestSettings(ToolCommand command, String resultPattern, String
         cypressCommand = trimToNull(cypressCommand);
         cypressReportsDir = trimToNull(cypressReportsDir);
         liquibase = getIfNull(liquibase, ToolCommand.NONE);
+        failPipelineOnTestFailure = isTrue(failPipelineOnTestFailure);
     }
 
     public UnitTestSettings(ToolCommand command, String resultPattern, String rootDir, String reportOutDir,
@@ -44,6 +45,14 @@ public record UnitTestSettings(ToolCommand command, String resultPattern, String
                 cypressCommand, cypressReportsDir, ToolCommand.NONE);
     }
 
+    public UnitTestSettings(ToolCommand command, String resultPattern, String rootDir, String reportOutDir,
+                            Boolean allowEmptyResults, String coverageReportPath,
+                            Boolean cypressEnabled, String cypressCommand, String cypressReportsDir,
+                            ToolCommand liquibase) {
+        this(command, resultPattern, rootDir, reportOutDir, allowEmptyResults, coverageReportPath, cypressEnabled,
+                cypressCommand, cypressReportsDir, liquibase, false);
+    }
+
     public void writeTo(ConfigTree config, BuildTool tool) {
         command.writeTo(config, "tests.unitTests", tool);
         if (BuildTool.liquibaseStep(tool)) {
@@ -54,6 +63,9 @@ public record UnitTestSettings(ToolCommand command, String resultPattern, String
                 .set("tests.unitTests.reportOutDir", reportOutDir)
                 .flag("tests.unitTests.allowEmptyResults", allowEmptyResults)
                 .set("coverage.reportPath", coverageReportPath);
+        if (BuildTool.needsTasks(tool)) {
+            config.flag("tests.unitTests.failPipelineOnTestFailure", failPipelineOnTestFailure);
+        }
         if (isTrue(cypressEnabled)) {
             config.set("tests.unitTests.cypress.enabled", true)
                     .set("tests.unitTests.cypress.command", cypressCommand)
@@ -63,11 +75,15 @@ public record UnitTestSettings(ToolCommand command, String resultPattern, String
 
     public void validate(ValidationProblems problems, BuildTool tool) {
         boolean configured = !command.isEmpty() || anyNotNull(resultPattern, rootDir, reportOutDir) || allowEmptyResults
-                || isTrue(cypressEnabled) || !liquibase.isEmpty();
+                || isTrue(cypressEnabled) || !liquibase.isEmpty() || failPipelineOnTestFailure;
         if (BuildTool.needsTasks(tool) && configured && !isTrue(cypressEnabled) && command.tasks().isEmpty()) {
             problems.add("command.tasks", tool == MAVEN
                     ? "add the Maven goals of the unit tests, for example test jacoco:report"
                     : "add the Gradle tasks of the unit tests, for example test jacocoTestReport");
+        }
+        if (failPipelineOnTestFailure && !BuildTool.needsTasks(tool)) {
+            problems.add("failPipelineOnTestFailure", "must be off: the library stops the pipeline on failing unit"
+                    + " tests only for a Gradle, Android or Maven service");
         }
         if (tool == BuildTool.SQL && !command.isEmpty()) {
             problems.add("command.tasks", BuildSettings.SQL_COMMAND);

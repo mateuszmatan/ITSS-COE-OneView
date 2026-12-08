@@ -231,6 +231,40 @@ class ConfigSectionsSpec extends Specification {
                  dast       : [enabled: true, targetUrl: 'https://rdl1.testbbh.com', presenceId: 'p-1']]
     }
 
+    def "the wait for the SAST result and the scan client downloads of a service are written where the library reads them"() {
+        given:
+        def appScan = AppScanSettings.builder().applicationId(APP_ID).pollTimeoutMinutes(90).pollIntervalSeconds(20)
+                .clientLinuxUrl(' https://downloads.bbh.com/appscan/linux.zip ')
+                .clientWindowsUrl(' https://downloads.bbh.com/appscan/windows.zip ').build()
+
+        when:
+        def config = written { appScan.writeTo(it, MAVEN) }
+
+        then:
+        appScan.clientLinuxUrl() == 'https://downloads.bbh.com/appscan/linux.zip'
+        config.asoc == [pollTimeoutMin: 90, pollIntervalSec: 20]
+        config.saClientUtil == [Linux  : 'https://downloads.bbh.com/appscan/linux.zip',
+                                Windows: 'https://downloads.bbh.com/appscan/windows.zip']
+        config.keySet() as List == ['appId', 'asoc', 'dast', 'saClientUtil']
+    }
+
+    def "AppScan settings without a wait or a scan client of their own leave them to the Library defaults"() {
+        given:
+        def appScan = AppScanSettings.builder().applicationId(APP_ID).clientLinuxUrl(' ').clientWindowsUrl('').build()
+
+        expect:
+        appScan == AppScanSettings.of(APP_ID)
+        appScan == new AppScanSettings(APP_ID, null, null, null, null, null, null, null, null, null, null, null, null,
+                null)
+        written { appScan.writeTo(it, GRADLE) } == [appId: APP_ID, dast: [enabled: false]]
+    }
+
+    def "a SAST scan name may name the branch of the run with GIT_BRANCH"() {
+        expect:
+        written { AppScanSettings.builder().applicationId(APP_ID).scanName(' cert-${GIT_BRANCH} ').build().writeTo(it, GRADLE) }
+                .sast == [scanName: 'cert-${GIT_BRANCH}']
+    }
+
     def "the AppScan compile command goes under asoc.#key for #tool"() {
         given:
         def appScan = AppScanSettings.builder().applicationId(APP_ID)
@@ -375,6 +409,27 @@ class ConfigSectionsSpec extends Specification {
         written { SonarSettings.of('CertScanner', 'cert', null).writeTo(it, GRADLE) } ==
                 [tools: [sonar: [projectName: 'CertScanner', projectKey: 'cert']]]
         written { SonarSettings.NONE.writeTo(it, GRADLE) } == [:]
+    }
+
+    def "the quality gate of a service is written when it is set, and is left to the Library defaults otherwise"() {
+        expect:
+        written { SonarSettings.builder().projectKey('cert').waitForQualityGate(wait).qualityGateTimeoutMinutes(timeout).build()
+                .writeTo(it, tool) }.tools.sonar.qualityGate == expected
+
+        where:
+        tool    | wait  | timeout || expected
+        GRADLE  | true  | 20      || [waitForQualityGate: true, timeoutMinutes: 20]
+        MAVEN   | false | null    || [waitForQualityGate: false]
+        FLUTTER | null  | 45      || [timeoutMinutes: 45]
+        DOTNET  | null  | null    || null
+    }
+
+    def "SonarQube settings start without a quality gate of their own"() {
+        expect:
+        SonarSettings.NONE.waitForQualityGate() == null
+        SonarSettings.NONE.qualityGateTimeoutMinutes() == null
+        new SonarSettings(null, 'cert', null, null, null, null, null, null, null, null, null, '5.0.1.3006') ==
+                SonarSettings.builder().projectKey('cert').sonarScannerVersion('5.0.1.3006').build()
     }
 
     def "SonarQube settings trim the SonarScanner version and start without one"() {

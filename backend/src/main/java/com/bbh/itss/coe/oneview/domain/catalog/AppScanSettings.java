@@ -23,7 +23,9 @@ import static org.apache.commons.lang3.StringUtils.trimToNull;
 public record AppScanSettings(String applicationId, List<String> includedDirs, List<String> excludedDirs,
                               Boolean compile, Boolean sourceCodeOnly, Boolean useConfigFile, Boolean insecureTls,
                               String clientPath, ToolCommand compileCommand, Boolean dastEnabled, String dastTargetUrl,
-                              String dastPresenceId, String scanName, ToolCommand liquibaseCompileCommand) {
+                              String dastPresenceId, String scanName, ToolCommand liquibaseCompileCommand,
+                              Integer pollTimeoutMinutes, Integer pollIntervalSeconds, String clientLinuxUrl,
+                              String clientWindowsUrl) {
 
     public AppScanSettings {
         applicationId = lowerCase(trim(applicationId), ROOT);
@@ -40,6 +42,8 @@ public record AppScanSettings(String applicationId, List<String> includedDirs, L
         dastPresenceId = trimToNull(dastPresenceId);
         scanName = trimToNull(scanName);
         liquibaseCompileCommand = getIfNull(liquibaseCompileCommand, NONE);
+        clientLinuxUrl = trimToNull(clientLinuxUrl);
+        clientWindowsUrl = trimToNull(clientWindowsUrl);
     }
 
     public AppScanSettings(String applicationId, List<String> includedDirs, List<String> excludedDirs,
@@ -48,6 +52,15 @@ public record AppScanSettings(String applicationId, List<String> includedDirs, L
                            String dastPresenceId, String scanName) {
         this(applicationId, includedDirs, excludedDirs, compile, sourceCodeOnly, useConfigFile, insecureTls, clientPath,
                 compileCommand, dastEnabled, dastTargetUrl, dastPresenceId, scanName, NONE);
+    }
+
+    public AppScanSettings(String applicationId, List<String> includedDirs, List<String> excludedDirs,
+                           Boolean compile, Boolean sourceCodeOnly, Boolean useConfigFile, Boolean insecureTls,
+                           String clientPath, ToolCommand compileCommand, Boolean dastEnabled, String dastTargetUrl,
+                           String dastPresenceId, String scanName, ToolCommand liquibaseCompileCommand) {
+        this(applicationId, includedDirs, excludedDirs, compile, sourceCodeOnly, useConfigFile, insecureTls, clientPath,
+                compileCommand, dastEnabled, dastTargetUrl, dastPresenceId, scanName, liquibaseCompileCommand, null,
+                null, null, null);
     }
 
     public static AppScanSettings of(String applicationId) {
@@ -62,7 +75,9 @@ public record AppScanSettings(String applicationId, List<String> includedDirs, L
                 .set("asoc.doCompile", compile ? null : false)
                 .flag("asoc.sourceCodeOnly", sourceCodeOnly)
                 .flag("asoc.useAppScanConfig", useConfigFile)
-                .flag("asoc.insecureTls", insecureTls);
+                .flag("asoc.insecureTls", insecureTls)
+                .set("asoc.pollTimeoutMin", pollTimeoutMinutes)
+                .set("asoc.pollIntervalSec", pollIntervalSeconds);
         compileCommand.writeTo(config, "asoc", tool);
         if (BuildTool.liquibaseCompileStep(tool)) {
             liquibaseCompileCommand.writeTo(config, "asoc", LIQUIBASE);
@@ -70,7 +85,9 @@ public record AppScanSettings(String applicationId, List<String> includedDirs, L
         config.set("sast.scanName", scanName)
                 .set("dast.enabled", dastEnabled)
                 .set("dast.targetUrl", dastTargetUrl)
-                .set("dast.presenceId", dastPresenceId);
+                .set("dast.presenceId", dastPresenceId)
+                .set("saClientUtil.Linux", clientLinuxUrl)
+                .set("saClientUtil.Windows", clientWindowsUrl);
     }
 
     public void validate(ValidationProblems problems, BuildTool tool) {

@@ -14,7 +14,8 @@ import static org.apache.commons.lang3.StringUtils.trimToNull;
 public record SonarSettings(String projectName, String projectKey, String installationName, String credentialsId,
                             String authTokenCredentialsId, String badgeToken, Boolean addBadges, Boolean fullBadges,
                             ToolCommand command, String serverUrl, String badgeCredentialsId,
-                            String sonarScannerVersion) {
+                            String sonarScannerVersion, Boolean waitForQualityGate,
+                            Integer qualityGateTimeoutMinutes) {
 
     public static final SonarSettings NONE = builder().build();
     public static final String SCANNER_VERSION = "[0-9A-Za-z._-]{1,50}";
@@ -41,6 +42,13 @@ public record SonarSettings(String projectName, String projectKey, String instal
                 fullBadges, command, serverUrl, badgeCredentialsId, null);
     }
 
+    public SonarSettings(String projectName, String projectKey, String installationName, String credentialsId,
+                         String authTokenCredentialsId, String badgeToken, Boolean addBadges, Boolean fullBadges,
+                         ToolCommand command, String serverUrl, String badgeCredentialsId, String sonarScannerVersion) {
+        this(projectName, projectKey, installationName, credentialsId, authTokenCredentialsId, badgeToken, addBadges,
+                fullBadges, command, serverUrl, badgeCredentialsId, sonarScannerVersion, null, null);
+    }
+
     public static SonarSettings of(String projectName, String projectKey, ToolCommand command) {
         return builder().projectName(projectName).projectKey(projectKey).command(command).build();
     }
@@ -55,7 +63,9 @@ public record SonarSettings(String projectName, String projectKey, String instal
                 .set("tools.sonar.badgeToken", badgeToken)
                 .set("tools.sonar.badgeCredentialsId", badgeCredentialsId)
                 .flag("tools.sonar.addBadges", addBadges)
-                .flag("tools.sonar.fullBadges", fullBadges);
+                .flag("tools.sonar.fullBadges", fullBadges)
+                .set("tools.sonar.qualityGate.waitForQualityGate", waitForQualityGate)
+                .set("tools.sonar.qualityGate.timeoutMinutes", qualityGateTimeoutMinutes);
         command.writeTo(config, "tools.sonar", tool);
         if (tool != FLUTTER && !BuildTool.dotnet(tool)) {
             config.set("tools.sonar.sonarScannerVersion", sonarScannerVersion);

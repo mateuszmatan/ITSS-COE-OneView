@@ -113,6 +113,9 @@ final class Fixtures {
                 .dastTargetUrl(args.dastTargetUrl as String)
                 .dastPresenceId(args.dastPresenceId as String)
                 .liquibaseCompileCommand(args.liquibaseCompileCommand as ToolCommand)
+                .pollTimeoutMinutes(args.pollTimeoutMinutes as Integer)
+                .pollIntervalSeconds(args.pollIntervalSeconds as Integer)
+                .clientLinuxUrl(args.clientLinuxUrl as String).clientWindowsUrl(args.clientWindowsUrl as String)
                 .build()
     }
 
@@ -181,7 +184,7 @@ final class Fixtures {
                         '/opt/node-20', ['NODE_OPTIONS=--max-old-space-size=4096', 'CI=true'],
                         'https://nexus.bbh.com/repository/npm-group/', "cert-${name}-npmrc", 45, false))
                 .unitTests(new UnitTestSettings(fullCommand('test'), '**/TEST-*.xml', 'app', 'reports', true,
-                        'target/jacoco.xml', false, null, null, liquibaseStep('test')))
+                        'target/jacoco.xml', false, null, null, liquibaseStep('test'), true))
                 .tests(TestSettings.builder().maxParallel(5).smokeMaxParallel(1).regressionMaxParallel(2)
                         .performanceMaxParallel(3).regressionRequired(false).smokePollIntervalSec(10)
                         .performancePollIntervalSec(30).build())
@@ -198,7 +201,8 @@ final class Fixtures {
                 .delivery(fullCommand('delivery'))
                 .nexusDelivery(NexusDeliverySettings.builder().artifacts(["target/cert-${name}.war" as String, 'target/docs.zip docs'])
                         .group('com.bbh.cert').artifact("cert-${name}" as String).pull(fullCommand('pull'))
-                        .pullArtifacts(["cert-${name}.war" as String, 'docs.zip docs']).pullOutputDirectory('nexus').build())
+                        .pullArtifacts(["cert-${name}.war" as String, 'docs.zip docs']).pullOutputDirectory('nexus')
+                        .useProjectVersion(true).build())
                 .urbanCode(new UrbanCodeSettings('BBH-RD', 'Deploy', true, false, true, false, true, 'release', 'a=b'))
                 .urbanCodeApplications([
                         UrbanCodeApplicationSettings.builder().applicationName('Cert').order(1)
@@ -228,9 +232,12 @@ final class Fixtures {
                         .clientPath('/opt/appscan').compileCommand(fullCommand('compile')).dastEnabled(true)
                         .dastTargetUrl('https://cert.testbbh.com').dastPresenceId('presence-1')
                         .scanName("cert-${name}-sast").liquibaseCompileCommand(liquibaseStep('compile'))
-                        .build())
+                        .pollTimeoutMinutes(90).pollIntervalSeconds(20)
+                        .clientLinuxUrl('https://downloads.bbh.com/appscan/linux.zip')
+                        .clientWindowsUrl('https://downloads.bbh.com/appscan/windows.zip').build())
                 .sonar(new SonarSettings('CertScanner', "cert-${name}", 'SonarQube BBH', 'sonar-creds', 'sonar-token',
-                        null, true, true, fullCommand('sonar'), 'https://sonar.cert.bbh.com', 'sonar-badge', '5.0'))
+                        null, true, true, fullCommand('sonar'), 'https://sonar.cert.bbh.com', 'sonar-badge', '5.0', false,
+                        25))
                 .nexusIq(new NexusIqSettings('https://iq.cert.bbh.com', 'cert-iq'))
                 .nexusIqApplications([new NexusIqApplication("cert-${name}", ['**/*.war', '**/*.jar'], 'release', true)])
                 .scm(new ScmSettings('https://bitbucket.bbh.com/scm/ta/cert.git', 'bb-creds', BEARER, SERVER, 'develop',

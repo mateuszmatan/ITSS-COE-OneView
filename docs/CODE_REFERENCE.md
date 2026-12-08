@@ -99,6 +99,8 @@ Reads a devsecops_config.yaml or config.yaml, a rendered product or pipeline con
 - `readDatabase()`: Reads a Liquibase service with database changes: its database block, the project keys it shares with every service, and a note for each deployment key. The Maven home of build.maven fills that of the package, as in the library.
 - `noteLiquibaseDelivery()`: Notes delivery.liquibase with its own reason: no stage of the library reads it, whatever the build tool.
 - `readScannerVersion()`: Reads the SonarScanner version, which picks the Jenkins tool of every sonar-scanner CLI run; a .NET service is analysed with the SonarScanner for .NET, so its version is left out with a note.
+- `readUnitTestStop()`: Reads tests.unitTests.failPipelineOnTestFailure, which the library reads for Gradle, Android and Maven only (BuildService); for another build tool it is left out with a note.
+- `readDelivery()`: Reads the switch of the Nexus delivery: delivery.nexusDeliveryEnabled, else the deploy.\<target>.rd key of older configs, and delivery.enabled, which switches the delivery off as well when it is false (NexusDeliveryService). delivery.useProjectVersion is read for a Maven or Gradle service on virtual machines, the only ones the library names after their project version; on OpenShift the image is named after the build number.
 - `readCommands()`: Reads the command blocks of the service's build tool; a block of another tool is left out with a note, unless what it holds was read already, and so is a block that is not a map. Of the keys that hold the commands of a Liquibase or .NET block, the one the library reads first is imported and a later one is noted. A .NET service, C# / .NET or MSBuild, reads the block the library takes and writes it as the dotnet block, which the library reads for buildTool msbuild as well. The Liquibase block of a Gradle, Android, Maven or .NET service is the Liquibase step that the library runs after the build, after the unit tests and, for Gradle, Android and Maven, after the compile of the AppScan scan; under tools.sonar it adds to the SonarQube flags of a Gradle, Android or Maven service.
 - `commandBlock()`: The block whose commands the library runs for the build tool, such as build.gradle. For a .NET service it is the one DotnetProjectResolver.toolCfg takes: the msbuild block for buildTool msbuild when it is a map, else the dotnet block when it is one, else the msbuild block; for buildTool dotnet the dotnet block comes first.
 - `liquibaseStepField()`: The request field of the Liquibase step that the library runs in the block for the service's build tool: after the build and after the unit tests of a Gradle, Android, Maven or .NET service, and after the AppScan compile of a Gradle, Android or Maven service; none for any other block or tool.
@@ -407,7 +409,7 @@ A Bitbucket repository as its address names it: the page of the repository or it
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/catalog/AppScanSettings.java`
 
-The AppScan on Cloud scans of a service: the static analysis with its compile, and the Liquibase step that the library runs after the compile of a Gradle, Android or Maven service (asoc.liquibase, else build.liquibase), and the dynamic analysis.
+The AppScan on Cloud scans of a service: the static analysis with its compile, and the Liquibase step that the library runs after the compile of a Gradle, Android or Maven service (asoc.liquibase, else build.liquibase), and the dynamic analysis. The wait for the result of the static scan (asoc.pollTimeoutMin, asoc.pollIntervalSec) and the scan client archives (saClientUtil) left empty come from the Library defaults: the library reads sast.pollTimeoutMin and sast.pollIntervalSec of its defaults, and SA_LINUX_URL and SA_WIN_URL, in their place. The scan name may hold ${GIT_BRANCH}, which the library replaces by the branch of the run.
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/catalog/BuildSettings.java`
 
@@ -467,6 +469,7 @@ The Nexus delivery of a service on virtual machines beyond its upload command: t
 
 - `mavenUpload()`: Whether Maven goals upload the files of the service: those of a Maven service, and the package of an npm or pip service, which the library publishes with Maven.
 - `releases()`: Whether stage 12 releases the files of the service with delivery.release: a .NET service pushes to NuGet.
+- `namesVersion()`: Whether the library can name the snapshot of the run after the project version (delivery.useProjectVersion): it reads the version of pom.xml or of the Gradle build files, and stops the run for any other build tool.
 - `pulls()`: Whether the extended pipeline downloads the snapshot: the files to download are listed.
 - `writeTo()`: Renders the delivery of a service on virtual machines. The upload command is delivery.push.maven with the artifacts of a Maven service, delivery.maven without them, and delivery.push.maven for the package of an npm or pip service that lists it; a Gradle service passes its flags and environment variables to the upload and the download. The release names the Maven server ID of a Maven upload and the credentials of a Gradle upload. The NuGet feeds of a .NET service are written by `writeNugetTo`, as they apply on every deploy target.
 - `writeNugetTo()`: The NuGet feeds of a .NET service, on virtual machines and on OpenShift alike: stage 6 pushes the package to the source on virtual machines, and stage 12 pushes it to the release feed or, on OpenShift and with the Nexus delivery off, where stage 6 pushed none, to the source.
@@ -511,6 +514,7 @@ What describes a product. The Apollo ID is the unique ID of the application in A
 The SonarQube analysis of a service. The SonarScanner version (tools.sonar.sonarScannerVersion) picks the Jenkins tool installation of the sonar-scanner CLI, sonar-scanner-cli-5.0.1.3006 for version 5.0.1.3006, for every run of the CLI (SonarService.runScanner); a .NET service is analysed with the SonarScanner for .NET instead, which does not read it.
 
 - `SCANNER_VERSION`: The characters of a SonarScanner version, such as 5.0.1.3006, which names a Jenkins tool installation.
+- `writeTo()`: Writes the quality gate of the service (tools.sonar.qualityGate) only when it is set; left unset, the library takes the wait and its longest time from its defaults (PolicyEngine).
 - `if()`: The Flutter settings write the version of a Flutter service among its other SonarQube keys, where it was.
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/catalog/TestSettings.java`
@@ -528,7 +532,8 @@ The SonarQube analysis of a service. The SonarScanner version (tools.sonar.sonar
 
 The unit tests of a service: their command and reports, the Cypress tests, and the Liquibase step that the library runs after the unit tests of a Gradle, Android, Maven or .NET service (tests.unitTests.liquibase).
 
-- `validate()`: The rules of the unit tests. A Gradle, Android or Maven service whose unit tests are configured, a Liquibase step among them, needs its own test tasks or goals: the library runs the unit tests whenever tests.unitTests is set, and a run without tasks or goals fails, which turns the Unit tests stage orange (BuildRunner.run).
+- `writeTo()`: Writes tests.unitTests.failPipelineOnTestFailure for a Gradle, Android or Maven service only, the build tools for which the library stops the pipeline on failing unit tests.
+- `validate()`: The rules of the unit tests. A Gradle, Android or Maven service whose unit tests are configured, a Liquibase step or the stop on failing unit tests among them, needs its own test tasks or goals: the library runs the unit tests whenever tests.unitTests is set, and a run without tasks or goals fails, which turns the Unit tests stage orange (BuildRunner.run). The stop on failing unit tests must be off for any other build tool.
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/discovery/RepoStackDetector.java`
 

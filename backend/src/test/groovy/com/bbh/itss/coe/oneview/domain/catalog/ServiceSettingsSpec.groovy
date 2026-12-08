@@ -8,6 +8,8 @@ import static com.bbh.itss.coe.oneview.domain.catalog.BuildTool.FLUTTER
 import static com.bbh.itss.coe.oneview.domain.catalog.BuildTool.GRADLE
 import static com.bbh.itss.coe.oneview.domain.catalog.BuildTool.LIQUIBASE
 import static com.bbh.itss.coe.oneview.domain.catalog.BuildTool.MAVEN
+import static com.bbh.itss.coe.oneview.domain.catalog.BuildTool.NPM
+import static com.bbh.itss.coe.oneview.domain.catalog.BuildTool.PIP
 import static com.bbh.itss.coe.oneview.domain.catalog.DeployTarget.OPENSHIFT
 import static com.bbh.itss.coe.oneview.domain.catalog.DeployTarget.VM
 import static com.bbh.itss.coe.oneview.domain.catalog.FlutterPlatform.APK
@@ -454,6 +456,46 @@ class ServiceSettingsSpec extends Specification {
         GRADLE | NONE                                                          | NexusDeliverySettings.builder().artifacts(['a.jar']).group('com.bbh').artifact('cert').repositoryUrl('https://nexus/snap')
                 .releaseRepositoryUrl('https://nexus/snap').build()                                                                                                                                                         || ['nexusDelivery.releaseRepositoryUrl']
         GRADLE | NONE                                                          | NexusDeliverySettings.builder().releaseRepositoryUrl('https://nexus/rel ease').build()                                       || ['nexusDelivery.releaseRepositoryUrl']
+    }
+
+    def "a #tool service on virtual machines names the snapshot after its project version only when it asks for it"() {
+        given:
+        def upload = tool == MAVEN ? command(['deploy:deploy-file'], []) : NONE
+        def named = settings(build: build(tool: tool, buildPath: 'target/*.jar'), delivery: upload,
+                nexusDelivery: NexusDeliverySettings.builder().useProjectVersion(true).build())
+
+        expect:
+        reported(named) == []
+        written(named).get('delivery.useProjectVersion') == true
+        written(settings(build: build(tool: tool, buildPath: 'target/*.jar'), delivery: upload))
+                .get('delivery.useProjectVersion') == null
+        written(settings(build: build(tool: tool), deployment: deployment(target: OPENSHIFT, appName: 'cert',
+                artifactName: 'cert.jar'), nexusDelivery: NexusDeliverySettings.builder().useProjectVersion(true).build()))
+                .get('delivery.useProjectVersion') == null
+
+        where:
+        tool << [MAVEN, GRADLE]
+    }
+
+    def "only a Maven or Gradle service names the snapshot after its project version: #tool reports #fields"() {
+        given:
+        def problems = new ValidationProblems()
+
+        when:
+        NexusDeliverySettings.builder().useProjectVersion(true).build().validate(problems, new ValidationProblems(), tool,
+                NONE)
+
+        then:
+        problems.list()*.field == fields
+        problems.list()*.message.every { it == 'must be off: the library names the snapshot after the project version' +
+                ' only for a Maven or Gradle service' }
+
+        where:
+        tool   || fields
+        MAVEN  || []
+        GRADLE || []
+        NPM    || ['useProjectVersion']
+        PIP    || ['useProjectVersion']
     }
 
     def "a service whose Nexus delivery is off is not checked for its delivery settings"() {

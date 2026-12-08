@@ -207,8 +207,10 @@ final class ServiceConfigReader {
     private static final String LIQUIBASE_SONAR = "tools.sonar.liquibase";
     private static final String SCANNER_VERSION = "tools.sonar.sonarScannerVersion";
     private static final List<String> LIQUIBASE_SONAR_PROPERTIES = List.of("sources", "inclusions", "exclusions");
-    private static final String DELIVERY = "delivery.nexusDeliveryEnabled";
-    private static final String LEGACY_DELIVERY = "deploy.%s.rd.nexusDeliveryEnabled";
+    private static final List<String> DELIVERY_SWITCHES = List.of("delivery.enabled", "delivery.nexusDeliveryEnabled",
+            "deploy.openshift.rd.nexusDeliveryEnabled", "deploy.vm.rd.nexusDeliveryEnabled");
+    private static final String PROJECT_VERSION = "delivery.useProjectVersion";
+    private static final String STOP_ON_TEST_FAILURE = "tests.unitTests.failPipelineOnTestFailure";
     private static final List<BuildTool> BLOCK_TOOLS = List.of(GRADLE, MAVEN, LIQUIBASE, DOTNET, MSBUILD);
     private static final String DOTNET_BLOCK = "imported as %s.dotnet: the library reads %s.dotnet for buildTool"
             + " dotnet and msbuild alike";
@@ -308,6 +310,12 @@ final class ServiceConfigReader {
         global.serviceDefaults().writeNodeTo(inherited);
         global.serviceDefaults().writeReleaseTo(inherited);
         inherited.set("delivery.release.enabled", global.serviceDefaults().releaseEnabled());
+        inherited.set("asoc.pollTimeoutMin", global.scans().sastPollTimeoutMinutes())
+                .set("asoc.pollIntervalSec", global.scans().sastPollIntervalSeconds())
+                .set("tools.sonar.qualityGate.waitForQualityGate", global.scans().sonarWaitForQualityGate())
+                .set("tools.sonar.qualityGate.timeoutMinutes", global.scans().sonarQualityGateTimeoutMinutes())
+                .set("saClientUtil.Linux", global.platform().appScanClientLinuxUrl())
+                .set("saClientUtil.Windows", global.platform().appScanClientWindowsUrl());
         inherited.set("build.node.commands", List.of("npm ci", "npm run build")).set("build.node.timeoutMin", 30)
                 .set("build.node.nexusIqScan", true);
         global.database().writePackageTo(inherited);
@@ -346,6 +354,7 @@ final class ServiceConfigReader {
             }
         }
         readScannerVersion(project, tool, request);
+        readUnitTestStop(project, tool, request);
         if ((tool == FLUTTER || database) && Boolean.TRUE.equals(request.get("nodeBuild.enabled"))) {
             request.set("nodeBuild.enabled", false);
             project.note("build.node.enabled", database ? NODE_WITH_DATABASE : NODE_WITH_FLUTTER);
@@ -401,6 +410,15 @@ final class ServiceConfigReader {
             read(project, List.of(rule(SCANNER_VERSION, "sonar.sonarScannerVersion", TEXT)), request);
         } else if (project.take(SCANNER_VERSION) != null) {
             project.note(SCANNER_VERSION, SCANNER_FOR_DOTNET);
+        }
+    }
+
+    private static void readUnitTestStop(ConfigInput project, BuildTool tool, ConfigTree request) {
+        if (BuildTool.needsTasks(tool)) {
+            read(project, List.of(rule(STOP_ON_TEST_FAILURE, "unitTests.failPipelineOnTestFailure", FLAG)), request);
+        } else if (project.take(STOP_ON_TEST_FAILURE) != null) {
+            project.note(STOP_ON_TEST_FAILURE, "not imported: the library stops the pipeline on failing unit tests only"
+                    + " for a Gradle, Android or Maven service");
         }
     }
 
@@ -621,16 +639,19 @@ final class ServiceConfigReader {
     }
 
     private static void readDelivery(ConfigInput project, DeployTarget target, BuildTool tool, ConfigTree request) {
-        read(project, List.of(rule(DELIVERY, "deployment.nexusDeliveryDisabled", DISABLED)), request);
-        boolean switched = request.get("deployment.nexusDeliveryDisabled") != null;
-        for (DeployTarget each : DeployTarget.values()) {
-            String key = LEGACY_DELIVERY.formatted(each.name().toLowerCase(ROOT));
-            if (each == target && !switched) {
-                read(project, List.of(rule(key, "deployment.nexusDeliveryDisabled", DISABLED)), request);
-            } else if (project.take(key) != null) {
-                project.note(key, each == target ? "not imported: " + DELIVERY + " wins over it"
-                        : "not imported: the service deploys to " + target.name().toLowerCase(ROOT));
+        for (String key : DELIVERY_SWITCHES) {
+            if (Boolean.TRUE.equals(read(project, List.of(rule(key, "off", DISABLED)), new ConfigTree()).get("off"))) {
+                request.set("deployment.nexusDeliveryDisabled", true);
             }
+        }
+        if (NexusDeliverySettings.namesVersion(tool) && target == VM) {
+            read(project, List.of(rule(PROJECT_VERSION, "nexusDelivery.useProjectVersion", FLAG)), request);
+        } else if (project.take(PROJECT_VERSION) != null) {
+            project.note(PROJECT_VERSION, NexusDeliverySettings.namesVersion(tool)
+                    ? "not imported: an OpenShift service names its image after the build number, not after the"
+                    + " project version"
+                    : "not imported: the library names the snapshot after the project version only for a Maven or"
+                    + " Gradle service");
         }
         noteLiquibaseDelivery(project);
         for (BuildTool blockTool : List.of(GRADLE, MAVEN, DOTNET)) {
@@ -855,6 +876,10 @@ final class ServiceConfigReader {
                 rule("asoc.doCompile", "appScan.compile", FLAG),
                 rule("asoc.useAppScanConfig", "appScan.useConfigFile", FLAG),
                 rule("sast.scanName", "appScan.scanName", TEXT),
+                rule("asoc.pollTimeoutMin", "appScan.pollTimeoutMinutes", NUMBER),
+                rule("asoc.pollIntervalSec", "appScan.pollIntervalSeconds", NUMBER),
+                rule("saClientUtil.Linux", "appScan.clientLinuxUrl", TEXT),
+                rule("saClientUtil.Windows", "appScan.clientWindowsUrl", TEXT),
                 rule("dast.enabled", "appScan.dastEnabled", FLAG),
                 rule("dast.targetUrl", "appScan.dastTargetUrl", TEXT),
                 rule("dast.presenceId", "appScan.dastPresenceId", TEXT),
@@ -868,6 +893,8 @@ final class ServiceConfigReader {
                 rule("coverage.reportPath", "unitTests.coverageReportPath", PATHS),
                 rule("tests.maxParallel", "tests.maxParallel", NUMBER),
                 rule("tools.sonar.authToken", "sonar.authTokenCredentialsId", TEXT),
+                rule("tools.sonar.qualityGate.waitForQualityGate", "sonar.waitForQualityGate", FLAG),
+                rule("tools.sonar.qualityGate.timeoutMinutes", "sonar.qualityGateTimeoutMinutes", NUMBER),
                 rule("scm.bitbucket.url", "scm.repositoryUrl", TEXT),
                 rule("scm.bitbucket.authType", "scm.authType", AUTH_TYPE),
                 rule("scm.bitbucket.type", "scm.type", choice(BitbucketType.values(), Enum::name)),

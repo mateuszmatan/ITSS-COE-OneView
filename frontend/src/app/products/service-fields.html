@@ -371,11 +371,12 @@
             }
           }
           <ov-advanced-settings
-            summary="Scan name, scanned folders, AppScan client and the options of the static scan"
+            summary="Scan name, scanned folders, AppScan client, the wait for the result and the options of the static scan"
             [controls]="advanced().appScan"
             [submitted]="submitted()"
           >
             <ov-fields [group]="scan" [fields]="appScanOptions" />
+            <ov-fields [group]="scan" [fields]="appScanClient()" />
             @if (!flutter() && !scripted() && scan.controls.compile.value) {
               <h4 class="sub-heading span-12">Compile command</h4>
               <p class="note span-12">

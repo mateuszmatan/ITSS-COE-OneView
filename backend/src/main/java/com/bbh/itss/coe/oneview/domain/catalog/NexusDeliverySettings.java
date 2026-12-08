@@ -28,7 +28,8 @@ public record NexusDeliverySettings(List<String> artifacts, String group, String
                                     String pullOutputDirectory, Boolean releaseEnabled, String releaseRepositoryUrl,
                                     String releaseRepositoryId, String releaseCredentialsId, String nugetSource,
                                     String nugetCredentialsId, String nugetReleaseSource,
-                                    String nugetReleaseCredentialsId, String nugetPackagePattern) {
+                                    String nugetReleaseCredentialsId, String nugetPackagePattern,
+                                    Boolean useProjectVersion) {
 
     public static final NexusDeliverySettings NONE = builder().build();
     public static final String GRADLE_PUSH_TASK = "publishNexusDeliveryPublicationToNexusRepository";
@@ -59,6 +60,7 @@ public record NexusDeliverySettings(List<String> artifacts, String group, String
         nugetReleaseSource = trimToNull(nugetReleaseSource);
         nugetReleaseCredentialsId = trimToNull(nugetReleaseCredentialsId);
         nugetPackagePattern = trimToNull(nugetPackagePattern);
+        useProjectVersion = isTrue(useProjectVersion);
     }
 
     public static boolean mavenUpload(BuildTool tool) {
@@ -67,6 +69,10 @@ public record NexusDeliverySettings(List<String> artifacts, String group, String
 
     public static boolean releases(BuildTool tool) {
         return mavenUpload(tool) || tool == GRADLE;
+    }
+
+    public static boolean namesVersion(BuildTool tool) {
+        return tool == MAVEN || tool == GRADLE;
     }
 
     public boolean pulls() {
@@ -82,6 +88,9 @@ public record NexusDeliverySettings(List<String> artifacts, String group, String
         } else if (tool == GRADLE && !artifacts.isEmpty()) {
             config.set("delivery.push.gradle.group", group).set("delivery.push.gradle.artifact", artifact);
             writeGradle(config, "delivery.push.gradle", upload, artifacts);
+        }
+        if (namesVersion(tool)) {
+            config.flag("delivery.useProjectVersion", useProjectVersion);
         }
         if (releases(tool)) {
             config.set("delivery.release.enabled", releaseEnabled)
@@ -137,6 +146,10 @@ public record NexusDeliverySettings(List<String> artifacts, String group, String
             problems.add("pullOutputDirectory", "must be a folder without quotes");
         }
         validateRelease(problems, tool, upload);
+        if (useProjectVersion && !namesVersion(tool)) {
+            problems.add("useProjectVersion", "must be off: the library names the snapshot after the project version"
+                    + " only for a Maven or Gradle service");
+        }
         if (tool == GRADLE) {
             validateGradle(problems, command, upload);
         } else if (tool == MAVEN && pulls()) {

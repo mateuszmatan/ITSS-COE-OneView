@@ -5,6 +5,7 @@ import com.bbh.itss.coe.oneview.domain.catalog.DatabaseSettings
 import com.bbh.itss.coe.oneview.domain.catalog.FlutterSettings
 import com.bbh.itss.coe.oneview.domain.catalog.GoldenFixPolicy
 import com.bbh.itss.coe.oneview.domain.catalog.MetricsSettings
+import com.bbh.itss.coe.oneview.domain.catalog.NexusDeliverySettings
 import com.bbh.itss.coe.oneview.domain.catalog.NexusIqApplication
 import com.bbh.itss.coe.oneview.domain.catalog.NexusIqSettings
 import com.bbh.itss.coe.oneview.domain.catalog.NodeBuildSettings
@@ -68,6 +69,8 @@ import static com.bbh.itss.coe.oneview.support.Fixtures.deployment
 import static jakarta.validation.Validation.buildDefaultValidatorFactory
 
 class ServiceDtoSpec extends Specification {
+
+    static final String SCAN_NAME_MESSAGE = 'may contain letters, digits, \'.\', \'_\', \'-\' and the placeholder ${GIT_BRANCH}'
 
     @Shared
     Validator validator = buildDefaultValidatorFactory().validator
@@ -166,7 +169,16 @@ class ServiceDtoSpec extends Specification {
         'a Flutter plugin with $()'   | [flutter: [deliveryPlugin: 'deploy:deploy-file$(id)']]        || 'flutter.deliveryPlugin'                         | SHELL_SAFE_MESSAGE
         'an AppScan client with a ;'  | [appScan: [applicationId: APP_ID, clientPath: 'bin/appscan.bat;id']] || 'appScan.clientPath'                    | POWERSHELL_PATH_MESSAGE
         'a folder with a quote'       | [appScan: [applicationId: APP_ID, includedDirs: ["it's"]]]    || 'appScan.includedDirs[0].<list element>'        | 'one folder per entry, without commas or quotes'
-        'a SAST scan name with a /'   | [appScan: [applicationId: APP_ID, scanName: 'cert/gui']]      || 'appScan.scanName'                               | "may contain letters, digits, '.', '_' and '-'"
+        'a SAST scan name with a /'   | [appScan: [applicationId: APP_ID, scanName: 'cert/gui']]      || 'appScan.scanName'                               | SCAN_NAME_MESSAGE
+        'another placeholder'         | [appScan: [applicationId: APP_ID, scanName: 'cert-${BUILD_NUMBER}']] || 'appScan.scanName'                    | SCAN_NAME_MESSAGE
+        'a SAST wait of zero'         | [appScan: [applicationId: APP_ID, pollTimeoutMinutes: 0]]     || 'appScan.pollTimeoutMinutes'                     | 'must be greater than or equal to 1'
+        'a SAST wait over a day'      | [appScan: [applicationId: APP_ID, pollTimeoutMinutes: 1441]]  || 'appScan.pollTimeoutMinutes'                     | 'must be less than or equal to 1440'
+        'a SAST check over an hour'   | [appScan: [applicationId: APP_ID, pollIntervalSeconds: 3601]] || 'appScan.pollIntervalSeconds'                    | 'must be less than or equal to 3600'
+        'a scan client without http'  | [appScan: [applicationId: APP_ID, clientLinuxUrl: 'nexus/sa.zip']] || 'appScan.clientLinuxUrl'              | URL_MESSAGE
+        'a scan client with a backtick' | [appScan: [applicationId: APP_ID, clientWindowsUrl: 'https://nexus/`id`.zip']] || 'appScan.clientWindowsUrl' | URL_MESSAGE
+        'a long scan client address'  | [appScan: [applicationId: APP_ID, clientLinuxUrl: 'https://n/' + 'a' * 991]] || 'appScan.clientLinuxUrl'  | 'size must be between 0 and 1000'
+        'a quality gate wait of zero' | [sonar: [qualityGateTimeoutMinutes: 0]]                       || 'sonar.qualityGateTimeoutMinutes'                | 'must be greater than or equal to 1'
+        'a quality gate wait over a day' | [sonar: [qualityGateTimeoutMinutes: 1441]]                 || 'sonar.qualityGateTimeoutMinutes'                | 'must be less than or equal to 1440'
         'two Nexus IQ applications'   | [nexusIqApplications: [[application: 'a', scanPatterns: ['*.jar']], [application: 'b', scanPatterns: ['*.war']]]] || 'nexusIqApplications' | 'a service scans one Nexus IQ application'
         'a Node.js folder above'      | [nodeBuild: [directory: 'web/../..']]                         || 'nodeBuild.directory'                            | RELATIVE_FOLDER_MESSAGE
         'an absolute Node.js folder'  | [nodeBuild: [directory: '/opt/web']]                          || 'nodeBuild.directory'                            | RELATIVE_FOLDER_MESSAGE
@@ -368,6 +380,14 @@ class ServiceDtoSpec extends Specification {
                 NodeBuildSettings.builder().directory('web').build()
     }
 
+    def "a SAST scan name may hold the branch of the run, and a refused one is told so with the placeholder spelled out"() {
+        expect:
+        validator.validate(request(toJson(serviceJson(appScan: [applicationId: APP_ID,
+                scanName: 'cert-${GIT_BRANCH}-sast'])))).isEmpty()
+        validator.validate(request(toJson(serviceJson(appScan: [applicationId: APP_ID,
+                scanName: '${GIT_BRANCH}'])))).isEmpty()
+    }
+
     def "an AppScan client path may use Windows separators"() {
         expect:
         validator.validate(request(toJson(serviceJson(appScan: [applicationId: APP_ID,
@@ -392,13 +412,15 @@ class ServiceDtoSpec extends Specification {
                 .nodeBuild(new NodeBuildSettings(true, 'frontend', ['npm ci', 'npm run build'], 'NodeJS-20', null,
                         ['CI=true'], 'https://nexus.bbh.com/repository/npm-group/', 'npmrc-file', 30, false))
                 .unitTests(UnitTestSettings.builder().command(command(['test'])).resultPattern('**/TEST-*.xml')
-                        .allowEmptyResults(true).liquibase(command(['status'], ['--url=offline:oracle'])).build())
+                        .allowEmptyResults(true).liquibase(command(['status'], ['--url=offline:oracle']))
+                        .failPipelineOnTestFailure(true).build())
                 .tests(TestSettings.builder().maxParallel(5).smokeMaxParallel(1).regressionMaxParallel(2)
                         .performanceMaxParallel(3).smokeRequired(true).regressionRequired(true)
                         .performanceRequired(true).build())
                 .testJobs([TestJob.of(SMOKE, 'smoke', null, 'CERT/gui-smoke', 10)])
                 .deployment(deployment(appName: 'gui', nexusDeliveryDisabled: true))
                 .delivery(command(['deploy:deploy-file']))
+                .nexusDelivery(NexusDeliverySettings.builder().useProjectVersion(true).build())
                 .urbanCode(new UrbanCodeSettings('BBH-RD', 'Deploy', true, false, true, false, true, 'desc', 'a=b'))
                 .urbanCodeApplications([UrbanCodeApplicationSettings.of('Cert', 1, ['RD'], 'snap',
                         [UrbanCodeComponent.builder().componentName('cert-gui').baseDir('build/libs')
@@ -408,10 +430,14 @@ class ServiceDtoSpec extends Specification {
                 .openShiftTargets([(QC): OpenShiftTarget.builder().dockerRepoPull('pull/cert')
                         .projectDeployment('cert-qc').skipConfigDeploy(true).build()])
                 .appScan(appScan(dastEnabled: true, dastTargetUrl: 'https://rdl1.testbbh.com',
-                        compileCommand: command(['compile']), scanName: 'cert-gui-sast',
-                        liquibaseCompileCommand: command(['updateSQL'], ['--url=offline:oracle'])))
+                        compileCommand: command(['compile']), scanName: 'cert-gui-${GIT_BRANCH}',
+                        liquibaseCompileCommand: command(['updateSQL'], ['--url=offline:oracle']),
+                        pollTimeoutMinutes: 90, pollIntervalSeconds: 20,
+                        clientLinuxUrl: 'https://downloads.bbh.com/appscan/linux.zip',
+                        clientWindowsUrl: 'https://downloads.bbh.com/appscan/windows.zip'))
                 .sonar(SonarSettings.builder().projectName('Cert').projectKey('cert-gui').command(command(['sonar:sonar']))
-                        .badgeCredentialsId('sonar-badge').sonarScannerVersion('5.0.1.3006').build())
+                        .badgeCredentialsId('sonar-badge').sonarScannerVersion('5.0.1.3006').waitForQualityGate(false)
+                        .qualityGateTimeoutMinutes(15).build())
                 .nexusIq(new NexusIqSettings('https://iq.bbh.com', 'iq-creds'))
                 .nexusIqApplications([NexusIqApplication.of('cert', ['**/*.war'])])
                 .scm(ScmSettings.builder().repositoryUrl('https://bitbucket.bbh.com/scm/ta/cert.git')

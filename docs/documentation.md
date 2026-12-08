@@ -1139,6 +1139,10 @@ devSecOpsPipeline(projectNames: 'gateway', agentNames: ['linux-agent'])
 - A Gradle, Android, Maven, C# / .NET or MSBuild project imports its [Liquibase steps](#a-liquibase-step-in-a-gradle-android-maven-or-net-service) `build.liquibase` and `tests.unitTests.liquibase`, and a Gradle, Android or Maven project also `asoc.liquibase`: the `commands`, else the `tasks`, as the library runs them, with the flags, the folder, the environment variables, the label and `returnStdout`. A step without commands, tasks and flags is noted "not imported: without commands, tasks or flags the library skips the Liquibase step", and `asoc.liquibase` of a .NET project "not imported: the library runs asoc.liquibase only after a Gradle, Android or Maven compile of the AppScan scan". The library takes `asoc.liquibase` in place of `build.liquibase` whenever it holds a key, so `asoc.liquibase` of a Gradle, Android or Maven project without commands, tasks and flags, also one whose values are all empty, such as `commands: []`, is noted "not imported: without commands, tasks or flags this block keeps the AppScan compile from running build.liquibase, which the portal cannot do; after the import the compile on a Linux or macOS agent runs build.liquibase" while `build.liquibase` runs and "Compile before preparing the IRX" is on.
 - `tools.sonar.liquibase` of a Gradle, Android or Maven project goes into the Flags of its SonarQube command, as the library adds it to the SonarQube tasks or goals: its `sources`, `inclusions` and `exclusions` as `-Dsonar.sources=`, `-Dsonar.inclusions=` and `-Dsonar.exclusions=`, then its `flags`, each unless a flag of the same name is there already. Without SonarQube tasks or goals the sonar-scanner CLI runs without it, so it is noted as not imported, and so are its other keys, such as `commands`, and the block of a .NET project.
 - `tools.sonar.sonarScannerVersion` fills the SonarScanner version of every build tool but C# / .NET and MSBuild, whose note says that the SonarScanner for .NET does not read it.
+- "Disable Nexus Delivery" is ticked when any of `delivery.enabled`, `delivery.nexusDeliveryEnabled`, `deploy.vm.rd.nexusDeliveryEnabled` and `deploy.openshift.rd.nexusDeliveryEnabled` is `false`, whatever the others say and whatever the deploy target, because the library switches the delivery off in that case.
+- `tests.unitTests.failPipelineOnTestFailure` fills "Stop the pipeline when the unit tests fail" of a Gradle, Android or Maven project; for another build tool it is noted "not imported: the library stops the pipeline on failing unit tests only for a Gradle, Android or Maven service".
+- `delivery.useProjectVersion` fills "Name the snapshot after the project version" of a Maven or Gradle project on virtual machines. On OpenShift it is noted "not imported: an OpenShift service names its image after the build number, not after the project version", and for another build tool "not imported: the library names the snapshot after the project version only for a Maven or Gradle service".
+- `asoc.pollTimeoutMin`, `asoc.pollIntervalSec`, `saClientUtil.Linux`, `saClientUtil.Windows`, `tools.sonar.qualityGate.waitForQualityGate` and `tools.sonar.qualityGate.timeoutMinutes` fill the fields of the same keys under AppScan SAST and DAST and SonarQube; a value equal to the Library default comes back empty.
 - `delivery.liquibase` is never imported, because no stage of the library reads it. Its note adds that a Liquibase service with database changes delivers its package to Nexus with `database.package`, and that any other Liquibase service delivers what its Deployment section sets: its image on OpenShift, nothing on virtual machines.
 - A project with `buildTool: liquibase` and a `database.changelogFile` imports its `database` block and every key it shares with the other Liquibase services, its Liquibase commands included. `build.maven.mvnPath` fills "Maven home" under Database changes when the file has no `database.package.mvnPath`. Repositories equal to the Library defaults, and an artifact ID equal to the service name, come back empty. The notes of the database keys are in the table below.
 - In the admin editor, the imported service keeps what the file gives: an empty repository URL, Bitbucket credentials ID or Nexus IQ application stays empty, also when you change its name. So a service without a repository does not come to need a Bitbucket credentials ID. A new name only replaces the values that still hold what the service template gives for the old name, such as the repository URL, the Nexus IQ application and the OpenShift names, and on OpenShift it fills in an empty application name. In the Self-service dialog, the imported service follows its name like a new service: the service template fills in an empty repository URL and Nexus IQ application, and a repository URL filled in that way makes the Bitbucket credentials ID required. In both, the Bitbucket credentials ID stays as the file gives it, even when it is empty. The notes do not list the values filled in, so check them in the Bitbucket and Nexus IQ sections.
@@ -1890,6 +1894,7 @@ A Liquibase service with database changes writes every other key of a Liquibase 
 | Enable Cypress unit tests | `tests.unitTests.cypress.enabled` | Runs Cypress tests and collects coverage |
 | Cypress command | `tests.unitTests.cypress.command` | Defaults to `npx cypress run --component` |
 | Cypress reports folder | `tests.unitTests.cypress.reportsDir` | Directory containing JUnit results |
+| Stop the pipeline when the unit tests fail | `tests.unitTests.failPipelineOnTestFailure` | Gradle, Android and Maven; written only as `true`. Unticked, a failing unit test command turns the stage orange and the build unstable, and the coverage is checked on the reports that were produced |
 | Root folder (Advanced) | `tests.unitTests.rootDir` | Maven builds |
 | Report folder (Advanced) | `tests.unitTests.reportOutDir` | Maven builds |
 | Accept a run without test results (Advanced) | `tests.unitTests.allowEmptyResults` | Maven builds |
@@ -1937,7 +1942,7 @@ Each job is an entry of its stage list:
 | Field | Key | Notes |
 |-------|-----|-------|
 | Virtual machine or OpenShift | `deployTarget` | `vm` or `openshift` |
-| Disable Nexus Delivery | `delivery.nexusDeliveryEnabled` | written only as `false`; the library reads it before `deploy.vm.rd.nexusDeliveryEnabled` or `deploy.openshift.rd.nexusDeliveryEnabled` of older configs, which the import still reads without it |
+| Disable Nexus Delivery | `delivery.nexusDeliveryEnabled` | written only as `false`; the library switches the delivery off when any of `delivery.enabled`, `delivery.nexusDeliveryEnabled`, `deploy.vm.rd.nexusDeliveryEnabled` and `deploy.openshift.rd.nexusDeliveryEnabled` of older configs is `false`, and the import reads them all |
 | Application name | `appName` | required on OpenShift |
 | Artifact name | `artifactName` | required on OpenShift |
 | Built file name (Advanced) | `baseArtifactName` | |
@@ -1956,6 +1961,7 @@ A service on virtual machines that builds with Maven or Gradle sets the files of
 | Allow an http repository | `delivery.push.gradle.allowInsecureProtocol`, `delivery.pull.gradle.allowInsecureProtocol` | Gradle only, written only as `true` |
 | Artifacts (Download in the Extended pipeline) | `delivery.pull.maven.artifacts`, `delivery.pull.gradle.artifacts` | without them the Extended pipeline downloads nothing; a Maven download also needs its goals, for example `org.apache.maven.plugins:maven-dependency-plugin:3.6.1:get` |
 | Download folder | `delivery.pull.outputDirectory` | left empty: `downloaded-artifacts` |
+| Name the snapshot after the project version | `delivery.useProjectVersion` | Maven and Gradle only, written only as `true`: the snapshot of the run, and the build tag of the later stages, take the plain version of `pom.xml`, or of `build.gradle`, `build.gradle.kts` or `gradle.properties`, without a `-SNAPSHOT` ending, instead of `<BUILD_NUMBER>-<yyyyMMdd-HHmmss>`; a version that needs a property or a variable fails the run. The run has one snapshot version, so the first service that the snapshot delivery stage delivers decides it |
 
 The Gradle steps of the delivery run only `publishNexusDeliveryPublicationToNexusRepository` and `pullNexusArtifacts`, so the portal refuses other tasks and the flags the library sets itself: `-p`, `-b`, `-x`, `-m`, `--dry-run`, `--project-dir`, `--build-file`, `--exclude-task` and `-PnexusManifest`.
 
@@ -2080,7 +2086,7 @@ Each region has its own section: `deploy.openshift.rd` and `deploy.openshift.qc`
 | Run DAST against the deployed application | `dast.enabled` | Full pipeline |
 | DAST target URL | `dast.targetUrl` | |
 | Presence ID | `dast.presenceId` | |
-| SAST scan name (Advanced) | `sast.scanName` | left empty: the SonarQube project name followed by -sast |
+| SAST scan name (Advanced) | `sast.scanName` | left empty: the SonarQube project name followed by -sast; `${GIT_BRANCH}` in it is replaced by the branch of the run without `origin/`, so each branch has a scan of its own |
 | AppScan client path (Advanced) | `appscanPath` | Windows agents |
 | Included folders (Advanced) | `includedDirs` | written comma-separated |
 | Excluded folders (Advanced) | `excludedDirs` | written comma-separated |
@@ -2090,6 +2096,10 @@ Each region has its own section: `deploy.openshift.rd` and `deploy.openshift.qc`
 | Accept any TLS certificate (Advanced) | `asoc.insecureTls` | |
 | Compile command (Advanced) | `asoc.gradle.tasks`, `asoc.maven.goals` and the other command fields | Another command than the build command makes the full and security pipelines run Nexus IQ, SAST and SonarQube one after another. |
 | Liquibase step after the compile (Advanced) | `asoc.liquibase` | Gradle, Android and Maven, while the compile runs; the Liquibase fields of [Command fields](#command-fields), without a Maven home; left empty, the compile runs `build.liquibase` |
+| Longest wait for the SAST result (minutes) (Advanced) | `asoc.pollTimeoutMin` | 1 to 1440; left empty: *Longest wait for the result* of the static scan in the Library defaults (`sast.pollTimeoutMin`). The dynamic scan keeps the wait of the Library defaults |
+| Check for the SAST result every (seconds) (Advanced) | `asoc.pollIntervalSec` | 1 to 3600; left empty: `sast.pollIntervalSec` of the Library defaults |
+| Scan client download for Linux (Advanced) | `saClientUtil.Linux` | the ZIP archive of SAClientUtil for a Linux or macOS agent; left empty: *Scan client download for Linux* of the Library defaults. The client is set up once per run, so in a run of several services the first service decides |
+| Scan client download for Windows (Advanced) | `saClientUtil.Windows` | the ZIP archive of SAClientUtil for a Windows agent; left empty: *Scan client download for Windows* of the Library defaults. The client is set up once per run, so in a run of several services the first service decides |
 
 The address of AppScan on Cloud comes from the Library defaults and is written to every service as `asoc.url`.
 
@@ -2108,6 +2118,8 @@ The address of AppScan on Cloud comes from the Library defaults and is written t
 | Badge token credentials ID (Advanced) | `tools.sonar.badgeCredentialsId` | give the badge token or its credentials ID, not both |
 | Badges in the Jenkins build description (Advanced) | `tools.sonar.addBadges` | |
 | Every badge (Advanced) | `tools.sonar.fullBadges` | |
+| Wait for the quality gate (Advanced) | `tools.sonar.qualityGate.waitForQualityGate` | Library default, Wait or Do not wait; written only when it is set |
+| Longest wait for the quality gate (minutes) (Advanced) | `tools.sonar.qualityGate.timeoutMinutes` | 1 to 1440; left empty: the *Longest wait* of the quality gate in the Library defaults |
 | SonarScanner version (Advanced) | `tools.sonar.sonarScannerVersion` | every build tool but C# / .NET and MSBuild; the Jenkins tool `sonar-scanner-cli-<version>` of every analysis with the sonar-scanner CLI: Flutter, Liquibase, SQL and PL/SQL files, npm, pip and iOS, and Gradle, Android and Maven without SonarQube tasks or goals; left empty: the `sonar-scanner` on the PATH of the agent |
 
 ### Nexus IQ

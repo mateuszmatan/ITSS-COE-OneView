@@ -90,6 +90,7 @@ export function service(overrides: Partial<Service> = {}): Service {
       cypressCommand: null,
       cypressReportsDir: null,
       liquibase: command(),
+      failPipelineOnTestFailure: false,
     },
     tests: {
       maxParallel: null,
@@ -150,6 +151,7 @@ export function service(overrides: Partial<Service> = {}): Service {
       nugetReleaseSource: null,
       nugetReleaseCredentialsId: null,
       nugetPackagePattern: null,
+      useProjectVersion: false,
     },
     urbanCode: {
       siteName: null,
@@ -221,6 +223,10 @@ export function service(overrides: Partial<Service> = {}): Service {
       dastEnabled: false,
       dastTargetUrl: null,
       dastPresenceId: null,
+      pollTimeoutMinutes: null,
+      pollIntervalSeconds: null,
+      clientLinuxUrl: null,
+      clientWindowsUrl: null,
     },
     sonar: {
       projectName: 'CertScanner GUI',
@@ -235,6 +241,8 @@ export function service(overrides: Partial<Service> = {}): Service {
       command: command({ tasks: ['sonarqube'] }),
       serverUrl: null,
       sonarScannerVersion: null,
+      waitForQualityGate: null,
+      qualityGateTimeoutMinutes: null,
     },
     nexusIq: { serverUrl: null, credentialsId: null },
     nexusIqApplications: [

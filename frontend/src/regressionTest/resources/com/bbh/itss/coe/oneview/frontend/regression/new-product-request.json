@@ -82,7 +82,8 @@
           "environment": [],
           "label": null,
           "returnStdout": false
-        }
+        },
+        "failPipelineOnTestFailure": false
       },
       "tests": {
         "maxParallel": null,
@@ -138,7 +139,8 @@
         "nugetCredentialsId": null,
         "nugetReleaseSource": null,
         "nugetReleaseCredentialsId": null,
-        "nugetPackagePattern": null
+        "nugetPackagePattern": null,
+        "useProjectVersion": false
       },
       "urbanCode": {
         "siteName": null,
@@ -217,7 +219,11 @@
         "dastEnabled": false,
         "dastTargetUrl": null,
         "dastPresenceId": null,
-        "scanName": null
+        "scanName": null,
+        "pollTimeoutMinutes": null,
+        "pollIntervalSeconds": null,
+        "clientLinuxUrl": null,
+        "clientWindowsUrl": null
       },
       "sonar": {
         "projectName": null,
@@ -239,7 +245,9 @@
         },
         "serverUrl": null,
         "badgeCredentialsId": null,
-        "sonarScannerVersion": null
+        "sonarScannerVersion": null,
+        "waitForQualityGate": null,
+        "qualityGateTimeoutMinutes": null
       },
       "nexusIq": {
         "serverUrl": null,
@@ -367,7 +375,8 @@
           "environment": [],
           "label": null,
           "returnStdout": false
-        }
+        },
+        "failPipelineOnTestFailure": false
       },
       "tests": {
         "maxParallel": null,
@@ -425,7 +434,8 @@
         "nugetCredentialsId": null,
         "nugetReleaseSource": null,
         "nugetReleaseCredentialsId": null,
-        "nugetPackagePattern": null
+        "nugetPackagePattern": null,
+        "useProjectVersion": false
       },
       "urbanCode": {
         "siteName": null,
@@ -504,7 +514,11 @@
         "dastEnabled": false,
         "dastTargetUrl": null,
         "dastPresenceId": null,
-        "scanName": null
+        "scanName": null,
+        "pollTimeoutMinutes": null,
+        "pollIntervalSeconds": null,
+        "clientLinuxUrl": null,
+        "clientWindowsUrl": null
       },
       "sonar": {
         "projectName": null,
@@ -526,7 +540,9 @@
         },
         "serverUrl": null,
         "badgeCredentialsId": null,
-        "sonarScannerVersion": null
+        "sonarScannerVersion": null,
+        "waitForQualityGate": null,
+        "qualityGateTimeoutMinutes": null
       },
       "nexusIq": {
         "serverUrl": null,

@@ -103,12 +103,62 @@ class TestSectionsSpec extends Specification {
         'cypress enabled'          | GRADLE    | UnitTestSettings.builder().cypressEnabled(true).build()                                             || []
     }
 
+    def "a #tool service writes the stop on failing unit tests as #expected when it is #stop"() {
+        given:
+        def unitTests = UnitTestSettings.builder().command(ToolCommand.of(['test'], [])).resultPattern('**/TEST-*.xml')
+                .failPipelineOnTestFailure(stop).build()
+
+        expect:
+        written { unitTests.writeTo(it, tool) }.tests.unitTests.failPipelineOnTestFailure == expected
+        unitTests.failPipelineOnTestFailure() == (stop == true)
+
+        where:
+        tool    | stop  || expected
+        GRADLE  | true  || true
+        ANDROID | true  || true
+        MAVEN   | true  || true
+        MAVEN   | false || null
+        GRADLE  | null  || null
+        NPM     | true  || null
+        FLUTTER | true  || null
+    }
+
+    def "the stop on failing unit tests of a #tool service reports #fields"() {
+        given:
+        def unitTests = UnitTestSettings.builder().command(ToolCommand.of(['test'], [])).failPipelineOnTestFailure(true)
+                .build()
+
+        expect:
+        problems { unitTests.validate(it, tool) } == fields
+
+        where:
+        tool      || fields
+        GRADLE    || []
+        ANDROID   || []
+        MAVEN     || []
+        NPM       || ['failPipelineOnTestFailure']
+        PIP       || ['failPipelineOnTestFailure']
+        FLUTTER   || ['failPipelineOnTestFailure']
+        DOTNET    || ['failPipelineOnTestFailure']
+        LIQUIBASE || ['failPipelineOnTestFailure']
+    }
+
+    def "the stop on failing unit tests of a Gradle service needs its tasks, and is refused elsewhere with the reason"() {
+        expect:
+        messages { UnitTestSettings.builder().failPipelineOnTestFailure(true).build().validate(it, GRADLE) } ==
+                ['add the Gradle tasks of the unit tests, for example test jacocoTestReport']
+        messages { UnitTestSettings.builder().failPipelineOnTestFailure(true).build().validate(it, IOS) } ==
+                ['must be off: the library stops the pipeline on failing unit tests only for a Gradle, Android or Maven'
+                         + ' service']
+    }
+
     def "unit test settings start without a Liquibase step, and keep the one they are given"() {
         expect:
         NONE.liquibase() == ToolCommand.NONE
         new UnitTestSettings(null, null, null, null, null, null).liquibase() == ToolCommand.NONE
         new UnitTestSettings(null, null, null, null, null, null, null, null, null).liquibase() == ToolCommand.NONE
         new UnitTestSettings(null, null, null, null, null, null, null, null, null, STATUS).liquibase() == STATUS
+        new UnitTestSettings(null, null, null, null, null, null, null, null, null, STATUS).failPipelineOnTestFailure() == false
     }
 
     def "the Liquibase step after the unit tests of a #tool service is written under tests.unitTests.liquibase, after their command"() {

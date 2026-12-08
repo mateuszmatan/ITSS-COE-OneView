@@ -143,6 +143,9 @@ public record ServiceDto(
         @Valid DatabaseSettingsDto database,
         Map<DatabaseTarget, @Valid DatabaseTargetDto> databaseTargets) {
 
+    static final String SCAN_NAME = "^([A-Za-z0-9._-]|\\$\\{GIT_BRANCH\\})*$";
+    static final String SCAN_NAME_MESSAGE = "may contain letters, digits, '.', '_', '-' and the placeholder"
+            + " \\$\\{GIT_BRANCH\\}";
     static final String SCANNER_VERSION = "^[0-9A-Za-z._-]*$";
     static final String SCANNER_VERSION_MESSAGE = "must be a SonarScanner version such as 5.0.1.3006";
 
@@ -190,12 +193,13 @@ public record ServiceDto(
             Boolean cypressEnabled,
             @Size(max = 500) String cypressCommand,
             @Size(max = 500) String cypressReportsDir,
-            @Valid ToolCommandDto liquibase) implements Mirrors<UnitTestSettings> {
+            @Valid ToolCommandDto liquibase,
+            Boolean failPipelineOnTestFailure) implements Mirrors<UnitTestSettings> {
 
         public UnitTestSettingsDto(ToolCommandDto command, String resultPattern, String rootDir, String reportOutDir,
                                    Boolean allowEmptyResults, String coverageReportPath) {
             this(command, resultPattern, rootDir, reportOutDir, allowEmptyResults, coverageReportPath, false, null, null,
-                    null);
+                    null, false);
         }
     }
 
@@ -271,7 +275,8 @@ public record ServiceDto(
             @Size(max = 200) String nugetCredentialsId,
             @Size(max = 1000) @Pattern(regexp = NO_QUOTES, message = NO_QUOTES_MESSAGE) String nugetReleaseSource,
             @Size(max = 200) String nugetReleaseCredentialsId,
-            @Size(max = 500) @Pattern(regexp = NO_QUOTES, message = NO_QUOTES_MESSAGE) String nugetPackagePattern)
+            @Size(max = 500) @Pattern(regexp = NO_QUOTES, message = NO_QUOTES_MESSAGE) String nugetPackagePattern,
+            Boolean useProjectVersion)
             implements Mirrors<NexusDeliverySettings> {
     }
 
@@ -393,10 +398,13 @@ public record ServiceDto(
             Boolean dastEnabled,
             @Size(max = 1000) @Pattern(regexp = URL, message = URL_MESSAGE) String dastTargetUrl,
             @Size(max = 100) String dastPresenceId,
-            @Size(max = 200)
-            @Pattern(regexp = "^[A-Za-z0-9._-]*$", message = "may contain letters, digits, '.', '_' and '-'")
-            String scanName,
-            @Valid ToolCommandDto liquibaseCompileCommand) implements Mirrors<AppScanSettings> {
+            @Size(max = 200) @Pattern(regexp = SCAN_NAME, message = SCAN_NAME_MESSAGE) String scanName,
+            @Valid ToolCommandDto liquibaseCompileCommand,
+            @Min(1) @Max(1440) Integer pollTimeoutMinutes,
+            @Min(1) @Max(3600) Integer pollIntervalSeconds,
+            @Size(max = 1000) @Pattern(regexp = URL, message = URL_MESSAGE) String clientLinuxUrl,
+            @Size(max = 1000) @Pattern(regexp = URL, message = URL_MESSAGE) String clientWindowsUrl)
+            implements Mirrors<AppScanSettings> {
     }
 
     public record SonarSettingsDto(
@@ -416,15 +424,19 @@ public record ServiceDto(
             @Size(max = 1000) @Pattern(regexp = URL, message = URL_MESSAGE) String serverUrl,
             @Size(max = 200) String badgeCredentialsId,
             @Size(max = 50) @Pattern(regexp = SCANNER_VERSION, message = SCANNER_VERSION_MESSAGE)
-            String sonarScannerVersion)
+            String sonarScannerVersion,
+            Boolean waitForQualityGate,
+            @Min(1) @Max(1440) Integer qualityGateTimeoutMinutes)
             implements Mirrors<SonarSettings> {
 
         static SonarSettingsDto withScannerVersion(SonarSettingsDto sonar, String version) {
             return sonar == null
-                    ? new SonarSettingsDto(null, null, null, null, null, null, null, null, null, null, null, version)
+                    ? new SonarSettingsDto(null, null, null, null, null, null, null, null, null, null, null, version,
+                            null, null)
                     : new SonarSettingsDto(sonar.projectName, sonar.projectKey, sonar.installationName,
                             sonar.credentialsId, sonar.authTokenCredentialsId, sonar.badgeToken, sonar.addBadges,
-                            sonar.fullBadges, sonar.command, sonar.serverUrl, sonar.badgeCredentialsId, version);
+                            sonar.fullBadges, sonar.command, sonar.serverUrl, sonar.badgeCredentialsId, version,
+                            sonar.waitForQualityGate, sonar.qualityGateTimeoutMinutes);
         }
     }
 

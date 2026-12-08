@@ -183,7 +183,7 @@ No service holds an AppScan API key: the library signs in to AppScan on Cloud wi
 user, `asoc.keyId` and `asoc.token` of its own `resources/com/bbh/devsecops/defaults.yaml`, so a service sets only its
 AppScan application ID, and an imported `asoc.keyId` or `asoc.token` gets a note that it is not imported. A
 service scans one Nexus IQ application. A service whose build is not delivered to Nexus renders
-`deploy.<vm|openshift>.rd.nexusDeliveryEnabled: false`, and the forms then ask for none of the delivery settings. A
+`delivery.nexusDeliveryEnabled: false`, and the forms then ask for none of the delivery settings. A
 service may run a Node.js build as stage 0, before its Gradle or Maven build: `build.node` is rendered only while it is
 enabled, which Flutter refuses, and the Library defaults may give every service a Node.js installation, npm registry and
 `.npmrc` credentials ID under `defaults.build.node`. The Library defaults also name the Gradle and Maven plugin
@@ -212,6 +212,13 @@ commands. On a Linux or macOS agent the SAST scan compiles an Android service wi
 pip, iOS or Flutter service not at all: its IRX is prepared from the sources.
 Every service but a .NET one renders its SonarScanner version as `tools.sonar.sonarScannerVersion`, the Jenkins tool
 `sonar-scanner-cli-<version>` of each analysis with the sonar-scanner CLI.
+A service may set the wait for the result of its SAST scan (`asoc.pollTimeoutMin`, `asoc.pollIntervalSec`), the scan
+client archives of its run (`saClientUtil.Linux`, `saClientUtil.Windows`), its quality gate
+(`tools.sonar.qualityGate.waitForQualityGate`, `tools.sonar.qualityGate.timeoutMinutes`) and a SAST scan name with
+`${GIT_BRANCH}`; left empty, the wait, the archives and the quality gate come from the Library defaults. A Gradle,
+Android or Maven service may stop the pipeline on failing unit tests (`tests.unitTests.failPipelineOnTestFailure`),
+and a Maven or Gradle service on virtual machines may name the snapshot of the run after its project version
+(`delivery.useProjectVersion`).
 
 ## Importing a service from a config file
 
@@ -223,7 +230,8 @@ service from the Library defaults, or to a Library default the service inherits 
 policy, the Node.js installation and npm settings), comes back empty, so the service keeps inheriting it; so do the
 library's own Node.js defaults (`npm ci` then `npm run build`, 30 minutes, the Nexus IQ scan of `package-lock.json`).
 `build.node` without `enabled: true`, or in a Flutter project, comes back switched off with its values.
-`nexusDeliveryEnabled` is read only from the section of the service's own deploy target.
+The Nexus delivery comes back switched off when any of `delivery.enabled`, `delivery.nexusDeliveryEnabled`,
+`deploy.vm.rd.nexusDeliveryEnabled` and `deploy.openshift.rd.nexusDeliveryEnabled` is `false`, as the library reads them.
 The file may hold at most 262,144 characters and 50 projects. A malformed file is refused with the line and column of
 the problem, never with its text; so is a file that names no project setting (a `docker-compose.yml`, for example) or
 holds an alias inside the value it refers to. A `liquibase` project imports its `database` block; database passwords,

@@ -122,6 +122,8 @@ projects:
     baseArtifactName: ledger
     asoc:
       url: https://bbh.cloud.appscan.com
+      pollTimeoutMin: 90
+      pollIntervalSec: 20
       maven:
         goals:
         - compile
@@ -153,6 +155,9 @@ projects:
         authToken: sonar-token
         badgeToken: sqb_1a2b3c
         addBadges: true
+        qualityGate:
+          waitForQualityGate: false
+          timeoutMinutes: 20
         maven:
           goals:
           - sonar:sonar
@@ -172,6 +177,9 @@ projects:
       enabled: true
       targetUrl: https://ledger-uat.testbbh.com
       presenceId: presence-1
+    saClientUtil:
+      Linux: https://downloads.bbh.com/appscan/SAClientUtil-linux.zip
+      Windows: https://downloads.bbh.com/appscan/SAClientUtil-windows.zip
     build:
       buildPath: /opt/maven/bin
       maven:
@@ -244,6 +252,7 @@ projects:
         rootDir: ledger
         reportOutDir: target/unit-reports
         allowEmptyResults: true
+        failPipelineOnTestFailure: true
       maxParallel: 4
       smoke:
         maxParallel: 2

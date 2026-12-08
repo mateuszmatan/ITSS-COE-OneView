@@ -68,6 +68,12 @@ export const liquibaseCompileStep = (tool: BuildTool | null | undefined): boolea
 
 export const scannerVersion = (tool: BuildTool | null | undefined): boolean => !dotnetTool(tool);
 
+export const stopsOnTestFailure = (tool: BuildTool | null | undefined): boolean =>
+  tool === 'GRADLE' || tool === 'MAVEN' || tool === 'ANDROID';
+
+export const namesVersion = (tool: BuildTool | null | undefined): boolean =>
+  tool === 'GRADLE' || tool === 'MAVEN';
+
 export interface ResolvedParameter {
   field: string;
   value: string;
@@ -191,6 +197,7 @@ export interface UnitTestSettings {
   cypressCommand: string | null;
   cypressReportsDir: string | null;
   liquibase: ToolCommand;
+  failPipelineOnTestFailure: boolean;
 }
 
 export interface TestSettings {
@@ -252,6 +259,7 @@ export interface NexusDeliverySettings {
   nugetReleaseSource: string | null;
   nugetReleaseCredentialsId: string | null;
   nugetPackagePattern: string | null;
+  useProjectVersion: boolean;
 }
 
 export interface UrbanCodeSettings {
@@ -346,6 +354,10 @@ export interface AppScanSettings {
   dastEnabled: boolean;
   dastTargetUrl: string | null;
   dastPresenceId: string | null;
+  pollTimeoutMinutes: number | null;
+  pollIntervalSeconds: number | null;
+  clientLinuxUrl: string | null;
+  clientWindowsUrl: string | null;
 }
 
 export interface SonarSettings {
@@ -361,6 +373,8 @@ export interface SonarSettings {
   command: ToolCommand;
   serverUrl: string | null;
   sonarScannerVersion: string | null;
+  waitForQualityGate: boolean | null;
+  qualityGateTimeoutMinutes: number | null;
 }
 
 export interface NexusIqSettings {

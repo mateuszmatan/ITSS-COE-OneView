@@ -194,12 +194,13 @@ public class ServiceEntity extends AuditedEntity {
             @Column(name = "UNIT_TEST_CYPRESS_ENABLED") Boolean cypressEnabled,
             @Column(name = "UNIT_TEST_CYPRESS_COMMAND") String cypressCommand,
             @Column(name = "UNIT_TEST_CYPRESS_REPORTS_DIR") String cypressReportsDir,
-            @EmbeddedColumnNaming("UNIT_TEST_LIQUIBASE_%s") ToolCommandEmbeddable liquibase) {
+            @EmbeddedColumnNaming("UNIT_TEST_LIQUIBASE_%s") ToolCommandEmbeddable liquibase,
+            @Column(name = "UNIT_TEST_FAIL_PIPELINE") Boolean failPipelineOnTestFailure) {
 
         public UnitTestSettingsEmbeddable(ToolCommandEmbeddable command, String resultPattern, String rootDir,
                                           String reportOutDir, Boolean allowEmptyResults, String coverageReportPath) {
             this(command, resultPattern, rootDir, reportOutDir, allowEmptyResults, coverageReportPath, false, null, null,
-                    null);
+                    null, false);
         }
     }
 
@@ -240,7 +241,7 @@ public class ServiceEntity extends AuditedEntity {
             @EmbeddedColumnNaming("PULL_%s") ToolCommandEmbeddable pull, List<String> pullArtifacts,
             String pullOutputDirectory, Boolean releaseEnabled, String releaseRepositoryUrl, String releaseRepositoryId,
             String releaseCredentialsId, String nugetSource, String nugetCredentialsId, String nugetReleaseSource,
-            String nugetReleaseCredentialsId, String nugetPackagePattern) {
+            String nugetReleaseCredentialsId, String nugetPackagePattern, Boolean useProjectVersion) {
     }
 
     @Embeddable
@@ -291,14 +292,19 @@ public class ServiceEntity extends AuditedEntity {
             @EmbeddedColumnNaming("APPSCAN_COMPILE_%s") ToolCommandEmbeddable compileCommand,
             Boolean dastEnabled, String dastTargetUrl, String dastPresenceId,
             @Column(name = "APPSCAN_SCAN_NAME") String scanName,
-            @EmbeddedColumnNaming("APPSCAN_COMPILE_LIQUIBASE_%s") ToolCommandEmbeddable liquibaseCompileCommand) {
+            @EmbeddedColumnNaming("APPSCAN_COMPILE_LIQUIBASE_%s") ToolCommandEmbeddable liquibaseCompileCommand,
+            @Column(name = "APPSCAN_POLL_TIMEOUT_MIN") Integer pollTimeoutMinutes,
+            @Column(name = "APPSCAN_POLL_INTERVAL_SEC") Integer pollIntervalSeconds,
+            @Column(name = "APPSCAN_CLIENT_LINUX_URL") String clientLinuxUrl,
+            @Column(name = "APPSCAN_CLIENT_WINDOWS_URL") String clientWindowsUrl) {
     }
 
     @Embeddable
     public record SonarSettingsEmbeddable(String projectName, String projectKey, String installationName,
             String credentialsId, String authTokenCredentialsId, String badgeToken, Boolean addBadges,
             Boolean fullBadges, ToolCommandEmbeddable command, String serverUrl, String badgeCredentialsId,
-            @Column(name = "SCANNER_VERSION") String sonarScannerVersion) {
+            @Column(name = "SCANNER_VERSION") String sonarScannerVersion, Boolean waitForQualityGate,
+            @Column(name = "QUALITY_GATE_TIMEOUT_MIN") Integer qualityGateTimeoutMinutes) {
     }
 
     @Embeddable

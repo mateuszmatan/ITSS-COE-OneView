@@ -395,6 +395,123 @@ describe('Liquibase steps and the SonarScanner version', () => {
     expect(unitTests.controls.command.controls.tasks.hasError('required')).toBe(true);
   });
 
+  it('stops the pipeline on failing unit tests only for Gradle, Android and Maven, which then need their tasks', () => {
+    const form = createServiceForm(service());
+    const { unitTests } = form.controls;
+    const stop = unitTests.controls.failPipelineOnTestFailure;
+    unitTests.patchValue({ command: { tasks: '' }, resultPattern: '' });
+    expect(stop.value).toBe(false);
+    expect(unitTestsConfigured(form)).toBe(false);
+
+    stop.setValue(true);
+
+    expect(unitTestsConfigured(form)).toBe(true);
+    expect(unitTests.controls.command.controls.tasks.hasError('required')).toBe(true);
+    unitTests.controls.command.controls.tasks.setValue('test');
+    expect(toServiceRequest(form).unitTests.failPipelineOnTestFailure).toBe(true);
+
+    for (const tool of ['MAVEN', 'ANDROID'] as BuildTool[]) {
+      form.controls.build.controls.tool.setValue(tool);
+      expect(stop.enabled).toBe(true);
+      expect(toServiceRequest(form).unitTests.failPipelineOnTestFailure).toBe(true);
+    }
+    for (const tool of ['NPM', 'PIP', 'FLUTTER', 'DOTNET', 'LIQUIBASE'] as BuildTool[]) {
+      form.controls.build.controls.tool.setValue(tool);
+      expect(stop.disabled).toBe(true);
+      expect(toServiceRequest(form).unitTests.failPipelineOnTestFailure).toBe(false);
+    }
+  });
+
+  it('names the snapshot after the project version only for a Maven or Gradle service on a VM', () => {
+    const form = createServiceForm(
+      service({ nexusDelivery: { ...NO_NEXUS_DELIVERY, useProjectVersion: true } }),
+    );
+    const named = form.controls.nexusDelivery.controls.useProjectVersion;
+    expect(named.value).toBe(true);
+    expect(named.enabled).toBe(true);
+    expect(toServiceRequest(form).nexusDelivery?.useProjectVersion).toBe(true);
+
+    form.controls.build.controls.tool.setValue('MAVEN');
+    expect(toServiceRequest(form).nexusDelivery?.useProjectVersion).toBe(true);
+
+    form.controls.build.controls.tool.setValue('NPM');
+    expect(named.enabled).toBe(false);
+    expect(toServiceRequest(form).nexusDelivery?.useProjectVersion).toBe(false);
+
+    form.controls.build.controls.tool.setValue('GRADLE');
+    form.controls.deployment.controls.nexusDeliveryDisabled.setValue(true);
+    expect(named.enabled).toBe(false);
+    form.controls.deployment.controls.nexusDeliveryDisabled.setValue(false);
+    form.controls.deployment.controls.target.setValue('OPENSHIFT');
+    expect(named.enabled).toBe(false);
+    expect(toServiceRequest(form).nexusDelivery?.useProjectVersion).toBe(false);
+  });
+
+  it('keeps the wait for the SAST result, the scan clients and the quality gate of a service, empty by default', () => {
+    const form = createServiceForm(service());
+    const appScan = form.controls.appScan.controls;
+    const sonar = form.controls.sonar.controls;
+    expect(toServiceRequest(form).appScan).toMatchObject({
+      pollTimeoutMinutes: null,
+      pollIntervalSeconds: null,
+      clientLinuxUrl: null,
+      clientWindowsUrl: null,
+    });
+    expect(toServiceRequest(form).sonar).toMatchObject({
+      waitForQualityGate: null,
+      qualityGateTimeoutMinutes: null,
+    });
+
+    appScan.pollTimeoutMinutes.setValue(90);
+    appScan.pollIntervalSeconds.setValue(20);
+    appScan.clientLinuxUrl.setValue('https://downloads.bbh.com/appscan/linux.zip');
+    appScan.clientWindowsUrl.setValue('https://downloads.bbh.com/appscan/windows.zip');
+    sonar.waitForQualityGate.setValue(false);
+    sonar.qualityGateTimeoutMinutes.setValue(20);
+
+    expect(
+      [
+        appScan.pollTimeoutMinutes,
+        appScan.pollIntervalSeconds,
+        appScan.clientLinuxUrl,
+        appScan.clientWindowsUrl,
+        sonar.waitForQualityGate,
+        sonar.qualityGateTimeoutMinutes,
+      ].every((control) => control.valid),
+    ).toBe(true);
+    expect(toServiceRequest(form).appScan).toMatchObject({
+      pollTimeoutMinutes: 90,
+      pollIntervalSeconds: 20,
+      clientLinuxUrl: 'https://downloads.bbh.com/appscan/linux.zip',
+      clientWindowsUrl: 'https://downloads.bbh.com/appscan/windows.zip',
+    });
+    expect(toServiceRequest(form).sonar).toMatchObject({
+      waitForQualityGate: false,
+      qualityGateTimeoutMinutes: 20,
+    });
+
+    appScan.pollTimeoutMinutes.setValue(0);
+    appScan.pollIntervalSeconds.setValue(3601);
+    appScan.clientLinuxUrl.setValue('nexus/linux.zip');
+    sonar.qualityGateTimeoutMinutes.setValue(1441);
+    expect(appScan.pollTimeoutMinutes.hasError('min')).toBe(true);
+    expect(appScan.pollIntervalSeconds.hasError('max')).toBe(true);
+    expect(appScan.clientLinuxUrl.hasError('pattern')).toBe(true);
+    expect(sonar.qualityGateTimeoutMinutes.hasError('max')).toBe(true);
+  });
+
+  it('accepts ${GIT_BRANCH} in the SAST scan name, and no other placeholder', () => {
+    const scanName = createServiceForm(service()).controls.appScan.controls.scanName;
+    scanName.setValue('cert-gui-${GIT_BRANCH}');
+    expect(scanName.valid).toBe(true);
+    scanName.setValue('${GIT_BRANCH}');
+    expect(scanName.valid).toBe(true);
+    scanName.setValue('cert-${BUILD_NUMBER}');
+    expect(scanName.hasError('pattern')).toBe(true);
+    scanName.setValue('cert/gui');
+    expect(scanName.hasError('pattern')).toBe(true);
+  });
+
   it('round-trips the steps and the SonarScanner version of a stored Maven service', () => {
     const stored = withSteps();
 
@@ -1372,6 +1489,7 @@ describe('toServiceRequest', () => {
       nugetReleaseSource: null,
       nugetReleaseCredentialsId: null,
       nugetPackagePattern: null,
+      useProjectVersion: false,
     });
   });
 

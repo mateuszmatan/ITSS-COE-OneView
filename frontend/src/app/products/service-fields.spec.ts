@@ -1162,6 +1162,34 @@ describe('ServiceFields', () => {
         'cypress/coverage-reports',
       );
     });
+
+    it.each<[BuildTool, boolean]>([
+      ['GRADLE', true],
+      ['MAVEN', true],
+      ['ANDROID', true],
+      ['NPM', false],
+      ['FLUTTER', false],
+      ['DOTNET', false],
+    ])('offers a %s service the stop on failing unit tests: %s', async (tool, offered) => {
+      await render(service({ build: { ...service().build, tool } }));
+      await open('Unit tests and coverage');
+      const box = checkboxOf(pane(), 'Stop the pipeline when the unit tests fail');
+
+      if (!offered) {
+        expect(box).toBeUndefined();
+        return;
+      }
+      expect(text(box.closest('ov-checkbox'))).toContain(
+        'tests.unitTests.failPipelineOnTestFailure',
+      );
+      expect(helpOf(box.closest('ov-checkbox')!)).toContain('the stage turns orange');
+
+      box.click();
+      await fixture.whenStable();
+
+      expect(form.controls.unitTests.controls.failPipelineOnTestFailure.value).toBe(true);
+      expect(toServiceRequest(form).unitTests.failPipelineOnTestFailure).toBe(true);
+    });
   });
 
   describe('Deployment', () => {
@@ -1251,6 +1279,36 @@ describe('ServiceFields', () => {
       expect(text(pane())).not.toContain('delivery.release.repositoryId');
       expect(fieldOf(pane(), 'Gradle tasks')).toBeNull();
     });
+
+    it.each<BuildTool>(['GRADLE', 'MAVEN'])(
+      'lets a %s service name the snapshot after its project version, in the Delivery block',
+      async (tool) => {
+        await render(service({ build: { ...service().build, tool } }));
+        await open('Deployment');
+        const box = checkboxOf(pane(), 'Name the snapshot after the project version');
+
+        expect(box.closest('.block')?.querySelector('h4')?.textContent).toBe('Delivery');
+        expect(text(box.closest('ov-checkbox'))).toContain('delivery.useProjectVersion');
+        expect(helpOf(box.closest('ov-checkbox')!)).toContain(
+          tool === 'GRADLE' ? 'build.gradle, build.gradle.kts or gradle.properties' : 'pom.xml',
+        );
+
+        box.click();
+        await fixture.whenStable();
+
+        expect(toServiceRequest(form).nexusDelivery?.useProjectVersion).toBe(true);
+      },
+    );
+
+    it.each<BuildTool>(['NPM', 'PIP'])(
+      'does not offer a %s service a snapshot named after its project version',
+      async (tool) => {
+        await render(service({ build: { ...service().build, tool, javaPath: null } }));
+        await open('Deployment');
+
+        expect(checkboxOf(pane(), 'Name the snapshot after the project version')).toBeUndefined();
+      },
+    );
 
     it('shows the release of a Maven service with its server ID and the Library defaults it inherits', async () => {
       const settings = globalSettings();
@@ -1462,7 +1520,72 @@ describe('ServiceFields', () => {
         expect(fieldOf(pane(), label)?.closest('ov-advanced-settings'), label).not.toBeNull(),
       );
       expect(text(pane().querySelector('ov-advanced-settings .panel-description'))).toBe(
-        'Scan name, scanned folders, AppScan client and the options of the static scan',
+        'Scan name, scanned folders, AppScan client, the wait for the result and the options of the static scan',
+      );
+    });
+
+    it('keeps the wait for the SAST result and the scan clients under Advanced settings, with the Library defaults as placeholders', async () => {
+      await render();
+      await open('AppScan SAST and DAST');
+      const fields = {
+        'Longest wait for the SAST result (minutes)': 'asoc.pollTimeoutMin',
+        'Check for the SAST result every (seconds)': 'asoc.pollIntervalSec',
+        'Scan client download for Linux': 'saClientUtil.Linux',
+        'Scan client download for Windows': 'saClientUtil.Windows',
+      };
+
+      Object.entries(fields).forEach(([label, key]) => {
+        const field = fieldOf(pane(), label);
+        expect(field?.closest('ov-advanced-settings'), label).not.toBeNull();
+        expect(text(field), label).toContain(key);
+        expect(helpOf(field!), label).not.toBe('');
+      });
+      expect(text(fieldOf(pane(), 'Longest wait for the SAST result (minutes)'))).toContain(
+        'Library default: 50',
+      );
+      expect(text(fieldOf(pane(), 'Check for the SAST result every (seconds)'))).toContain(
+        'Library default: 30',
+      );
+      expect(inputOf(pane(), 'Scan client download for Linux').placeholder).toBe(
+        'https://tools.bbh.com/nexus/SAClientUtil_Linux.zip',
+      );
+      expect(helpOf(fieldOf(pane(), 'Scan client download for Windows')!)).toContain(
+        'in a run of several services the first service decides',
+      );
+
+      const timeout = inputOf(pane(), 'Longest wait for the SAST result (minutes)');
+      timeout.value = '90';
+      timeout.dispatchEvent(new Event('input'));
+      const linux = inputOf(pane(), 'Scan client download for Linux');
+      linux.value = 'https://downloads.bbh.com/appscan/linux.zip';
+      linux.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+
+      expect(toServiceRequest(form).appScan).toMatchObject({
+        pollTimeoutMinutes: 90,
+        clientLinuxUrl: 'https://downloads.bbh.com/appscan/linux.zip',
+      });
+    });
+
+    it('takes ${GIT_BRANCH} in the SAST scan name and says what it becomes', async () => {
+      await render();
+      await open('AppScan SAST and DAST');
+      const name = inputOf(pane(), 'SAST scan name');
+      name.value = 'cert-gui-${GIT_BRANCH}';
+      name.dispatchEvent(new Event('input'));
+      name.dispatchEvent(new Event('blur'));
+      await fixture.whenStable();
+
+      expect(fieldOf(pane(), 'SAST scan name')?.querySelector('ov-error')).toBeNull();
+      expect(helpOf(fieldOf(pane(), 'SAST scan name')!)).toContain(
+        'replaced by the branch of the run without origin/',
+      );
+
+      name.value = 'cert-${BUILD_NUMBER}';
+      name.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      expect(text(fieldOf(pane(), 'SAST scan name')?.querySelector('ov-error'))).toBe(
+        "Letters, digits, '.', '_', '-' and ${GIT_BRANCH} only",
       );
     });
 
@@ -1665,8 +1788,8 @@ describe('ServiceFields', () => {
         expect(version.closest('ov-advanced-settings')).not.toBeNull();
         expect(text(pane().querySelector('ov-advanced-settings .panel-description'))).toBe(
           tool === 'FLUTTER'
-            ? 'Tokens, scanner credentials, server, SonarScanner version and badges'
-            : 'Tokens, scanner credentials, server, SonarScanner version, badges and analysis command options',
+            ? 'Tokens, scanner credentials, server, SonarScanner version, badges and quality gate'
+            : 'Tokens, scanner credentials, server, SonarScanner version, badges, quality gate and analysis command options',
         );
         expect(text(version)).toContain('tools.sonar.sonarScannerVersion');
         expect(helpOf(version)).toContain('sonar-scanner-cli-5.0.1.3006');
@@ -1693,11 +1816,35 @@ describe('ServiceFields', () => {
 
         expect(fieldOf(pane(), 'SonarScanner version')).toBeNull();
         expect(text(pane().querySelector('ov-advanced-settings .panel-description'))).toBe(
-          'Tokens, scanner credentials, server, badges and analysis command options',
+          'Tokens, scanner credentials, server, badges, quality gate and analysis command options',
         );
         expect(form.controls.sonar.controls.sonarScannerVersion.disabled).toBe(true);
       },
     );
+
+    it('waits for the quality gate as the Library defaults say unless the service chooses, and for as long', async () => {
+      await render();
+      await open('SonarQube');
+      const wait = selectOf(pane(), 'Wait for the quality gate');
+
+      expect(
+        fieldOf(pane(), 'Wait for the quality gate')?.closest('ov-advanced-settings'),
+      ).not.toBeNull();
+      expect(optionsOf(wait)).toEqual(['Library default', 'Wait', 'Do not wait']);
+      expect(text(fieldOf(pane(), 'Wait for the quality gate'))).toContain(
+        'tools.sonar.qualityGate.waitForQualityGate',
+      );
+      expect(text(fieldOf(pane(), 'Wait for the quality gate'))).toContain('Library default: wait');
+      expect(text(fieldOf(pane(), 'Longest wait for the quality gate (minutes)'))).toContain(
+        'Library default: 5',
+      );
+
+      choose(wait, 'Do not wait');
+      await fixture.whenStable();
+
+      expect(form.controls.sonar.controls.waitForQualityGate.value).toBe(false);
+      expect(toServiceRequest(form).sonar.waitForQualityGate).toBe(false);
+    });
 
     it('keeps the SonarScanner version of a Flutter service out of the Flutter section', async () => {
       const stored = service();
