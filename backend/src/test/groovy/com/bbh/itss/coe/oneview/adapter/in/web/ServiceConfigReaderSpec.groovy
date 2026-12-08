@@ -1427,7 +1427,7 @@ class ServiceConfigReaderSpec extends Specification {
         def certScanner = product(services: [[name: 'gui', id: 10L, settings: MAVEN_VM]])
         Map config = builder.pipelineConfig(certScanner, certScanner.services()[0], pipeline(type: type,
                 agentLabels: ['linux-agent', 'docker'], extendedPipelineJob: 'CERT/gui-extended',
-                securityPipelineJob: 'CERT/gui-security'))
+                securityPipelineJob: 'CERT/gui-security', optionalSteps: ['sast', 'performanceTests']))
 
         when:
         def result = imported(new Yaml().dump(config))
@@ -1439,10 +1439,10 @@ class ServiceConfigReaderSpec extends Specification {
         asRun(rendered(result.services()[0])) == asRun(builder.productConfig(certScanner))
 
         where:
-        type     || notes                                             | serviceNotes
-        SECURITY || []                                                | [problem('jenkins.pipeline.extendedPipeline', PIPELINE)]
-        EXTENDED || [problem('pipeline.securityPipeline', PIPELINE)] | []
-        NEXUS_IQ || []                                                | []
+        type     || notes                                                                                     | serviceNotes
+        SECURITY || [problem('pipeline.optionalSteps', PIPELINE)]                                             | [problem('jenkins.pipeline.extendedPipeline', PIPELINE)]
+        EXTENDED || [problem('pipeline.securityPipeline', PIPELINE), problem('pipeline.optionalSteps', PIPELINE)] | []
+        NEXUS_IQ || []                                                                                        | []
     }
 
     def "a file of one project is named by the request or by its pipeline section, and its defaults fill in what it lacks"() {

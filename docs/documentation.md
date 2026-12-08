@@ -1058,7 +1058,10 @@ A Liquibase service with database changes takes the Full, Security, Extended and
 | Jenkins job | The path of the job, for example `DevSecOps/CERT/backend-api-full`, or its full address. The portal links the pipeline and its runs to it. It is not written to `devsecops_config.yaml`. |
 | Extended pipeline job | Security only, optional: the Extended pipeline started after the scans. Written as `jenkins.pipeline.extendedPipeline`. |
 | Security pipeline job | Extended only: the Security pipeline whose build this pipeline deploys and tests. Written as `pipeline.securityPipeline`. |
+| Steps a pipeline of its own design may leave out | Optional, only for a Jenkinsfile built with `devSecOpsStepApi`. The release gate of such a pipeline refuses the release to Nexus and the deployment to the higher test region while a step of the pipeline type has not run in the build; the steps chosen here may be left out. The list offers the steps of the type: Unit tests (`unitTests`), Dependencies scan (`dependenciesScan`), SAST (`sast`) and SonarQube (`sonarQube`) for a Security pipeline; Deployment to the lower test region (`lowerRegionDeployment`), Regression tests (`regressionTests`), Smoke tests (`smokeTests`), Performance tests (`performanceTests`) and DAST (`dast`) for an Extended pipeline; all nine for a Full pipeline; SAST for a SAST scanning pipeline and the Dependencies scan for a Nexus IQ GoldenFix pipeline. Written as `pipeline.optionalSteps` when a step is chosen. The five pipelines of the library run every step and do not read it. |
 | Description | A note for the people who look after the pipeline. It is not written to `devsecops_config.yaml`. |
+
+The pipeline page lists the steps a pipeline may leave out under *Steps it may leave out*. A change is recorded in the action history as *Updated pipeline*. The API takes them as `optionalSteps` of the pipeline request: a step that is not of the pipeline type is dropped, a name the release gate does not know is refused with 400, and a request without the field leaves out no step.
 
 ### Pipeline keys
 
@@ -1761,6 +1764,7 @@ This chapter lists every field that writes to `devsecops_config.yaml`. The colum
 | Pipeline type | `pipeline.type`, `pipeline.entryPoint` | |
 | Extended pipeline job (Security) | `jenkins.pipeline.extendedPipeline` | under the service |
 | Security pipeline job (Extended) | `pipeline.securityPipeline` | |
+| Steps a pipeline of its own design may leave out | `pipeline.optionalSteps` | only the steps of the pipeline type; read only by a Jenkinsfile built with `devSecOpsStepApi` |
 
 ### General
 

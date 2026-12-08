@@ -292,7 +292,8 @@ final class Fixtures {
 
     static PipelineSettings pipelineSettings(Map args = [:]) {
         new PipelineSettings(args.agentLabels as List<String> ?: ['linux-agent'], args.extendedPipelineJob as String,
-                args.securityPipelineJob as String, args.jenkinsJob as String, args.description as String)
+                args.securityPipelineJob as String, args.jenkinsJob as String, args.description as String,
+                args.optionalSteps as List<String>)
     }
 
     static PipelineKey activeKey(Map args = [:]) {

@@ -6,7 +6,13 @@ import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, map, of } from 'rxjs';
 import { MonitoringApi, PipelinesApi, ProductsApi, SettingsApi } from '../core/api';
-import { PIPELINE_TYPES, Pipeline, PipelineType, pipelineTypeLabel } from '../core/models';
+import {
+  PIPELINE_TYPES,
+  Pipeline,
+  PipelineType,
+  gateStepLabels,
+  pipelineTypeLabel,
+} from '../core/models';
 import { PIPELINES, adminProduct, monitoringPipeline } from '../core/sections';
 import { MetricsBanner } from '../monitoring/metrics-banner';
 import { RunGrid } from '../monitoring/run-grid';
@@ -257,6 +263,18 @@ const RECENT_DECORATIONS = 20;
                   <dd>
                     <span class="mono">{{ p.securityPipelineJob }}</span>
                     <span class="explain">Whose build this pipeline deploys and tests</span>
+                  </dd>
+                </div>
+              }
+              @if (leftOut(p); as steps) {
+                <div>
+                  <dt>Steps it may leave out</dt>
+                  <dd>
+                    {{ steps }}
+                    <span class="explain"
+                      >The release gate of a Jenkinsfile built with devSecOpsStepApi does not wait
+                      for them</span
+                    >
                   </dd>
                 </div>
               }
@@ -531,6 +549,10 @@ export class PipelinePage {
 
   protected typeDescription(type: PipelineType): string {
     return PIPELINE_TYPES.find((option) => option.value === type)?.description ?? '';
+  }
+
+  protected leftOut(pipeline: Pipeline): string {
+    return listed(gateStepLabels(pipeline.optionalSteps));
   }
 
   protected earlierKeys(pipeline: Pipeline): number {

@@ -85,6 +85,7 @@ public class PipelineEntity extends AuditedEntity {
     @Embeddable
     public record PipelineSettingsEmbeddable(
             @Convert(converter = DelimitedListConverter.Commas.class) List<String> agentLabels,
-            String extendedPipelineJob, String securityPipelineJob, String jenkinsJob, String description) {
+            String extendedPipelineJob, String securityPipelineJob, String jenkinsJob, String description,
+            @Convert(converter = DelimitedListConverter.Commas.class) List<String> optionalSteps) {
     }
 }

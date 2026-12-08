@@ -1,6 +1,7 @@
 package com.bbh.itss.coe.oneview.frontend.regression
 
 import com.bbh.itss.coe.oneview.frontend.support.StubResponse
+import com.microsoft.playwright.options.SelectOption
 
 import java.util.regex.Pattern
 
@@ -75,12 +76,16 @@ class PipelineKeysSpec extends ProductPageSpecification {
         then:
         assertThat(input(dialog(), 'Jenkins job')).hasValue('DevSecOps/CERTSCANNER/gui-security')
         assertThat(input(dialog(), 'Jenkins agents')).hasValue('linux-agent')
+        input(dialog(), 'Steps a pipeline of its own design may leave out').locator('option').allTextContents()*.trim() ==
+                ['Unit tests', 'Dependencies scan (Nexus IQ)', 'SAST (AppScan)', 'SonarQube']
 
         when:
         input(dialog(), 'Jenkins agents').fill('linux-agent, docker')
         input(dialog(), 'Jenkins job').fill('DevSecOps/CERTSCANNER/gui-security')
         input(dialog(), 'Extended pipeline job').fill('DevSecOps/../gui-extended')
         input(dialog(), 'Description').fill('Nightly security scan')
+        input(dialog(), 'Steps a pipeline of its own design may leave out')
+                .selectOption([new SelectOption().setLabel('SonarQube'), new SelectOption().setLabel('Unit tests')] as SelectOption[])
         dialogButton('Add pipeline').click()
 
         then:
@@ -107,7 +112,7 @@ class PipelineKeysSpec extends ProductPageSpecification {
                 type               : 'SECURITY', agentLabels: ['linux-agent', 'docker'],
                 extendedPipelineJob: 'DevSecOps/CERTSCANNER/gui-extended', securityPipelineJob: null,
                 jenkinsJob         : 'DevSecOps/CERTSCANNER/gui-security-scan', description: 'Nightly security scan',
-                version            : null]
+                version            : null, optionalSteps: ['unitTests', 'sonarQube']]
         assertThat(pipelineTypes('gui')).hasText(['Full pipeline', 'Security pipeline', 'SAST scanning pipeline'] as String[])
         assertThat(keyOf('gui', 'Security')).hasText(hint(keyValue(30)))
         assertThat(snackBar()).containsText('Security pipeline added to gui')

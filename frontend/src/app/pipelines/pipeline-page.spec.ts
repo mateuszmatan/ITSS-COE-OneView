@@ -523,6 +523,20 @@ describe('PipelinePage', () => {
     expect(text(toast())).toContain('Jenkinsfile copied to the clipboard');
   });
 
+  it('names the steps a Jenkinsfile built with devSecOpsStepApi may leave out', async () => {
+    await load(
+      pipeline({
+        keys: [pipeline().activeKey!],
+        optionalSteps: ['performanceTests', 'unitTests', 'dast'],
+      }),
+    );
+
+    expect(text(fact('Steps it may leave out'))).toBe(
+      'Unit tests, Performance tests and DAST (AppScan) The release gate of a Jenkinsfile built with devSecOpsStepApi does not wait for them',
+    );
+    expect([...page().querySelectorAll('.rows dt')].map(text)).toContain('Steps it may leave out');
+  });
+
   it('saves the settings in the pipeline dialog', async () => {
     await load();
     open.mockReturnValueOnce(closed(pipeline({ agentLabels: ['docker'] })));

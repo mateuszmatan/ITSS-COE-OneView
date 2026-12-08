@@ -434,6 +434,17 @@ with who, what, when and the result, and shown under Action history.
 - Changeset 055 adds the optional column `APOLLO_ID` to `DSO_PRODUCT` with the unique constraint
   `UK_DSO_PRODUCT_APOLLO_ID`, in two changesets of one statement each. Every product starts without an Apollo ID, and
   a request without `apolloId` keeps saving a product as before. A rollback drops the constraint and the column.
+- Changeset 056 adds to `DSO_SERVICE` the columns of the settings that came with the corrections made at BBH
+  (`UNIT_TEST_FAIL_PIPELINE`, `NEXUS_DELIVERY_USE_PROJECT_VERSION`, `APPSCAN_POLL_TIMEOUT_MIN`,
+  `APPSCAN_POLL_INTERVAL_SEC`, `APPSCAN_CLIENT_LINUX_URL`, `APPSCAN_CLIENT_WINDOWS_URL`, `SONAR_WAIT_FOR_QUALITY_GATE`,
+  `SONAR_QUALITY_GATE_TIMEOUT_MIN`) and the check `CK_DSO_SERVICE_BBH_SETTINGS`, in two changesets of one statement
+  each. Every service starts with both switches off and the other values empty, which follow the Library defaults, and
+  renders as before; a request without the new fields saves a service as before. A rollback drops the check and the
+  columns.
+- Changeset 057 adds the optional column `OPTIONAL_STEPS` to `DSO_PIPELINE`: the steps of its type that a pipeline
+  built with `devSecOpsStepApi` may leave out. Every pipeline starts without one, so the release gate of such a
+  pipeline waits for every step of its type, and renders as before; a request without `optionalSteps` saves a pipeline
+  that leaves out no step. A rollback drops the column.
 - The separate flow *Create a pipeline step by step* (`/pipelines/new`) is gone; Self-service does what it did. The
   calls `POST /api/catalog/inspect-repo` and `POST /api/pipeline-setup/jenkins-job` (the read of an existing Jenkins
   job) are removed with it: `POST /api/pipeline-setup/sources` reads the sources, and

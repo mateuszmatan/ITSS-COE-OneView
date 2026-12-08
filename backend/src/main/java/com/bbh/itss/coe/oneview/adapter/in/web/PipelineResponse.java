@@ -17,7 +17,7 @@ public record PipelineResponse(Long id, Long productId, String productCode, Stri
                                String extendedPipelineJob, String securityPipelineJob, String jenkinsJob,
                                String jenkinsJobUrl, String description, boolean enabled, KeyResponse activeKey,
                                String influxProjectTag, String influxEnv, long version, Instant createdAt,
-                               Instant updatedAt, List<KeyResponse> keys) {
+                               Instant updatedAt, List<KeyResponse> keys, List<String> optionalSteps) {
 
     public static PipelineResponse summary(PipelineView view) {
         return of(view, KeyResponse::from, null);
@@ -41,7 +41,7 @@ public record PipelineResponse(Long id, Long productId, String productCode, Stri
                 settings.agentLabels(), settings.extendedPipelineJob(), settings.securityPipelineJob(),
                 settings.jenkinsJob(), view.jenkinsJobUrl(), settings.description(), pipeline.isEnabled(),
                 pipeline.activeKey().map(activeKey).orElse(null), tag.project(), tag.env(), pipeline.version(),
-                pipeline.createdAt(), pipeline.updatedAt(), keys);
+                pipeline.createdAt(), pipeline.updatedAt(), keys, settings.optionalSteps());
     }
 
     public record KeyResponse(Long id, String value, String hint, KeyStatus status, Instant issuedAt, Instant revokedAt,

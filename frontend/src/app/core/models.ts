@@ -617,6 +617,7 @@ export interface Pipeline {
   updatedAt: string;
   keys: PipelineKey[] | null;
   version: number;
+  optionalSteps?: GateStep[];
 }
 
 export interface PipelineRequest {
@@ -627,6 +628,7 @@ export interface PipelineRequest {
   jenkinsJob: string | null;
   description: string | null;
   version: number | null;
+  optionalSteps: GateStep[];
 }
 
 export interface ServicePipelines {
@@ -986,6 +988,53 @@ export const PIPELINE_TYPES: { value: PipelineType; label: string; description: 
       "Nexus IQ dependency scan; GoldenFix opens a pull request with safe versions in the service's Bitbucket repository",
   },
 ];
+
+export type GateStep =
+  | 'unitTests'
+  | 'dependenciesScan'
+  | 'sast'
+  | 'sonarQube'
+  | 'lowerRegionDeployment'
+  | 'regressionTests'
+  | 'smokeTests'
+  | 'performanceTests'
+  | 'dast';
+
+export const GATE_STEPS: { value: GateStep; label: string }[] = [
+  { value: 'unitTests', label: 'Unit tests' },
+  { value: 'dependenciesScan', label: 'Dependencies scan (Nexus IQ)' },
+  { value: 'sast', label: 'SAST (AppScan)' },
+  { value: 'sonarQube', label: 'SonarQube' },
+  { value: 'lowerRegionDeployment', label: 'Deployment to the lower test region' },
+  { value: 'regressionTests', label: 'Regression tests' },
+  { value: 'smokeTests', label: 'Smoke tests' },
+  { value: 'performanceTests', label: 'Performance tests' },
+  { value: 'dast', label: 'DAST (AppScan)' },
+];
+
+const STATIC_STEPS: readonly GateStep[] = ['unitTests', 'dependenciesScan', 'sast', 'sonarQube'];
+const EXTENDED_STEPS: readonly GateStep[] = [
+  'lowerRegionDeployment',
+  'regressionTests',
+  'smokeTests',
+  'performanceTests',
+  'dast',
+];
+const STEPS_OF_TYPE: Record<PipelineType, readonly GateStep[]> = {
+  FULL: [...STATIC_STEPS, ...EXTENDED_STEPS],
+  SECURITY: STATIC_STEPS,
+  EXTENDED: EXTENDED_STEPS,
+  SAST: ['sast'],
+  NEXUS_IQ: ['dependenciesScan'],
+};
+
+export function gateSteps(type: PipelineType): { value: GateStep; label: string }[] {
+  return GATE_STEPS.filter((step) => STEPS_OF_TYPE[type].includes(step.value));
+}
+
+export function gateStepLabels(steps: readonly GateStep[] | undefined): string[] {
+  return GATE_STEPS.filter((step) => (steps ?? []).includes(step.value)).map((step) => step.label);
+}
 
 export function pipelineTypeLabel(type: PipelineType): string {
   return labelOf(PIPELINE_TYPES, type);

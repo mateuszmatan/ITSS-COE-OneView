@@ -1103,9 +1103,11 @@ devSecOpsNexusIqGoldenFixPipeline(<span class="k">pipelineKeys</span>: [
 <tr><td>Jenkins job</td><td>The path of the job, for example <code>DevSecOps/CERT/backend-api-full</code>, or its full address. The portal links the pipeline and its runs to it. It is not written to <code>devsecops_config.yaml</code>.</td></tr>
 <tr><td>Extended pipeline job</td><td>Security only, optional: the Extended pipeline started after the scans. Written as <code>jenkins.pipeline.extendedPipeline</code>.</td></tr>
 <tr><td>Security pipeline job</td><td>Extended only: the Security pipeline whose build this pipeline deploys and tests. Written as <code>pipeline.securityPipeline</code>.</td></tr>
+<tr><td>Steps a pipeline of its own design may leave out</td><td>Optional, only for a Jenkinsfile built with <code>devSecOpsStepApi</code>. The release gate of such a pipeline refuses the release to Nexus and the deployment to the higher test region while a step of the pipeline type has not run in the build; the steps chosen here may be left out. The list offers the steps of the type: Unit tests (<code>unitTests</code>), Dependencies scan (<code>dependenciesScan</code>), SAST (<code>sast</code>) and SonarQube (<code>sonarQube</code>) for a Security pipeline; Deployment to the lower test region (<code>lowerRegionDeployment</code>), Regression tests (<code>regressionTests</code>), Smoke tests (<code>smokeTests</code>), Performance tests (<code>performanceTests</code>) and DAST (<code>dast</code>) for an Extended pipeline; all nine for a Full pipeline; SAST for a SAST scanning pipeline and the Dependencies scan for a Nexus IQ GoldenFix pipeline. Written as <code>pipeline.optionalSteps</code> when a step is chosen. The five pipelines of the library run every step and do not read it.</td></tr>
 <tr><td>Description</td><td>A note for the people who look after the pipeline. It is not written to <code>devsecops_config.yaml</code>.</td></tr>
 </tbody>
 </table>
+<p>The pipeline page lists the steps a pipeline may leave out under <em>Steps it may leave out</em>. A change is recorded in the action history as <em>Updated pipeline</em>. The API takes them as <code>optionalSteps</code> of the pipeline request: a step that is not of the pipeline type is dropped, a name the release gate does not know is refused with 400, and a request without the field leaves out no step.</p>
 <h3 id="pipeline-keys">Pipeline keys</h3>
 <p>Each pipeline has one active key. The pipeline page and the product page show the key hidden. Use &quot;Show key&quot; and &quot;Copy key&quot;.</p>
 <table>
@@ -1868,6 +1870,7 @@ devSecOpsPipeline(<span class="k">pipelineKey</span>: <span class="s">'&lt;key f
 <tr><td>Pipeline type</td><td><code>pipeline.type</code>, <code>pipeline.entryPoint</code></td><td></td></tr>
 <tr><td>Extended pipeline job (Security)</td><td><code>jenkins.pipeline.extendedPipeline</code></td><td>under the service</td></tr>
 <tr><td>Security pipeline job (Extended)</td><td><code>pipeline.securityPipeline</code></td><td></td></tr>
+<tr><td>Steps a pipeline of its own design may leave out</td><td><code>pipeline.optionalSteps</code></td><td>only the steps of the pipeline type; read only by a Jenkinsfile built with <code>devSecOpsStepApi</code></td></tr>
 </tbody>
 </table>
 <h3 id="general">General</h3>

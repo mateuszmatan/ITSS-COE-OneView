@@ -586,6 +586,14 @@ What the Jenkinsfile of a repository says about its pipeline, as far as its text
 
 The kinds of Jenkins job OneView creates.
 
+### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/pipeline/PipelineSettings.java`
+
+- `optionalSteps`: The steps of the pipeline type that a Jenkinsfile built with devSecOpsStepApi may leave out; the release gate of such a pipeline waits for every other step of the type. `forType()` keeps those of the type, in its order; a pipeline without them leaves out none.
+
+### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/pipeline/PipelineType.java`
+
+- `gateSteps()`: The steps of devSecOpsStepApi whose stages the release gate of a pipeline of this type needs in the build, the same lists as `_requireSteps` of the step API on the `main` branch of the library: the static steps for Security, the extended steps for Extended, both for Full, `sast` for SAST scanning and `dependenciesScan` for Nexus IQ GoldenFix.
+
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/qa/QualityDefaults.java`
 
 The quality targets of BBH, which every application of the QM Metric Tool has unless it sets its own. The version is `null` while the targets have never been saved.
@@ -883,6 +891,8 @@ A rendered config as the DSOEnhanced library reads it.
 ### `frontend/src/app/monitoring/monitoring-overview.ts`
 
 - `scoped`: The products of the chosen business service or application, or every product.
+- `gateSteps()`: The steps of the release gate of a pipeline built with devSecOpsStepApi that a pipeline of the type has, the same lists as `PipelineType.gateSteps()` of the backend.
+- `optionalSteps`: The steps of its type that a Jenkinsfile built with devSecOpsStepApi may leave out; missing in a pipeline read from an older portal, which leaves out none.
 
 ### `frontend/src/app/pipelines/pipeline-page.ts`
 
@@ -942,6 +952,10 @@ A rendered config as the DSOEnhanced library reads it.
 ### `frontend/src/app/products/openshift-target-fields.ts`
 
 - `openShiftFields`: Every field of the target of a region.
+
+### `frontend/src/app/products/pipeline-dialog.ts`
+
+- `ofType()`: The chosen steps that the pipeline type has, in its order: the dialog drops the others when the type of a new pipeline changes and before it saves.
 
 ### `frontend/src/app/products/product-detail.ts`
 

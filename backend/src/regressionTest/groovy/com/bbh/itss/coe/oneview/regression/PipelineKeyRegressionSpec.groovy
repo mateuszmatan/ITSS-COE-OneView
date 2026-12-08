@@ -236,6 +236,31 @@ class PipelineKeyRegressionSpec extends OneViewSpecification {
         config.projects.gui.jenkins.pipeline.extendedPipeline == "$code/gui-extended"
     }
 
+    def "a pipeline names the steps of its type that a pipeline of its own design may leave out, and only those"() {
+        when:
+        def extended = pipelineFor(gui, pipeline(type: 'EXTENDED', securityPipelineJob: "$code/gui-security",
+                optionalSteps: ['performanceTests', 'sast', 'smokeTests']))
+        def config = new Yaml().load(api.get("/api/dso/config/$extended.activeKey.value").body) as Map
+
+        then:
+        extended.optionalSteps == ['smokeTests', 'performanceTests']
+        config.pipeline.optionalSteps == ['smokeTests', 'performanceTests']
+
+        when:
+        def unknown = api.put("/api/pipelines/$extended.id", pipeline(type: 'EXTENDED', version: extended.version,
+                securityPipelineJob: "$code/gui-security", optionalSteps: ['nightlyTests']))
+        def cleared = api.put("/api/pipelines/$extended.id", pipeline(type: 'EXTENDED', version: extended.version,
+                securityPipelineJob: "$code/gui-security"))
+        def rendered = new Yaml().load(api.get("/api/dso/config/$extended.activeKey.value").body) as Map
+
+        then:
+        unknown.status == 400
+        unknown.json.errors*.field == ['optionalSteps[0]']
+        cleared.status == 200
+        cleared.json.optionalSteps == []
+        !(rendered.pipeline as Map).containsKey('optionalSteps')
+    }
+
     def "the Nexus IQ GoldenFix pipeline links no other job and reads its runs under its own project tag"() {
         when:
         def nexusIq = pipelineFor(gui, pipeline(type: 'NEXUS_IQ', jenkinsJob: "DevSecOps/$code/gui-nexusiq",

@@ -83,9 +83,9 @@ class PipelinePersistenceAdapterSpec extends Specification {
         loaded.keys()*.value() == ['key-1']
         loaded.keys()[0].status() == ACTIVE
         loaded.keys()[0].issuedAt() == ISSUED
-        jdbc.queryForMap('SELECT PIPELINE_TYPE, AGENT_LABELS, EXTENDED_PIPELINE_JOB, JENKINS_JOB FROM DSO_PIPELINE') ==
+        jdbc.queryForMap('SELECT PIPELINE_TYPE, AGENT_LABELS, EXTENDED_PIPELINE_JOB, JENKINS_JOB, OPTIONAL_STEPS FROM DSO_PIPELINE') ==
                 [PIPELINE_TYPE: 'FULL', AGENT_LABELS: 'linux,docker', EXTENDED_PIPELINE_JOB: null,
-                 JENKINS_JOB: 'CERT/gui']
+                 JENKINS_JOB: 'CERT/gui', OPTIONAL_STEPS: null]
     }
 
     def "a reconfigured pipeline keeps its keys"() {
@@ -95,7 +95,7 @@ class PipelinePersistenceAdapterSpec extends Specification {
 
         when:
         pipeline.reconfigure(stored.version(), SECURITY, pipelineSettings(agentLabels: ['windows'],
-                extendedPipelineJob: 'CERT/extended'))
+                extendedPipelineJob: 'CERT/extended', optionalSteps: ['sonarQube', 'dast', 'unitTests']))
         def saved = adapter.save(pipeline)
         entities.clear()
 
@@ -104,6 +104,9 @@ class PipelinePersistenceAdapterSpec extends Specification {
         saved.version() == stored.version() + 1
         loaded.settings().agentLabels() == ['windows']
         loaded.settings().extendedPipelineJob() == 'CERT/extended'
+        loaded.settings().optionalSteps() == ['unitTests', 'sonarQube']
+        jdbc.queryForObject('SELECT OPTIONAL_STEPS FROM DSO_PIPELINE WHERE ID = ?', String, stored.id()) ==
+                'unitTests,sonarQube'
         loaded.keys()*.id() == stored.keys()*.id()
     }
 

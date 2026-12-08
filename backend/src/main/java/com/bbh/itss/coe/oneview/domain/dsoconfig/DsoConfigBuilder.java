@@ -51,6 +51,9 @@ public final class DsoConfigBuilder {
         if (pipelineSettings.securityPipelineJob() != null) {
             pipelineSection.put("securityPipeline", pipelineSettings.securityPipelineJob());
         }
+        if (!pipelineSettings.optionalSteps().isEmpty()) {
+            pipelineSection.put("optionalSteps", pipelineSettings.optionalSteps());
+        }
 
         Map<String, Object> root = new LinkedHashMap<>();
         root.put("pipeline", pipelineSection);

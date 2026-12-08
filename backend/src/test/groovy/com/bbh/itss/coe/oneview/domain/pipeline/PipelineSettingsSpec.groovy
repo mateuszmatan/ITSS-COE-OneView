@@ -35,6 +35,46 @@ class PipelineSettingsSpec extends Specification {
         ['linux-agent']  || []
     }
 
+    def "the steps a pipeline may leave out are cleaned, and settings without them leave out none"() {
+        expect:
+        new PipelineSettings(['linux'], null, null, null, null, [' dast ', '', 'dast', null, 'sast']).optionalSteps() ==
+                ['dast', 'sast']
+        new PipelineSettings(['linux'], null, null, null, null, null).optionalSteps() == []
+        new PipelineSettings(['linux'], null, null, null, null) == new PipelineSettings(['linux'], null, null, null, null, [])
+    }
+
+    def "a step the release gate does not ask for is refused"() {
+        given:
+        def problems = new ValidationProblems()
+
+        when:
+        new PipelineSettings(['linux'], null, null, null, null, steps).validate(problems)
+
+        then:
+        problems.list()*.field == fields
+        problems.list()*.message == messages
+
+        where:
+        steps                          || fields            | messages
+        ['sast', 'nightlyTests']       || ['optionalSteps'] | ["'nightlyTests' is no step the release gate asks for; the steps are unitTests, dependenciesScan, sast, sonarQube, lowerRegionDeployment, regressionTests, smokeTests, performanceTests, dast"]
+        PipelineType.GATE_STEPS        || []                | []
+    }
+
+    def "the #type pipeline keeps only the steps of its type that it may leave out, in the order of the type"() {
+        expect:
+        type.gateSteps() == steps
+        new PipelineSettings(['linux'], null, null, null, null, PipelineType.GATE_STEPS.reverse()).forType(type)
+                .optionalSteps() == steps
+
+        where:
+        type                  || steps
+        PipelineType.FULL     || PipelineType.GATE_STEPS
+        PipelineType.SECURITY || ['unitTests', 'dependenciesScan', 'sast', 'sonarQube']
+        PipelineType.EXTENDED || ['lowerRegionDeployment', 'regressionTests', 'smokeTests', 'performanceTests', 'dast']
+        PipelineType.SAST     || ['sast']
+        PipelineType.NEXUS_IQ || ['dependenciesScan']
+    }
+
     def "the job #job under Jenkins #jenkinsUrl is linked as #url"() {
         expect:
         jobUrl(job, jenkinsUrl) == url

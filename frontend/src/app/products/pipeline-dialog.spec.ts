@@ -155,6 +155,7 @@ describe('PipelineDialog', () => {
       jenkinsJob: null,
       description: 'Release build',
       version: 3,
+      optionalSteps: [],
     });
     expect(page().querySelector('ov-spinner')).not.toBeNull();
     await submit();
@@ -232,7 +233,13 @@ describe('PipelineDialog', () => {
     expect(page().querySelector('ov-hint')?.textContent).toContain(
       "GoldenFix opens a pull request with safe versions in the service's Bitbucket repository",
     );
-    expect(labels()).toEqual(['Pipeline type', 'Jenkins agents', 'Jenkins job', 'Description']);
+    expect(labels()).toEqual([
+      'Pipeline type',
+      'Jenkins agents',
+      'Jenkins job',
+      'Steps a pipeline of its own design may leave out',
+      'Description',
+    ]);
 
     await type('Jenkins job', 'DevSecOps/CERT/gui-nexusiq');
     await submit();
@@ -246,10 +253,67 @@ describe('PipelineDialog', () => {
       jenkinsJob: 'DevSecOps/CERT/gui-nexusiq',
       description: null,
       version: null,
+      optionalSteps: [],
     });
     const created = pipeline({ id: 104, type: 'NEXUS_IQ' });
     request.flush(created);
     expect(close).toHaveBeenCalledWith(created);
+  });
+
+  it('offers only the steps of the pipeline type that a pipeline of its own design may leave out', async () => {
+    const stored = pipeline({
+      type: 'EXTENDED',
+      securityPipelineJob: 'CERT/gui-security',
+      optionalSteps: ['performanceTests'],
+    });
+    await render({ service: servicePipelines({ pipelines: [stored] }), pipeline: stored });
+
+    const select = fieldOf(
+      page(),
+      'Steps a pipeline of its own design may leave out',
+    )!.querySelector('select')!;
+    expect(select.multiple).toBe(true);
+    expect([...select.options].map((option) => option.textContent?.trim())).toEqual([
+      'Deployment to the lower test region',
+      'Regression tests',
+      'Smoke tests',
+      'Performance tests',
+      'DAST (AppScan)',
+    ]);
+    expect([...select.selectedOptions].map((option) => option.textContent?.trim())).toEqual([
+      'Performance tests',
+    ]);
+    expect(helpOf(fieldOf(page(), 'Steps a pipeline of its own design may leave out')!)).toContain(
+      'refuses the release to Nexus and the deployment to the higher test region',
+    );
+
+    form().controls.optionalSteps.setValue(['dast', 'smokeTests']);
+    await submit();
+
+    const request = http.expectOne({ method: 'PUT', url: '/api/pipelines/100' });
+    expect(request.request.body.optionalSteps).toEqual(['smokeTests', 'dast']);
+    request.flush(stored);
+  });
+
+  it('keeps of the chosen steps only those of the new type', async () => {
+    await render({ service: servicePipelines({ pipelines: [] }) });
+
+    form().controls.optionalSteps.setValue(['sast', 'dast', 'unitTests']);
+    form().controls.type.setValue('SECURITY');
+    await fixture.whenStable();
+
+    expect(form().controls.optionalSteps.value).toEqual(['unitTests', 'sast']);
+
+    form().controls.type.setValue('NEXUS_IQ');
+    await fixture.whenStable();
+    expect(form().controls.optionalSteps.value).toEqual([]);
+    expect(
+      [
+        ...fieldOf(page(), 'Steps a pipeline of its own design may leave out')!.querySelectorAll(
+          'option',
+        ),
+      ].map((option) => option.textContent?.trim()),
+    ).toEqual(['Dependencies scan (Nexus IQ)']);
   });
 
   it('refuses unusable agent labels and job paths before sending', async () => {

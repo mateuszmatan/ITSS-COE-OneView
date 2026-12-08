@@ -251,7 +251,8 @@ final class ServiceConfigReader {
     private static final List<Rule> PIPELINE_RULES = List.of(
             rule("type", "type", choice(PipelineType.values(), PipelineType::variant)),
             rule("agentNames", "agentLabels", COMMAS), rule("entryPoint", null, IGNORED),
-            rule("product", null, IGNORED), rule("projectNames", null, IGNORED), note("securityPipeline", PIPELINE));
+            rule("product", null, IGNORED), rule("projectNames", null, IGNORED), note("securityPipeline", PIPELINE),
+            note("optionalSteps", PIPELINE));
 
     private final GlobalSettingsValues global;
     private final JsonMapper json;

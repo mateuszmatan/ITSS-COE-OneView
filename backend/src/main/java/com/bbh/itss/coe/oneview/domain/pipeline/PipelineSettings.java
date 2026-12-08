@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static com.bbh.itss.coe.oneview.domain.pipeline.PipelineType.EXTENDED;
+import static com.bbh.itss.coe.oneview.domain.pipeline.PipelineType.GATE_STEPS;
 import static com.bbh.itss.coe.oneview.domain.pipeline.PipelineType.SECURITY;
 import static com.bbh.itss.coe.oneview.domain.shared.StoredList.COMMAS_1000;
 import static com.bbh.itss.coe.oneview.domain.shared.Text.clean;
@@ -24,7 +25,7 @@ import static org.apache.commons.lang3.StringUtils.trimToNull;
 
 @Builder(toBuilder = true)
 public record PipelineSettings(List<String> agentLabels, String extendedPipelineJob, String securityPipelineJob,
-                               String jenkinsJob, String description) {
+                               String jenkinsJob, String description, List<String> optionalSteps) {
 
     public static final String DEFAULT_AGENT_LABEL = "linux-agent";
     public static final String AGENT_LABELS_REQUIRED = "add at least one Jenkins agent label";
@@ -37,11 +38,20 @@ public record PipelineSettings(List<String> agentLabels, String extendedPipeline
         securityPipelineJob = trimToNull(securityPipelineJob);
         jenkinsJob = trimToNull(jenkinsJob);
         description = trimToNull(description);
+        optionalSteps = clean(optionalSteps);
+    }
+
+    public PipelineSettings(List<String> agentLabels, String extendedPipelineJob, String securityPipelineJob,
+                            String jenkinsJob, String description) {
+        this(agentLabels, extendedPipelineJob, securityPipelineJob, jenkinsJob, description, List.of());
     }
 
     public void validate(ValidationProblems problems) {
         validateAgentLabels(problems, agentLabels);
         problems.fits("jenkinsJob", jenkinsJob, JENKINS_JOB_MAX).fits("description", description, DESCRIPTION_MAX);
+        optionalSteps.stream().filter(step -> !GATE_STEPS.contains(step)).findFirst().ifPresent(step ->
+                problems.add("optionalSteps", "'" + step + "' is no step the release gate asks for; the steps are "
+                        + String.join(", ", GATE_STEPS)));
     }
 
     public static void validateAgentLabels(ValidationProblems problems, List<String> labels) {
@@ -51,7 +61,8 @@ public record PipelineSettings(List<String> agentLabels, String extendedPipeline
 
     public PipelineSettings forType(PipelineType type) {
         return toBuilder().extendedPipelineJob(type == SECURITY ? extendedPipelineJob : null)
-                .securityPipelineJob(type == EXTENDED ? securityPipelineJob : null).build();
+                .securityPipelineJob(type == EXTENDED ? securityPipelineJob : null)
+                .optionalSteps(type.gateSteps().stream().filter(optionalSteps::contains).toList()).build();
     }
 
     public String jenkinsJobUrl(String jenkinsUrl) {

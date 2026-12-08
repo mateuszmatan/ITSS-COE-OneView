@@ -7,12 +7,14 @@ import { EMPTY, Observable, catchError, finalize, ignoreElements, of, tap, throw
 import { PipelinesApi, ServiceTemplateApi } from '../core/api';
 import { errorMessage, fieldProblems } from '@common/core/errors';
 import {
+  GateStep,
   PIPELINE_TYPES,
   Pipeline,
   PipelineRequest,
   PipelineType,
   ServicePipelines,
   ServiceTemplate,
+  gateSteps,
 } from '../core/models';
 import { KEY_MEANING, pipelineName } from '../pipelines/pipeline-texts';
 import { Field, Fields, area, choice, mono } from '@common/shared/fields';
@@ -49,8 +51,14 @@ function settingsOf(pipeline: Pipeline | undefined) {
     extendedPipelineJob: pipeline?.extendedPipelineJob ?? '',
     securityPipelineJob: pipeline?.securityPipelineJob ?? '',
     description: pipeline?.description ?? '',
+    optionalSteps: pipeline?.optionalSteps ?? [],
   };
 }
+
+const ofType = (type: PipelineType, steps: readonly GateStep[]): GateStep[] =>
+  gateSteps(type)
+    .map((step) => step.value)
+    .filter((step) => steps.includes(step));
 
 @Component({
   selector: 'ov-pipeline-dialog',
@@ -96,6 +104,7 @@ export class PipelineDialog {
       max(500),
     ),
     description: text(this.stored.description, max(1000)),
+    optionalSteps: new FormControl<GateStep[]>(this.stored.optionalSteps, { nonNullable: true }),
   });
 
   private readonly type = toSignal(this.form.controls.type.valueChanges, {
@@ -164,6 +173,18 @@ export class PipelineDialog {
             ),
           ]
         : []),
+      choice(
+        'optionalSteps',
+        'Steps a pipeline of its own design may leave out',
+        type ? gateSteps(type.value) : [],
+        'pipeline.optionalSteps',
+        12,
+        {
+          multiple: true,
+          hint: 'Optional. Only a Jenkinsfile built with devSecOpsStepApi reads it',
+          help: 'The release gate of a pipeline built with devSecOpsStepApi refuses the release to Nexus and the deployment to the higher test region while a step of the pipeline type has not run in the build. The steps chosen here may be left out, for example when another job runs the performance tests. To choose several steps, hold Ctrl (Cmd on a Mac) and click. The five pipelines of the library run every step and do not read this setting.',
+        },
+      ),
       area('description', 'Description', '', 12, {
         placeholder: 'Nightly security scan of the develop branch',
         hint: "Optional. Shown on the pipeline's page.",
@@ -178,6 +199,11 @@ export class PipelineDialog {
     const sync = (type: PipelineType) => {
       setEnabled(this.form.controls.extendedPipelineJob, type === 'SECURITY');
       setEnabled(this.form.controls.securityPipelineJob, type === 'EXTENDED');
+      const steps = this.form.controls.optionalSteps;
+      const kept = ofType(type, steps.value);
+      if (kept.length !== steps.value.length) {
+        steps.setValue(kept);
+      }
       this.prefill();
     };
     this.form.controls.type.valueChanges.subscribe(sync);
@@ -233,6 +259,7 @@ export class PipelineDialog {
       jenkinsJob: value.jenkinsJob.trim() || null,
       description: value.description.trim() || null,
       version: this.version,
+      optionalSteps: ofType(value.type, value.optionalSteps),
     };
     const pipeline = this.data.pipeline;
     this.saving.set(true);

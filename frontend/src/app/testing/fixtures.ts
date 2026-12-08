@@ -504,6 +504,7 @@ export function pipeline(overrides: Partial<Pipeline> = {}): Pipeline {
     updatedAt: '2026-10-04T08:00:00Z',
     keys: null,
     version: 3,
+    optionalSteps: [],
     ...overrides,
   };
 }

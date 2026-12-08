@@ -60,4 +60,8 @@ final class InputFormats {
     static final String AGENT_LABEL = "^[^,\\p{Cntrl}]{1,100}$";
     static final String AGENT_LABEL_MESSAGE = "must be a Jenkins label or label expression such as linux && docker,"
             + " without commas";
+    static final String GATE_STEP = "^(unitTests|dependenciesScan|sast|sonarQube|lowerRegionDeployment|regressionTests"
+            + "|smokeTests|performanceTests|dast)$";
+    static final String GATE_STEP_MESSAGE = "must be a step the release gate asks for: unitTests, dependenciesScan,"
+            + " sast, sonarQube, lowerRegionDeployment, regressionTests, smokeTests, performanceTests or dast";
 }

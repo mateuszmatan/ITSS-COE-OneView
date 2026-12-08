@@ -17,7 +17,9 @@ import static com.bbh.itss.coe.oneview.domain.catalog.BuildTool.MAVEN
 import static com.bbh.itss.coe.oneview.domain.catalog.DeployTarget.OPENSHIFT
 import static com.bbh.itss.coe.oneview.domain.catalog.Region.RD
 import static com.bbh.itss.coe.oneview.domain.pipeline.PipelineType.EXTENDED
+import static com.bbh.itss.coe.oneview.domain.pipeline.PipelineType.FULL
 import static com.bbh.itss.coe.oneview.domain.pipeline.PipelineType.NEXUS_IQ
+import static com.bbh.itss.coe.oneview.domain.pipeline.PipelineType.SAST
 import static com.bbh.itss.coe.oneview.domain.pipeline.PipelineType.SECURITY
 import static com.bbh.itss.coe.oneview.support.Fixtures.build
 import static com.bbh.itss.coe.oneview.support.Fixtures.command
@@ -206,6 +208,24 @@ class DsoConfigBuilderSpec extends Specification {
         EXTENDED | null                | 'CERT/gui-security' || 'CERT/gui-security' | null
         SECURITY | null                | null                || null                | null
         NEXUS_IQ | 'CERT/gui-extended' | 'CERT/gui-security' || null                | null
+    }
+
+    def "the #type pipeline names the steps of its type that it may leave out, and none when it leaves out none"() {
+        when:
+        def config = pipelineConfig(type: type, optionalSteps: given)
+
+        then:
+        config.pipeline.optionalSteps == rendered
+        config.pipeline.containsKey('optionalSteps') == (rendered != null)
+
+        where:
+        type     | given                                     || rendered
+        FULL     | ['dast', 'sonarQube', 'unitTests']        || ['unitTests', 'sonarQube', 'dast']
+        SECURITY | ['dast', 'sonarQube']                     || ['sonarQube']
+        EXTENDED | ['smokeTests', 'sast', 'performanceTests'] || ['smokeTests', 'performanceTests']
+        SAST     | ['sast', 'dependenciesScan']              || ['sast']
+        NEXUS_IQ | ['sast']                                  || null
+        FULL     | []                                        || null
     }
 
     def "the Nexus IQ GoldenFix pipeline renders the scan, GoldenFix and the repository of its golden pull request"() {
