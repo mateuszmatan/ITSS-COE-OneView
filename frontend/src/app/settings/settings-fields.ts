@@ -91,7 +91,7 @@ export const SETTINGS_PAGE: SettingsSection[] = [
             help: 'The account the pipelines sign in to the proxy with. Its password is fetched at run time from the OIS host.',
           }),
           mono('oisHost', 'OIS host', 'platform.oisHost', 6, {
-            help: 'The host name of the Safeguard appliance the pipelines fetch the proxy password from. Left empty, the library uses oisapi.bbh.com.',
+            help: 'The host name of the Safeguard appliance the pipelines fetch the proxy password from. Left empty, the library uses qcoisapi.bbh.com.',
             error: HOST_ERROR,
           }),
         ],

@@ -9,9 +9,9 @@ import static com.bbh.itss.coe.oneview.support.CatalogFixtures.copy
 class PlatformSettingsSpec extends Specification {
 
     static final String LINUX_CLIENT = 'https://tools.bbh.com/nexus/repository/releases/com/bbh/appscan/SAClientUtil/' +
-            '8.0.1646_Linux/SAClientUtil-8.0.1646_Linux-SAClientUtil_8.0.1646_Linux.zip'
+            '%098.0.1744_Linux/SAClientUtil-%098.0.1744_Linux.zip'
     static final String WINDOWS_CLIENT = 'https://tools.bbh.com/nexus/repository/releases/com/bbh/appscan/SAClientUtil/' +
-            '8.0.1646_Win/SAClientUtil-8.0.1646_Win-SAClientUtil_8.0.1646_Win.zip'
+            '8.0.1744_Win/SAClientUtil-8.0.1744_Win.zip'
     static final String INFLUX_WRITE = 'http://qcwsecopsmon1.testbbh.com:8086/api/v2/write?org=DevSecOps&bucket=DORA-metrics&precision=s'
 
     def bbh = bbhDefaults().platform()
@@ -24,7 +24,7 @@ class PlatformSettingsSpec extends Specification {
         config.keySet() as List == ['jenkinsLibrary', 'environment', 'oisHost', 'nexusSnapshotRepositoryUrl',
                                     'nexusSnapshotRepositoryId', 'iosBuildAgent']
         config.jenkinsLibrary == 'DevSecOpsJenkinsLibrary'
-        config.oisHost == 'oisapi.bbh.com'
+        config.oisHost == 'qcoisapi.bbh.com'
         config.nexusSnapshotRepositoryUrl == 'http://tools.bbh.com/nexus/content/repositories/snapshots/'
         config.nexusSnapshotRepositoryId == 'bbh-snapshots'
         config.iosBuildAgent == 'mac002.bbh.com'

@@ -565,7 +565,7 @@ export function globalSettings(overrides: Partial<GlobalSettings> = {}): GlobalS
       proxyHost: 'tstproxy.bbh.com',
       proxyPort: 9090,
       proxyUser: 'PROXY_ASOCJenk',
-      oisHost: 'oisapi.bbh.com',
+      oisHost: 'qcoisapi.bbh.com',
       sonarServerUrl: 'https://tools.bbh.com/sonar',
       sonarInstallationName: 'SonarQube',
       nexusIqServerUrl: 'https://tools.bbh.com/IQ',

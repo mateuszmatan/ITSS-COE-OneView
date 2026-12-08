@@ -95,7 +95,7 @@ describe('GlobalSettingsPage', () => {
 
     expect(unexplained(page())).toEqual([]);
     expect(helpOf(fieldOf(page(), 'OIS host')!)).toBe(
-      'The host name of the Safeguard appliance the pipelines fetch the proxy password from. Left empty, the library uses oisapi.bbh.com.',
+      'The host name of the Safeguard appliance the pipelines fetch the proxy password from. Left empty, the library uses qcoisapi.bbh.com.',
     );
     expect(
       [...page().querySelectorAll('.limits-row .scanner')].map((scanner) => !!helpOf(scanner)),

@@ -42,10 +42,10 @@ public record GlobalSettingsValues(@With PlatformSettings platform, DeploymentDe
         PlatformSettings platform = PlatformSettings.builder().jenkinsLibrary("DevSecOpsJenkinsLibrary")
                 .asocUrl("https://bbh.cloud.appscan.com")
                 .appScanClientLinuxUrl("https://tools.bbh.com/nexus/repository/releases/com/bbh/appscan/SAClientUtil/"
-                        + "8.0.1646_Linux/SAClientUtil-8.0.1646_Linux-SAClientUtil_8.0.1646_Linux.zip")
+                        + "%098.0.1744_Linux/SAClientUtil-%098.0.1744_Linux.zip")
                 .appScanClientWindowsUrl("https://tools.bbh.com/nexus/repository/releases/com/bbh/appscan/SAClientUtil/"
-                        + "8.0.1646_Win/SAClientUtil-8.0.1646_Win-SAClientUtil_8.0.1646_Win.zip")
-                .proxyHost("tstproxy.bbh.com").proxyPort(9090).proxyUser("PROXY_ASOCJenk").oisHost("oisapi.bbh.com")
+                        + "8.0.1744_Win/SAClientUtil-8.0.1744_Win.zip")
+                .proxyHost("tstproxy.bbh.com").proxyPort(9090).proxyUser("PROXY_ASOCJenk").oisHost("qcoisapi.bbh.com")
                 .sonarServerUrl("https://tools.bbh.com/sonar").sonarInstallationName("SonarQube")
                 .nexusIqServerUrl("https://tools.bbh.com/IQ").nexusIqCredentialsId("nexusiqP")
                 .nexusSnapshotRepositoryUrl("http://tools.bbh.com/nexus/content/repositories/snapshots/")

@@ -328,10 +328,10 @@ The fields are in the Build section, under the heading "Node.js build (stage 0)"
 | Scan the npm dependencies with Nexus IQ | on | Adds the `package-lock.json` of the folder to the Nexus IQ scan, so that Nexus IQ reports the npm dependencies and GoldenFix can raise them. New findings can turn the Nexus IQ stage orange. Not shown in a SAST pipeline, which runs no Nexus IQ; the value is kept for the other pipelines. |
 | Node.js installation | the Library default, else node and npm from the agent | A NodeJS installation under Manage Jenkins, Tools. It needs the NodeJS plugin of Jenkins. While a Node.js home on the agent is set, its hint says it is not used. |
 | Node.js home on the agent (Advanced) | none | An absolute folder of Node.js on the agent, such as `/opt/node-20` or `C:\Program Files\nodejs`. It wins over the Node.js installation, the Library default included. Type the installation or the home, not both; the Library default installation left as prefilled does not count and is sent empty. |
-| Node.js timeout (minutes) (Advanced) | 30 | How long the commands may take together. |
+| Node.js timeout (minutes) (Advanced) | 30 | How long the commands may take together. The Gradle, Android or Maven build of the service and its unit tests are each limited to it as well. |
 | npm registry (Advanced) | the Library default | The registry npm installs from, exported as `npm_config_registry`. It is not used while an .npmrc credentials ID is set; otherwise it wins over the registry line of an .npmrc in the repository. |
 | .npmrc credentials ID (Advanced) | the Library default | A Jenkins Secret file credential with an .npmrc, which npm reads as its user configuration, with its registry and login. A registry line of an .npmrc in the repository still wins over it. |
-| Node.js environment variables (Advanced) | none | `NAME=value` lines for the Node.js commands and for the GoldenFix verification of npm fixes, for example `NODE_OPTIONS=--max-old-space-size=4096`. |
+| Node.js environment variables (Advanced) | none | `NAME=value` lines for the Node.js commands, for the Gradle, Android or Maven build of the service and its unit tests, and for the GoldenFix verification of npm fixes, for example `NODE_OPTIONS=--max-old-space-size=4096`. |
 
 The portal writes `build.node` to `devsecops_config.yaml` only while the checkbox is ticked. The library then reads the keys under `projects.<service>.build.node`. The Library defaults page can give every service a Node.js installation, an npm registry and an .npmrc credentials ID under `defaults.build.node`. The portal never writes `defaults.build.node.enabled`: every service switches the stage on for itself.
 
@@ -343,6 +343,7 @@ The portal writes `build.node` to `devsecops_config.yaml` only while the checkbo
 - The Extended pipeline has no Node.js build stage and builds nothing: its release delivery publishes the files that the Security pipeline uploaded, which already hold the frontend.
 - Do not put the frontend unit tests, such as `ng test --code-coverage`, into the Commands. The commands run in every pipeline above, and a failing test would stop each of them at stage 0, the release included. Run the frontend tests from the unit test command of the Gradle or Maven build instead: they then run only in the Unit tests stage, a failure turns that stage orange, and the stage reads their LCOV report next to the JaCoCo report. On Windows agents, name both reports in Coverage reports (see Unit tests and coverage).
 - The log names where Node.js comes from, for example `[NODE] gateway: Node.js from installation NodeJS-20 in console: npm ci && npm run build`.
+- While the Node.js build of a Gradle, Android or Maven service is on, its build and its unit tests run in the same Node.js environment, so that a build that calls npm itself finds it. The library puts the Node.js installation or the Node.js home of the service on the path, sets the Node.js environment variables and the npm registry, prints `node -v` and `npm -v`, and limits the build, and the unit tests, to the Node.js timeout. An agent without Node.js therefore fails the build of such a service, and a build that takes longer than 30 minutes needs a higher Node.js timeout.
 - After a Node.js build, the AppScan static scan leaves out `node_modules`. This applies on Linux agents while no included folder is set. The minified bundles of the built frontend are still scanned.
 
 ### Package the frontend into the jar
@@ -970,7 +971,7 @@ When version catalog files or BOMs are maintained in an external Bitbucket or Gi
 
 - `goldenFix.versionCatalogRepo.url`: The browser or clone address of the repository that holds the shared version catalog files or Gradle/Maven BOMs.
 - `goldenFix.versionCatalogRepo.credentialsId`: The Jenkins credential used to sign in and push dependency updates to the external repository. Left empty, GoldenFix uses the credential configured in the Bitbucket (SCM) section.
-- `goldenFix.versionCatalogRepo.branch`: The branch of the external catalog repository to check out, upgrade and open pull requests against. Left empty, the default branch is used.
+- `goldenFix.versionCatalogRepo.branch`: The branch of the external catalog repository to check out, upgrade and open pull requests against. Left empty, the library reads the repository from `master`.
 - `goldenFix.versionCatalogRepo.path`: The relative path to the catalog file or directory within the external repository (for example `catalogs/libs.versions.toml`).
 
 GoldenFix checks out the external catalog repository into an isolated workspace directory, applies version upgrades to the specified catalog, verifies the changes, and submits pull requests directly to the external repository.
@@ -1253,6 +1254,12 @@ Admin, Library defaults holds the values every pipeline shares. A service that l
 | GoldenFix defaults | Whether GoldenFix runs by default and the GoldenFix policy |
 
 A Jenkinsfile without a key does not read this page. The values written under `defaults` reach it through the copy the DevSecOps library keeps of them, which the DevSecOps team updates from "Shared settings sent to Jenkins (devsecops_config.yaml format)" before each library release. That copy leaves out `staticAnalysis.parallel` and `dynamicAnalysis.parallel`, so such a Jenkinsfile does not follow the boxes "Run unit tests, Nexus IQ, SAST and SonarQube at the same time" and "Run the regression, smoke and performance tests and DAST at the same time": it runs those stages at the same time, the default of the library, unless a service of its `devsecops_config.yaml` or the Jenkins environment says otherwise. The per-service servers and the Deployment defaults reach it in devsecops_config.yaml, once the file is downloaded and committed again. The values written to `platform`, such as the AppScan on Cloud URL of the scans, the scan client downloads, the proxy, the OIS host, the Nexus snapshot repository and the iOS build agent, never reach it: the library takes them from the environment of the Jenkins agent or uses its own.
+
+### OIS host and scan client of HCL AppScan
+
+The block "HCL AppScan" in Tools and servers holds the two downloads of the scan client and the OIS host the pipelines fetch the proxy password from. The BBH seed sets SAClientUtil 8.0.1744 from the BBH Nexus and the OIS host `qcoisapi.bbh.com`, the values of the DevSecOps library since the corrections made at BBH on 2026-12-08. BBH changed the OIS host together with the API key of that call, and the library carries the new key.
+
+An installation that saved its Library defaults before keeps what it stored, SAClientUtil 8.0.1646 and the OIS host `oisapi.bbh.com`. Every pipeline with a key runs with the stored values, because a value of OneView wins over the one of the library. The DevSecOps team enters the new values once and saves the page. The two downloads are required fields; the OIS host may stay empty, and the library then uses `qcoisapi.bbh.com`.
 
 ### Node.js build defaults
 
@@ -2140,7 +2147,7 @@ A service scans one Nexus IQ application, written under `tools.nexusIq.applicati
 | Shared version catalogs | `goldenFix.versionCatalogs` | the service's own list, outside the inherited policy |
 | External catalog repository URL | `goldenFix.versionCatalogRepo.url` | optional separate Git/Bitbucket repository |
 | External catalog credentials ID | `goldenFix.versionCatalogRepo.credentialsId` | left empty: uses SCM credentials |
-| External catalog branch | `goldenFix.versionCatalogRepo.branch` | left empty: default branch |
+| External catalog branch | `goldenFix.versionCatalogRepo.branch` | left empty: `master` |
 | External catalog path | `goldenFix.versionCatalogRepo.path` | relative path to catalog file or directory |
 | Ecosystems | `goldenFix.ecosystems` | Override only |
 | Minimum threat level | `minThreatLevel` | `goldenFix.minThreatLevel` |
@@ -2195,12 +2202,12 @@ The values of Tools and servers are written to `platform`, and the per-service v
 | Jenkins URL | `platform.jenkinsUrl` | |
 | Shared library | `platform.jenkinsLibrary` | the name in `@Library` |
 | AppScan on Cloud URL | `asoc.url` | also `platform.environment.APPSCAN_SERVER_URL` and `APPSCAN_HOST` |
-| Scan client download for Linux | `SA_LINUX_URL` | `platform.environment.SA_LINUX_URL` |
-| Scan client download for Windows | `SA_WIN_URL` | `platform.environment.SA_WIN_URL` |
+| Scan client download for Linux | `SA_LINUX_URL` | `platform.environment.SA_LINUX_URL`; required, the BBH seed names SAClientUtil 8.0.1744 |
+| Scan client download for Windows | `SA_WIN_URL` | `platform.environment.SA_WIN_URL`; required, the BBH seed names SAClientUtil 8.0.1744 |
 | Proxy host | `PROXY_HOST` | `platform.environment.PROXY_HOST` |
 | Proxy port | `PROXY_PORT` | `platform.environment.PROXY_PORT` |
 | Proxy user | `PROXY_USER` | `platform.environment.PROXY_USER` |
-| OIS host | `platform.oisHost` | |
+| OIS host | `platform.oisHost` | left empty, the library uses `qcoisapi.bbh.com` |
 | SonarQube server URL | `tools.sonar.serverUrl` | per project |
 | SonarQube installation | `tools.sonar.installationName` | per project |
 | Nexus IQ server URL | `tools.nexusIq.serverUrl` | per project |
@@ -2428,6 +2435,7 @@ A Flutter service cannot use the Node.js build. Switch it off, or choose Gradle 
 - `npm: not found` or `node: not found`: the agent has no Node.js on its path. Set the Node.js installation (NodeJS plugin, Manage Jenkins, Tools) or the Node.js home on the agent.
 - npm cannot reach its registry: set the npm registry, or an .npmrc credentials ID whose file names the registry and its login. A registry line of an .npmrc in the repository wins over that file, so change that line or remove it. The npm registry is ignored while an .npmrc credentials ID is set; otherwise it wins over the registry line of an .npmrc in the repository, so leave it empty when that .npmrc names a registry the packages need.
 - The stage times out: raise the Node.js timeout (30 minutes by default).
+- The Build artifact or Unit tests stage of a Gradle, Android or Maven service with the Node.js build stops with a timeout, or with `node: not found`: both run in the Node.js environment of the service. Raise the Node.js timeout, or set the Node.js installation or the Node.js home on the agent.
 - A failing command fails the stage, and the later stages are shown as blocked.
 
 ### The frontend is missing from the jar

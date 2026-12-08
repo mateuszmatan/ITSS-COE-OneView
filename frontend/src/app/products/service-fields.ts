@@ -314,9 +314,9 @@ const VERSION_CATALOG_REPO: Field[] = [
     help: 'The Jenkins credential used to authenticate with the external version catalog repository. If not specified, the repository credentials from the SCM section are used.',
   }),
   mono('branch', 'Branch', 'goldenFix.versionCatalogRepo.branch', 6, {
-    placeholder: 'main',
-    hint: 'left empty: default branch',
-    help: 'The branch of the external catalog repository to check out and update.',
+    placeholder: 'master',
+    hint: 'left empty: master',
+    help: 'The branch of the external catalog repository to check out and update. Left empty, the library reads the repository from master.',
   }),
   mono('path', 'Path', 'goldenFix.versionCatalogRepo.path', 6, {
     placeholder: 'catalogs/libs.versions.toml',
@@ -1244,7 +1244,7 @@ export class ServiceFields {
         min: 1,
         max: 240,
         hint: 'left empty: 30',
-        help: 'How long the commands of the Node.js build may take together before the stage fails.',
+        help: 'How long the commands of the Node.js build may take together before the stage fails. The Gradle, Android or Maven build of the service and its unit tests are each limited to it as well.',
       }),
       line('registry', 'npm registry', 'build.node.registry', 6, {
         ...defaulted(defaults?.npmRegistry, c.registry.value),
@@ -1259,7 +1259,7 @@ export class ServiceFields {
         mono: true,
         placeholder: 'NODE_OPTIONS=--max-old-space-size=4096',
         hint: 'one NAME=value per line',
-        help: 'Environment variables set for the Node.js commands and for the GoldenFix verification of npm fixes.',
+        help: 'Environment variables set for the Node.js commands, for the Gradle, Android or Maven build of the service and its unit tests, and for the GoldenFix verification of npm fixes.',
       }),
     ];
   }
