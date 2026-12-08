@@ -12,10 +12,6 @@ import static java.util.stream.Collectors.joining;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.apache.commons.lang3.StringUtils.stripEnd;
 
-/**
- * Where a Jenkins job or folder is: the address of its Jenkins, the names of its folders and its own name. A Jenkins
- * itself, without a job, has no names.
- */
 public record JenkinsJobAddress(String jenkinsUrl, List<String> names) {
 
     public static final String NOT_A_JENKINS = "must be the http or https address of Jenkins, such as"
@@ -25,7 +21,6 @@ public record JenkinsJobAddress(String jenkinsUrl, List<String> names) {
         names = List.copyOf(names);
     }
 
-    /** Reads the address of a Jenkins, and the folder below it when the address or the path names one. */
     public static JenkinsJobAddress ofFolder(String field, String jenkinsUrl, String folderPath) {
         JenkinsJobAddress jenkins = parse(field, jenkinsUrl);
         List<String> names = new ArrayList<>(jenkins.names);
@@ -58,12 +53,10 @@ public record JenkinsJobAddress(String jenkinsUrl, List<String> names) {
         return new JenkinsJobAddress(jenkinsUrl, all);
     }
 
-    /** The address of the job or folder, ending with a slash; of Jenkins itself without names. */
     public String url() {
         return jenkinsUrl + "/" + names.stream().map(name -> "job/" + pathSegment(name) + "/").collect(joining());
     }
 
-    /** The names joined with slashes, as Jenkins shows the full name of a job. */
     public String path() {
         return String.join("/", names);
     }

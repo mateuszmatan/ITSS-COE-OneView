@@ -10,19 +10,16 @@ const KINDS: Record<DecorationKind, string> = {
   DAST: 'DAST pull request',
 };
 
-/** The pull request a decoration was posted on; a kind the portal does not know is just a pull request. */
 export function decorationKindLabel(kind: DecorationKind | null): string {
   return (kind && KINDS[kind]) || 'Pull request';
 }
 
-/** The pull request by its title, or by its number when the library sent no title. */
 export function pullRequestLabel(
   decoration: Pick<PullRequestDecoration, 'title' | 'pullRequestId'>,
 ): string {
   return decoration.title?.trim() || `#${decoration.pullRequestId}`;
 }
 
-/** The branch the pull request merges, and the branch it merges into. */
 export function mergeBranches(
   decoration: Pick<PullRequestDecoration, 'sourceBranch' | 'targetBranch'>,
 ): string {
@@ -33,7 +30,6 @@ export function mergeBranches(
   return from ? `from ${from}` : into ? `into ${into}` : '';
 }
 
-/** The comments the library posted under a line of a changed file and on the pull request itself. */
 export function commentsAdded(
   decoration: Pick<
     PullRequestDecoration,
@@ -49,7 +45,6 @@ export function commentsAdded(
     : `${added}, limited to ${decoration.maxComments}`;
 }
 
-/** How many findings the decoration was posted for, per tool; the portal keeps the first ones of a long list. */
 export function findingsPerTool(
   decoration: Pick<PullRequestDecoration, 'findings' | 'findingsTotal'>,
 ): string {
@@ -72,7 +67,6 @@ export function findingsPerTool(
     : `${counted(total, 'finding')}: ${tools}`;
 }
 
-/** The file and line of a finding, as the comment under that line names them. */
 export function findingPlace(finding: Pick<DecorationFinding, 'file' | 'line'>): string {
   if (!finding.file) {
     return '–';
@@ -80,7 +74,6 @@ export function findingPlace(finding: Pick<DecorationFinding, 'file' | 'line'>):
   return finding.line ? `${finding.file}:${finding.line}` : finding.file;
 }
 
-/** The build of the run, or a dash when Jenkins gave it no number. */
 export function buildLabel(build: number | null): string {
   return build && build > 0 ? `#${build}` : '–';
 }

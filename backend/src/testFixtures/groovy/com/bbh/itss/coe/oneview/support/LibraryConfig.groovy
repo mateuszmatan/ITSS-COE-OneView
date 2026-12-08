@@ -1,12 +1,10 @@
 package com.bbh.itss.coe.oneview.support
 
-/** A rendered config as the DSOEnhanced library reads it. */
 final class LibraryConfig {
 
     private LibraryConfig() {
     }
 
-    /** The settings each project runs with: the defaults section deep-merged with the project's own values over it. */
     static Map projectsAsRun(Map config, Map defaults) {
         (config.projects as Map).collectEntries { name, project -> [name, merged(defaults, project as Map)] }
     }

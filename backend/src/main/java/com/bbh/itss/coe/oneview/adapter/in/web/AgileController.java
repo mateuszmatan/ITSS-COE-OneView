@@ -30,7 +30,6 @@ import static org.springframework.http.HttpStatus.NO_CONTENT;
 import static org.springframework.http.ResponseEntity.created;
 import static org.springframework.web.servlet.support.ServletUriComponentsBuilder.fromCurrentContextPath;
 
-/** Agile Assessment &amp; Adoption: how every application takes part and the maturity assessments of its team. */
 @RestController
 @RequestMapping("/api/agile")
 @RequiredArgsConstructor

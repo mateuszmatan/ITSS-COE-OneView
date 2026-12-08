@@ -47,10 +47,6 @@ public record ToolCommand(List<String> tasks, List<String> flags, String directo
                 && label == null && !returnStdout;
     }
 
-    /**
-     * The blocks a service of SQL and PL/SQL files without a changelog never writes: the library runs Liquibase with
-     * the changelog it generates, and a build or unit test command would make the service a plain Liquibase service.
-     */
     private static final java.util.Set<String> RUN_BY_THE_LIBRARY = java.util.Set.of("build", "tests.unitTests");
 
     public void writeTo(ConfigTree config, String path, BuildTool tool) {
@@ -77,11 +73,6 @@ public record ToolCommand(List<String> tasks, List<String> flags, String directo
         }
     }
 
-    /**
-     * The keys the library reads for npm, pip and iOS: the build and the unit tests are one command line each, which
-     * may chain commands with &&, and the SonarScanner takes arguments only. The build of an npm service is its
-     * Node.js build (build.node), so it writes no build command here.
-     */
     private void writeScripted(ConfigTree config, String path, BuildTool tool) {
         String name = tool.name().toLowerCase(ROOT);
         List<String> line = tasks.isEmpty() ? List.of() : List.of(String.join(" ", tasks));
@@ -94,10 +85,6 @@ public record ToolCommand(List<String> tasks, List<String> flags, String directo
         }
     }
 
-    /**
-     * Adds a problem for every part of the command that the library does not read for npm, pip and iOS, so that
-     * nothing a user enters is dropped silently.
-     */
     public void validateScripted(ValidationProblems problems, String path, BuildTool tool) {
         if (!BuildTool.scripted(tool)) {
             return;
@@ -130,12 +117,6 @@ public record ToolCommand(List<String> tasks, List<String> flags, String directo
             Map.entry(BuildTool.PIP, "pip (Python)"), Map.entry(ANDROID, "Android"), Map.entry(BuildTool.IOS, "iOS"),
             Map.entry(BuildTool.MSBUILD, "C# / .NET Framework (MSBuild)"));
 
-    /**
-     * Adds a problem for a Liquibase step of a Gradle, Android, Maven or .NET service (build.liquibase,
-     * tests.unitTests.liquibase or asoc.liquibase) that the library would not run as given: a step of a build tool
-     * that runs none, which the given reason explains, a step without commands and flags, which LiquibaseBuildRunner
-     * skips, and a Maven home, which the liquibase command does not read.
-     */
     public void validateLiquibaseStep(ValidationProblems problems, BuildTool tool, boolean runs, String reason) {
         if (isEmpty()) {
             return;

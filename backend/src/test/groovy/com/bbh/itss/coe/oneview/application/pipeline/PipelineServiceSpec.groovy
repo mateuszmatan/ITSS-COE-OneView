@@ -547,7 +547,6 @@ class PipelineServiceSpec extends Specification {
         pipeline([id: 90L, serviceId: 10L, type: NEXUS_IQ] + args)
     }
 
-    /** Two pipelines that run already in the job Teams/payhub, the second one changed by the arguments. */
     private static List<Pipeline> twice(Map args) {
         [running(jenkinsJob: 'Teams/payhub', agentLabels: args.agentLabels),
          running([id: 91L, serviceId: 14L, jenkinsJob: 'Teams/payhub'] + args)]
@@ -569,7 +568,6 @@ class PipelineServiceSpec extends Specification {
         builder.build()
     }
 
-    /** The service under a stub of the Library defaults with these values of Liquibase database changes. */
     private PipelineService withDefaults(DatabaseDefaults defaults) {
         ManageGlobalSettingsUseCase library = Stub() {
             current() >> storedSettings { copy(it, database: defaults) }

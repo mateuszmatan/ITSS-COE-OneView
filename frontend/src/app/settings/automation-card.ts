@@ -17,32 +17,22 @@ import { LoadError } from '@common/ui/load-error';
 import { OvLoading } from '@common/ui/loading';
 import { GenericUserAccount } from '../core/models';
 
-/** The settings of an automation as OneView stores them. */
 export interface StoredAutomation extends GenericUserAccount {
   version: number;
   updatedAt: string | null;
 }
 
 export interface AutomationOptions<S extends StoredAutomation, R> {
-  /** The name of the automation as its Admin page shows it, for example "Jenkins automation". */
   name: string;
-  /** What OneView does by itself with the automation, for example "create Jenkins jobs". */
   purpose: string;
   form: FormGroup;
   load(): Observable<S>;
   update(request: R): Observable<S>;
-  /** What the form shows for the stored settings. */
   shown(stored: S): Record<string, unknown>;
-  /** What is saved: the form at the version the page read. */
   request(version: number): R;
-  /** Called after a save, for what the new settings make stale. */
   saved?(): void;
 }
 
-/**
- * Loads the settings of an automation into its form and saves them. A save that meets a newer
- * version saves nothing and says so. Create it in an injection context.
- */
 export class AutomationEditor<S extends StoredAutomation, R> {
   private readonly notifier = inject(Notifier);
 
@@ -59,7 +49,6 @@ export class AutomationEditor<S extends StoredAutomation, R> {
     });
   }
 
-  /** The stored settings, once they are read. */
   value(): S | null {
     return this.stored.hasValue() ? this.stored.value() : null;
   }
@@ -116,11 +105,6 @@ export class AutomationEditor<S extends StoredAutomation, R> {
   }
 }
 
-/**
- * The card of an automation on its Admin page: its name and state, what is still needed, the form
- * with its fields and, below the form, the check of the connection. Its styles reach the fields the
- * page puts into it, so they are not encapsulated.
- */
 @Component({
   selector: 'ov-automation-card',
   imports: [ReactiveFormsModule, OvLoading, LoadError, RelativeTimePipe],

@@ -14,21 +14,12 @@ export type BuildTool =
   | 'IOS'
   | 'MSBUILD';
 
-/**
- * Build tools for which the library runs whole command lines for the build and the unit tests, and the SonarScanner
- * for the analysis: npm (Angular, Node.js), pip (Python) and iOS.
- */
 export const scripted = (tool: BuildTool | null | undefined): boolean =>
   tool === 'NPM' || tool === 'PIP' || tool === 'IOS';
 
-/**
- * Build tools the library builds as a .NET service, with the same .NET blocks (build.dotnet and the others): C# / .NET,
- * whose mode it detects, and MSBuild, which it always builds with NuGet.exe and MSBuild.exe.
- */
 export const dotnetTool = (tool: BuildTool | null | undefined): boolean =>
   tool === 'DOTNET' || tool === 'MSBUILD';
 
-/** Build tools whose commands the library picks itself when the service gives none. */
 export const autoCommands = (tool: BuildTool | null | undefined): boolean =>
   tool === 'LIQUIBASE' ||
   tool === 'FLUTTER' ||
@@ -36,26 +27,17 @@ export const autoCommands = (tool: BuildTool | null | undefined): boolean =>
   tool === 'SQL' ||
   scripted(tool);
 
-/** Build tools whose files Maven goals upload to Nexus: Maven, and the package of an npm or pip service. */
 export const mavenUpload = (tool: BuildTool | null | undefined): boolean =>
   tool === 'MAVEN' || tool === 'NPM' || tool === 'PIP';
 
-/** Build tools whose files stage 12 releases with delivery.release; a .NET service pushes to NuGet instead. */
 export const releases = (tool: BuildTool | null | undefined): boolean =>
   mavenUpload(tool) || tool === 'GRADLE';
 
-/** Build tools that need a JDK on the agent. */
 export const needsJdk = (tool: BuildTool | null | undefined): boolean =>
   tool !== 'LIQUIBASE' && !dotnetTool(tool) && tool !== 'SQL' && !scripted(tool);
 
-/** The four places of a service that hold a command of its build tool, by the start of their keys. */
 export type CommandPath = 'build' | 'tests.unitTests' | 'tools.sonar' | 'asoc';
 
-/**
- * The parts of a command the library reads for the build tool, or null when it reads them all. For npm, pip and iOS
- * the build and the unit tests are one command line, the SonarScanner takes flags only and the AppScan scan needs no
- * compile command; the build of an npm service is its Node.js build.
- */
 export function commandParts(
   tool: BuildTool | null | undefined,
   path: CommandPath,
@@ -75,32 +57,17 @@ export function commandParts(
   }
 }
 
-/** Build tools that can change a database: Liquibase with a changelog, or SQL and PL/SQL files without one. */
 export const databaseTool = (tool: BuildTool | null | undefined): boolean =>
   tool === 'LIQUIBASE' || tool === 'SQL';
 
-/**
- * Build tools after whose build and unit tests the library runs a Liquibase step of the service (build.liquibase,
- * tests.unitTests.liquibase): Gradle, Android and Maven, and C# / .NET and MSBuild.
- */
 export const liquibaseStep = (tool: BuildTool | null | undefined): boolean =>
   tool === 'GRADLE' || tool === 'MAVEN' || tool === 'ANDROID' || dotnetTool(tool);
 
-/**
- * Build tools after whose AppScan compile the library runs a Liquibase step (asoc.liquibase, else build.liquibase):
- * the Gradle and Maven compile on a Linux or macOS agent, which compiles an Android service with Gradle, as its build.
- * The .NET compile runs none, and npm, pip, iOS and Flutter have no compile step.
- */
 export const liquibaseCompileStep = (tool: BuildTool | null | undefined): boolean =>
   tool === 'GRADLE' || tool === 'MAVEN' || tool === 'ANDROID';
 
-/**
- * Build tools whose SonarScanner version (tools.sonar.sonarScannerVersion) the library reads: every tool but C# / .NET
- * and MSBuild, which the library analyses with the SonarScanner for .NET.
- */
 export const scannerVersion = (tool: BuildTool | null | undefined): boolean => !dotnetTool(tool);
 
-/** A setting the auto-discovery or the library filled in, with the value and why. */
 export interface ResolvedParameter {
   field: string;
   value: string;
@@ -140,7 +107,6 @@ export interface DiscoveredStack {
   buildTool: BuildTool | string | null;
   primaryLanguage: string | null;
   framework: string | null;
-  /** Where the sources show the service runs; null when they do not tell. */
   deployTarget: DeployTarget | string | null;
   javaVersion: string | null;
   gradleVersion: string | null;
@@ -268,14 +234,6 @@ export interface DeploymentSettings {
   nexusDeliveryDisabled: boolean;
 }
 
-/**
- * The Nexus delivery of a service beyond its upload command: the files of the upload (delivery.push; Maven goals
- * upload the package of an npm or pip service), the Maven coordinates and repository of a Gradle upload, the download
- * of the Extended pipeline (delivery.pull), the release of stage 12 (delivery.release) and the NuGet feeds of a .NET
- * service (delivery.nuget). Each artifact is a line of a glob, for the download a file name, optionally followed by
- * its classifier. A release value left empty, and the release switch left unset (null), come from the Library
- * defaults.
- */
 export interface NexusDeliverySettings {
   artifacts: string[];
   group: string | null;
@@ -558,10 +516,6 @@ export interface ServiceSettings {
   databaseTargets?: Partial<Record<DatabaseTarget, DatabaseTargetSettings>>;
 }
 
-/**
- * Whether Liquibase deploys the changes of a service to its databases: a Liquibase service with a changelog, or a
- * service of SQL and PL/SQL files, whose changelog the library writes.
- */
 export function changesDatabase(
   tool: BuildTool,
   changelogFile: string | null | undefined,
@@ -587,7 +541,6 @@ export interface ProductFields {
   description: string | null;
   ownerTeam: string | null;
   contactEmail: string | null;
-  /** The unique ID of the application in Apollo; no two products carry the same one. */
   apolloId: string | null;
   departmentId: number | null;
 }
@@ -843,15 +796,12 @@ export interface PipelineReport {
   autoResolved?: readonly AutoResolvedSetting[];
 }
 
-/** A setting the library auto-resolved for one service of a run. */
 export interface AutoResolvedSetting extends ResolvedParameter {
   service: string;
 }
 
-/** The pull request a decoration was posted on: of the analysed branch, the static security one or the DAST one. */
 export type DecorationKind = 'BRANCH' | 'STATIC' | 'DAST';
 
-/** A finding the pipeline library posted on a pull request. */
 export interface DecorationFinding {
   tool: string | null;
   severity: string | null;
@@ -862,11 +812,6 @@ export interface DecorationFinding {
   remediation: string | null;
 }
 
-/**
- * A decoration of a pull request that the pipeline library reported after it commented on the pull request or opened
- * it: what it posted and the findings of the decoration. `findings` holds the first ones sent, `findingsTotal` counts
- * them all. A kind the portal does not know reads as `null`. It never holds a pipeline key.
- */
 export interface PullRequestDecoration {
   id: number;
   pipelineId: number | null;
@@ -1062,9 +1007,7 @@ export interface ActionLog {
   resourceName?: string;
   details?: string;
   status: 'SUCCESS' | 'FAILURE' | string;
-  /** The business service the action was on, when it was on one; older entries have only its name. */
   departmentId?: number | null;
-  /** The application (product) the action was on, when it was on one. */
   productId?: number | null;
 }
 
@@ -1134,7 +1077,6 @@ export interface SammOrganizationOverview {
   generatedAt: string;
 }
 
-/** The quality targets of the QM Metric Tool; on an application a target left out is the one of BBH. */
 export interface QualityTargets {
   coveragePercent: number | null;
   passRatePercent: number | null;
@@ -1143,7 +1085,6 @@ export interface QualityTargets {
 
 export interface QualityDefaults {
   targets: QualityTargets;
-  /** Null while the BBH targets were never saved. */
   version: number | null;
   updatedAt: string | null;
 }
@@ -1153,7 +1094,6 @@ export interface QualityDefaultsRequest {
   version: number | null;
 }
 
-/** An application (a product of the catalog) and how it takes part in the QM Metric Tool. */
 export interface QualityApplication {
   productId: number;
   code: string;
@@ -1165,11 +1105,8 @@ export interface QualityApplication {
   sonarProjectKey: string | null;
   defectProjectKey: string | null;
   dashboardUrl: string | null;
-  /** The targets the application sets for itself. */
   targets: QualityTargets;
-  /** Its own targets, and the BBH ones where it sets none. */
   effectiveTargets: QualityTargets;
-  /** Null while the application was never set up. */
   version: number | null;
   updatedAt: string | null;
 }
@@ -1193,7 +1130,6 @@ export interface AgileChoice<C extends string = string> {
   description: string | null;
 }
 
-/** The dimensions an agile maturity assessment rates, the ways of working and the levels. */
 export interface AgileModel {
   dimensions: AgileChoice<AgileDimension>[];
   frameworks: AgileChoice<AgileFramework>[];
@@ -1207,7 +1143,6 @@ export interface AgileAssessment {
   assessedOn: string;
   assessor: string;
   levels: Partial<Record<AgileDimension, number>>;
-  /** The mean of the levels, to one decimal. */
   overallLevel: number | null;
   notes: string | null;
 }
@@ -1219,7 +1154,6 @@ export interface AgileAssessmentRequest {
   notes: string | null;
 }
 
-/** An application (a product of the catalog) and how its team takes part in Agile Assessment & Adoption. */
 export interface AgileApplication {
   productId: number;
   code: string;
@@ -1232,7 +1166,6 @@ export interface AgileApplication {
   coach: string | null;
   version: number | null;
   updatedAt: string | null;
-  /** The latest first. */
   assessments: AgileAssessment[];
 }
 
@@ -1246,7 +1179,6 @@ export interface AgileProfileRequest {
 
 export type JobKind = 'PIPELINE' | 'MULTIBRANCH';
 
-/** What a Jenkinsfile says about its pipeline, as far as its text shows it. */
 export interface JenkinsfileFacts {
   libraries: string[];
   entryPoint: string | null;
@@ -1254,10 +1186,8 @@ export interface JenkinsfileFacts {
   agentLabels: string[];
 }
 
-/** What OneView detected in the sources of a repository, without changing anything. */
 export interface SourceInspection {
   stack: DiscoveredStack;
-  /** The branch that was read: the one asked for, else the default branch of the repository. */
   branch: string | null;
   jenkinsfilePath: string | null;
   jenkinsfile: JenkinsfileFacts | null;
@@ -1275,7 +1205,6 @@ export interface CreateJenkinsJobRequest {
 }
 
 export interface CreatedJenkinsJob {
-  /** The pipelines the job builds: the one it was created for and those that share the job with it. */
   pipelineIds: number[];
   jobUrl: string;
   jobPath: string;
@@ -1285,7 +1214,6 @@ export interface CreatedJenkinsJob {
   libraryAttached: boolean;
 }
 
-/** The generic user OneView acts as in another system. The OIS API key is never sent back. */
 export interface GenericUserAccount {
   genericUser: string | null;
   oisHost: string | null;
@@ -1294,7 +1222,6 @@ export interface GenericUserAccount {
   missing: string[];
 }
 
-/** What is sent to save a generic user: no OIS API key keeps the stored one. */
 export interface GenericUserAccountRequest {
   version: number;
   genericUser: string | null;
@@ -1302,13 +1229,11 @@ export interface GenericUserAccountRequest {
   oisApiKey: string | null;
 }
 
-/** The generic user with which OneView reads the repositories in Bitbucket. */
 export interface BitbucketAutomation extends GenericUserAccount {
   version: number;
   updatedAt: string | null;
 }
 
-/** The generic user with which OneView creates Jenkins jobs, and what every such job gets. */
 export interface JenkinsAutomation extends GenericUserAccount {
   version: number;
   updatedAt: string | null;

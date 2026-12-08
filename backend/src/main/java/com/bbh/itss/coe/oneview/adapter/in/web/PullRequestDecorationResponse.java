@@ -7,7 +7,6 @@ import com.bbh.itss.coe.oneview.domain.bitbucket.PullRequestDecoration;
 import java.time.Instant;
 import java.util.List;
 
-/** A recorded decoration of a pull request with its findings. It has no pipeline key: OneView does not store it. */
 public record PullRequestDecorationResponse(
         Long id,
         Long pipelineId,

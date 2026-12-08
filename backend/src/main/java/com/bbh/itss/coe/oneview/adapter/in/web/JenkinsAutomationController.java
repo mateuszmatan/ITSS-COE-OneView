@@ -34,7 +34,6 @@ import static com.bbh.itss.coe.oneview.domain.jenkins.JenkinsJobSpec.SCHEDULE_PA
 import static com.bbh.itss.coe.oneview.domain.jenkins.JenkinsJobSpec.SCHEDULE_RULE;
 import static com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY;
 
-/** The settings with which OneView creates Jenkins jobs as a generic user. The OIS API key is never sent back. */
 @RestController
 @RequestMapping("/api/jenkins-automation")
 @RequiredArgsConstructor
@@ -55,7 +54,6 @@ public class JenkinsAutomationController {
                 "Updated the Jenkins automation");
     }
 
-    /** Fetches the secret from OIS and signs in to Jenkins with it; changes nothing. */
     @PostMapping("/check")
     public ConnectionCheck check(@Valid @RequestBody CheckRequest request) {
         return automation.check(request.jenkinsUrl());

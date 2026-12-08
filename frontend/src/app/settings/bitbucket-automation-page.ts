@@ -12,10 +12,6 @@ import {
   genericUserValue,
 } from './generic-user-fields';
 
-/**
- * Admin, Bitbucket automation: the generic user with which OneView reads the sources of a
- * repository, so that Self-service can fill the settings of a service from them.
- */
 @Component({
   selector: 'ov-bitbucket-automation-page',
   imports: [AutomationCard, GenericUserFields, ConnectionCheckField],

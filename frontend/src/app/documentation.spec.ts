@@ -32,10 +32,8 @@ declare const process: {
   getBuiltinModule(id: 'node:fs'): { readFileSync(path: string, encoding: 'utf8'): string };
 };
 
-/** The user guide, read from the frontend folder the unit tests run in. */
 const GUIDE = process.getBuiltinModule('node:fs').readFileSync('../docs/documentation.md', 'utf8');
 
-/** The codes the guide does not name as inline code, such as `build.node.enabled`. */
 const undocumented = (codes: Iterable<string>) =>
   [...new Set(codes)].filter((code) => !GUIDE.includes(`\`${code}\``)).sort();
 
@@ -56,7 +54,6 @@ describe('docs/documentation.md', () => {
     ...overrides,
   });
 
-  /** A service that shows every field of its build tool and deployment target, and of its database changes. */
   function everyField(tool: BuildTool, target: DeployTarget, database = false): Service {
     const stored = service();
     return service({
@@ -80,7 +77,6 @@ describe('docs/documentation.md', () => {
     });
   }
 
-  /** The codes of every section of the service form, Advanced settings and both regions included. */
   async function serviceCodes(stored: Service): Promise<string[]> {
     TestBed.configureTestingModule({ imports: [ServiceFields] });
     const fixture = TestBed.createComponent(ServiceFields);

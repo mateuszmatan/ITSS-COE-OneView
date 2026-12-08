@@ -8,7 +8,6 @@ import java.util.Objects;
 
 import static com.bbh.itss.coe.oneview.domain.shared.Failures.staleVersion;
 
-/** A row that belongs to one product and has the product's ID as its key, such as its profile in an area. */
 @MappedSuperclass
 public abstract class ProductOwnedEntity extends AuditedEntity implements Persistable<Long> {
 

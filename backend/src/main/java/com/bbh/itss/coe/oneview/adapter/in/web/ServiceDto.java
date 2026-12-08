@@ -143,17 +143,9 @@ public record ServiceDto(
         @Valid DatabaseSettingsDto database,
         Map<DatabaseTarget, @Valid DatabaseTargetDto> databaseTargets) {
 
-    /** The pattern of a SonarScanner version, such as 5.0.1.3006, which names a Jenkins tool installation. */
     static final String SCANNER_VERSION = "^[0-9A-Za-z._-]*$";
     static final String SCANNER_VERSION_MESSAGE = "must be a SonarScanner version such as 5.0.1.3006";
 
-    /**
-     * Keeps the SonarScanner version of a Flutter service in its old place as well, flutter.sonarScannerVersion, where
-     * the clients of earlier versions of the API read it and send it back: a request fills sonar.sonarScannerVersion
-     * from it unless that holds a version of its own, which wins, and a response holds the version of sonar there too.
-     * The old field of any other service is ignored, since the portal wrote it into the config only for Flutter, and
-     * left empty.
-     */
     public ServiceDto {
         if (flutter != null) {
             boolean flutterTool = build != null && build.tool() == BuildTool.FLUTTER;
@@ -427,7 +419,6 @@ public record ServiceDto(
             String sonarScannerVersion)
             implements Mirrors<SonarSettings> {
 
-        /** These settings with the given SonarScanner version; settings of their own when there are none. */
         static SonarSettingsDto withScannerVersion(SonarSettingsDto sonar, String version) {
             return sonar == null
                     ? new SonarSettingsDto(null, null, null, null, null, null, null, null, null, null, null, version)
@@ -528,11 +519,6 @@ public record ServiceDto(
             @Size(max = 500) String sonarTests,
             Boolean sonarFlutterPlugin,
             @Size(max = 500) String dartAnalyzeCommand,
-            /*
-             * The SonarScanner version in the place where the API held it before it moved to sonar.sonarScannerVersion,
-             * for the clients of earlier versions: a request may send it here, and a response of a Flutter service
-             * holds the version of sonar here too. It is checked under sonar.
-             */
             String sonarScannerVersion) implements Mirrors<FlutterSettings> {
 
         FlutterSettingsDto withScannerVersion(String version) {

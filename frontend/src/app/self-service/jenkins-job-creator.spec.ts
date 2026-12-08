@@ -54,7 +54,6 @@ describe('JenkinsJobCreator', () => {
     tiles()
       .filter((tile) => tile.getAttribute('aria-checked') === 'true')
       .map((tile) => text(tile.querySelector('.tile-label')));
-  /** Every job with its name and path, then how far its creation is. */
   const jobs = () =>
     [...page().querySelectorAll('.jobs li')].map((job) => [...job.children].map(text).join(' | '));
 

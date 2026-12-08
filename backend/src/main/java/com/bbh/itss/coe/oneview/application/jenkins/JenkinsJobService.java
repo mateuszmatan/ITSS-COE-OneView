@@ -79,10 +79,6 @@ public class JenkinsJobService implements CreateJenkinsJobUseCase {
                 job.scriptPath(), job.library() != null);
     }
 
-    /**
-     * The pipeline with the pipelines of its product and type that were set up to share its Jenkins job, each read
-     * for this change. A pipeline without a job shares it with no other.
-     */
     private List<Pipeline> sharingJobWith(Pipeline pipeline) {
         String job = pipeline.settings().jobPath();
         List<Pipeline> sharing = new ArrayList<>(List.of(pipeline));

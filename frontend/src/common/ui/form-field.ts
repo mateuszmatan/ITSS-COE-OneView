@@ -19,7 +19,6 @@ let nextId = 0;
 
 export const uniqueId = (prefix: string) => `${prefix}-${nextId++}`;
 
-/** A form control. The first one takes the initial focus of a dialog, ahead of the help icons before it. */
 @Directive({
   selector: 'input[ovInput], textarea[ovInput], select[ovInput]',
   host: {

@@ -21,7 +21,6 @@ import { AgileApplication, AgileFramework, AgileModel } from '../core/models';
 export interface AgileProfileDialogData {
   application: AgileApplication;
   model: AgileModel;
-  /** Told what someone else saved, once the window has loaded it after a conflict. */
   reloaded?: (current: AgileApplication) => void;
 }
 
@@ -75,7 +74,6 @@ export class AgileProfileDialog {
   private readonly api = inject(AgileApi);
 
   protected readonly application = this.data.application;
-  /** The version a save must find: the one read on opening, or after someone else's change. */
   protected readonly version = signal(this.application.version);
   protected readonly title = computed(() =>
     this.version() === null
@@ -152,7 +150,6 @@ export class AgileProfileDialog {
       });
   }
 
-  /** Shows what someone else saved meanwhile, so the change is made again on top of it. */
   private reload(): Observable<never> {
     return this.api.application(this.application.productId).pipe(
       tap((current) => {
@@ -172,10 +169,8 @@ export class AgileProfileDialog {
   }
 }
 
-/** The values of the form for the team of an application as the portal has it. */
 function valuesOf(application: AgileApplication) {
   return {
-    // A team that is set up takes part; saving it unticked keeps it out.
     enabled: application.version === null ? true : application.enabled,
     teamName: application.teamName ?? '',
     framework: application.framework,

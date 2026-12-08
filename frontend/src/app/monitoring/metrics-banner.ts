@@ -46,7 +46,6 @@ export class MetricsBanner {
   readonly status = input<MonitoringStatus | undefined>();
   readonly metricsError = input<string | null>(null);
 
-  /** A missing or silent InfluxDB already explains every failed reading, so it is said once. */
   protected readonly influxProblem = computed(() => {
     const s = this.status();
     return !!s && !(s.influxConfigured && s.influxReachable);

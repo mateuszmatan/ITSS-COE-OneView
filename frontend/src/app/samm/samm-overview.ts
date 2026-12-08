@@ -56,7 +56,6 @@ export class SammOverviewPage {
   });
 
   protected readonly level = this.context.level;
-  /** The application, business service or BBH whose maturity is shown, by name. */
   protected readonly scopeName = computed(() => {
     const { departmentId, productId } = this.context.scope();
     const data = this.overview.hasValue() ? this.overview.value() : null;
@@ -77,7 +76,6 @@ export class SammOverviewPage {
   protected readonly maturityLabel = computed(() =>
     this.level() === 'bbh' ? 'BBH Organization Maturity' : `${this.scopeName()} Maturity`,
   );
-  /** What the scores of the business functions are the mean of, in the words of the scope. */
   protected readonly averageNote = computed(() => {
     const total = this.overview.hasValue() ? this.overview.value().totalApplications : 0;
     switch (this.level()) {
@@ -106,7 +104,6 @@ export class SammOverviewPage {
   protected readonly sortColumn = signal<string>('name');
   protected readonly sortAsc = signal<boolean>(true);
 
-  /** The pipeline whose scorecard a link such as /samm?pipelineId=12 opens, until it is opened once. */
   private linkedPipelineId = Number(this.route.snapshot.queryParamMap.get('pipelineId')) || null;
 
   constructor() {
@@ -114,13 +111,11 @@ export class SammOverviewPage {
       const data = this.overview.hasValue() ? this.overview.value() : null;
       const id = this.linkedPipelineId;
       if (!data || id === null) return;
-      // Opened once: closing it, or choosing another business service, does not open it again.
       this.linkedPipelineId = null;
       const match = data.applications.find((a) => a.pipelineId === id);
       if (match) {
         this.selectedApp.set(match);
       } else {
-        // The pipeline is outside the business service or application chosen: its scorecard is read alone.
         this.api.application(id).subscribe({
           next: (app) => this.selectedApp.set(app),
           error: (error) => this.notifier.error(error),
@@ -208,7 +203,6 @@ export class SammOverviewPage {
     this.activeTab.set(tab);
   }
 
-  /** Shows the applications of one business service, which every page then follows. */
   protected showDepartment(departmentId: number): void {
     this.context.choose(departmentId);
     this.setTab('applications');

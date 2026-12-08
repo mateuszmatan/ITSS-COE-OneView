@@ -105,7 +105,6 @@ export class ProductsApi {
 export class PipelinesApi {
   private readonly http = inject(HttpClient);
 
-  /** The pipelines of one business service, or of every one without it. */
   listForDepartment(departmentId?: number | null): Observable<DepartmentPipelines> {
     const params = departmentId == null ? undefined : { departmentId };
     return this.http.get<DepartmentPipelines>('/api/pipelines', { params });
@@ -154,7 +153,6 @@ export class PipelinesApi {
       : `/api/pipelines/${id}/report/html`;
   }
 
-  /** The decorations of pull requests the pipeline library reported for the pipeline, the newest first. */
   pullRequestDecorations(id: number, limit = 20): Observable<PullRequestDecoration[]> {
     return this.http.get<PullRequestDecoration[]>(`/api/pipelines/${id}/pull-request-decorations`, {
       params: { limit },
@@ -184,7 +182,6 @@ export class MonitoringApi {
     });
   }
 
-  /** The DORA activity of every pipeline, or of those of one business service or application. */
   activity(range: string, scope?: ContextScope): Observable<PortfolioActivity> {
     return this.http.get<PortfolioActivity>('/api/monitoring/activity', {
       params: { range, ...scopeParams(scope) },
@@ -247,7 +244,6 @@ export class UserApi {
 export class SammApi {
   private readonly http = inject(HttpClient);
 
-  /** The maturity of BBH, or of one business service or application. */
   overview(scope?: ContextScope): Observable<SammOrganizationOverview> {
     return this.http.get<SammOrganizationOverview>('/api/samm/overview', {
       params: scopeParams(scope),
@@ -327,10 +323,6 @@ export class AgileApi {
   }
 }
 
-/**
- * What Self-service does outside OneView: it reads the sources of a repository in Bitbucket, which
- * changes nothing, and creates the Jenkins job of a pipeline.
- */
 @Injectable({ providedIn: 'root' })
 export class PipelineSetupApi {
   private readonly http = inject(HttpClient);
@@ -365,7 +357,6 @@ export class BitbucketAutomationApi {
     return this.http.get<BitbucketAutomation>('/api/bitbucket-automation');
   }
 
-  /** Whether OneView can read Bitbucket by itself; null when that cannot be told. */
   ready(): Observable<boolean | null> {
     return whetherReady(this.get());
   }
@@ -387,7 +378,6 @@ export class JenkinsAutomationApi {
     return this.http.get<JenkinsAutomation>('/api/jenkins-automation');
   }
 
-  /** Whether OneView can create Jenkins jobs by itself; null when that cannot be told. */
   ready(): Observable<boolean | null> {
     return whetherReady(this.get());
   }

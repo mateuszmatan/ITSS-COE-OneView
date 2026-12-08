@@ -8,7 +8,6 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 
 abstract class EditorSpecification extends OvSpecification {
 
-    /** The Library defaults (Liquibase database changes) that the service forms read: the allowed databases and the repositories. */
     static final Map DATABASE_DEFAULTS = [allowedTargets       : ['dev-db.bbh.com', 'rd-db.bbh.com', 'qc-db.bbh.com'],
                                           snapshotRepositoryId : 'bbh-db-snapshots',
                                           snapshotRepositoryUrl: 'https://tools.bbh.com/nexus/repository/db-snapshots',
@@ -48,7 +47,6 @@ abstract class EditorSpecification extends OvSpecification {
         openService().locator('.rail-item > span:not(.problem-mark)')
     }
 
-    /** The block of the test, RD or QC database under Database changes. */
     Locator databaseBlock(String target, Locator scope = openService()) {
         scope.locator(".form-fields.block:has(> h4 > code:text-is('database.${target}'))")
     }

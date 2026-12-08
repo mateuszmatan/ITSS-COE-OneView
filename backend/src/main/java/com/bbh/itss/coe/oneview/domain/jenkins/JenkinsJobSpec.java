@@ -10,11 +10,6 @@ import static com.bbh.itss.coe.oneview.domain.shared.Text.isUrl;
 import static org.apache.commons.lang3.StringUtils.defaultIfBlank;
 import static org.apache.commons.lang3.StringUtils.trimToNull;
 
-/**
- * The Jenkins job OneView creates for a pipeline: it takes its Jenkinsfile from the repository of the service and
- * builds when the sources change. A Pipeline job polls the repository on its schedule; a Multibranch Pipeline job
- * scans its branches at its interval and can carry the shared library itself.
- */
 @Builder(toBuilder = true)
 public record JenkinsJobSpec(JobKind kind, String name, String description, String repositoryUrl,
                              String credentialsId, String branch, String scriptPath, String pollSchedule,
@@ -59,7 +54,6 @@ public record JenkinsJobSpec(JobKind kind, String name, String description, Stri
         }
     }
 
-    /** The interval of the branch scan of a Multibranch Pipeline job in minutes, from the minutes of the schedule. */
     public int scanIntervalMinutes() {
         Matcher every = EVERY_MINUTES.matcher(pollSchedule);
         return every.find() ? Math.max(1, Integer.parseInt(every.group(1))) : 5;

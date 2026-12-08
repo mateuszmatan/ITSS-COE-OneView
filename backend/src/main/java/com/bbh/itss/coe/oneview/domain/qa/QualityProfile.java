@@ -11,11 +11,6 @@ import static java.util.regex.Pattern.UNICODE_CHARACTER_CLASS;
 import static org.apache.commons.lang3.ObjectUtils.getIfNull;
 import static org.apache.commons.lang3.StringUtils.trimToNull;
 
-/**
- * How an application (a product of the catalog) takes part in the QM Metric Tool: whether it does, its QA lead,
- * where its quality data is (SonarQube project, defect project, Grafana dashboard) and the targets it sets for
- * itself. The version is {@code null} while the profile has never been saved.
- */
 public record QualityProfile(long productId, boolean enabled, String qaLead, String sonarProjectKey,
                              String defectProjectKey, String dashboardUrl, QualityTargets targets, Long version,
                              Instant updatedAt) {
@@ -26,7 +21,6 @@ public record QualityProfile(long productId, boolean enabled, String qaLead, Str
     public static final int MAX_URL = 1000;
     public static final String DASHBOARD_URL_MESSAGE =
             "must be an http:// or https:// address without spaces, double quotes, backslashes, $ or backticks";
-    /** The addresses the form of the portal takes: no blank of any kind, double quote, backslash, $ or backtick. */
     private static final Pattern DASHBOARD_URL = Pattern.compile("^https?://[^\\s\\x{FEFF}$`\"\\\\]+$",
             UNICODE_CHARACTER_CLASS);
 
@@ -38,7 +32,6 @@ public record QualityProfile(long productId, boolean enabled, String qaLead, Str
         targets = getIfNull(targets, QualityTargets.NONE);
     }
 
-    /** The profile of an application that has never been set up for the QM Metric Tool. */
     public static QualityProfile none(long productId) {
         return new QualityProfile(productId, false, null, null, null, null, QualityTargets.NONE, null, null);
     }
@@ -54,7 +47,6 @@ public record QualityProfile(long productId, boolean enabled, String qaLead, Str
         return next;
     }
 
-    /** The targets of this application, with the ones of BBH where it sets none. */
     public QualityTargets effectiveTargets(QualityDefaults defaults) {
         return targets.over(defaults.targets());
     }

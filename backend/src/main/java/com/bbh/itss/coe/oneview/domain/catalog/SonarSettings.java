@@ -10,11 +10,6 @@ import static org.apache.commons.lang3.BooleanUtils.isTrue;
 import static org.apache.commons.lang3.ObjectUtils.getIfNull;
 import static org.apache.commons.lang3.StringUtils.trimToNull;
 
-/**
- * The SonarQube analysis of a service. The SonarScanner version (tools.sonar.sonarScannerVersion) picks the Jenkins tool
- * installation of the sonar-scanner CLI, sonar-scanner-cli-5.0.1.3006 for version 5.0.1.3006, for every run of the CLI
- * (SonarService.runScanner); a .NET service is analysed with the SonarScanner for .NET instead, which does not read it.
- */
 @Builder
 public record SonarSettings(String projectName, String projectKey, String installationName, String credentialsId,
                             String authTokenCredentialsId, String badgeToken, Boolean addBadges, Boolean fullBadges,
@@ -22,7 +17,6 @@ public record SonarSettings(String projectName, String projectKey, String instal
                             String sonarScannerVersion) {
 
     public static final SonarSettings NONE = builder().build();
-    /** The characters of a SonarScanner version, such as 5.0.1.3006, which names a Jenkins tool installation. */
     public static final String SCANNER_VERSION = "[0-9A-Za-z._-]{1,50}";
 
     public SonarSettings {
@@ -63,7 +57,6 @@ public record SonarSettings(String projectName, String projectKey, String instal
                 .flag("tools.sonar.addBadges", addBadges)
                 .flag("tools.sonar.fullBadges", fullBadges);
         command.writeTo(config, "tools.sonar", tool);
-        // The Flutter settings write the version of a Flutter service among its other SonarQube keys, where it was.
         if (tool != FLUTTER && !BuildTool.dotnet(tool)) {
             config.set("tools.sonar.sonarScannerVersion", sonarScannerVersion);
         }

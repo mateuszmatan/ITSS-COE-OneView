@@ -24,7 +24,7 @@ This README is for developers. The people who use the portal read the
 | `frontend/` | the Angular GUI with the BBH Design System v6 (`@v6/v6-themes`, `@v6/v6-table`, `@v6/v6-icons`) |
 | `deploy/openshift/` | Kustomize manifests with `rd`, `qc` and `prod` overlays, and [how to run the image](deploy/openshift/README.md) |
 | `examples/` | Jenkinsfiles, REST calls and a rendered configuration, see [examples/README.md](examples/README.md) |
-| `docs/` | the user and administrator guide in Markdown and the HTML page the build renders from it; the two user guides `USER_GUIDE_PORTAL` and `USER_GUIDE_WITHOUT_PORTAL`, which are the same files in the portal and in both branches of the library (`tools/render-user-guides.sh` renders their pages) |
+| `docs/` | the user and administrator guide in Markdown and the HTML page the build renders from it; `CODE_REFERENCE.md`, which says what the classes, methods, functions, types and scripts of the code are for; the two user guides `USER_GUIDE_PORTAL` and `USER_GUIDE_WITHOUT_PORTAL`, which are the same files in the portal and in both branches of the library (`tools/render-user-guides.sh` renders their pages) |
 | `ci/` | the CI build of OneView, see [Continuous integration](#continuous-integration-ci) |
 | `tools/` | the scripts the three sources share: the rendering of the user guides and `check-shared-files.sh`, which compares the shared files with both branches of the library |
 
@@ -44,7 +44,7 @@ It needs Java 21, and Node.js 20.19 or a later 20.x with npm 10.8 or a later 10.
 | `./gradlew regressionTest` | the API end to end on H2, and the GUI journeys in Chromium against a stub API | 1 min 20 s |
 | `./gradlew smokeTest performanceTest` | start-up, health and every page; p95 latencies of the key calls | 55 s |
 | `./gradlew documentation` | renders `docs/documentation.md` to `docs/documentation.html` | seconds |
-| `./gradlew build` | the jar and every suite above, `checkDocumentation` and `checkCi` | 3 min 50 s from clean |
+| `./gradlew build` | the jar and every suite above, `checkDocumentation`, `checkCi` and `checkNoComments` | 3 min 50 s from clean |
 
 Tests are Groovy and Spock; the Angular unit tests stay in Vitest. Smoke and performance tests cover the key functions
 only, regression the most important journeys. The GUI suites run in Chromium, which Playwright downloads once through
@@ -59,6 +59,15 @@ offline on Windows too. `checkDocumentation`, part of `check`, fails when `docs/
 the Markdown renders to, or when a link names a heading or a file that does not exist: run `./gradlew documentation`
 and commit both files. The Vitest spec `frontend/src/app/documentation.spec.ts` fails when a field shows a
 `devsecops_config.yaml` key chip that the guide does not name, so a new field needs a line in chapter 22 of the guide.
+
+The code carries no comments: what a reader needs is in this README, in the guide and in
+[`docs/CODE_REFERENCE.md`](docs/CODE_REFERENCE.md), which has an entry for every class, method, function, type and
+script whose name does not say enough. Whoever changes what a declaration does changes its entry there in the same
+commit. `checkNoComments`, part of `check`, fails for a comment in a Java, Groovy, Gradle, Jenkinsfile or TypeScript
+file and for a comment line in a shell or Python script, and names the file and the line; it is plain Groovy in
+`gradle/comments.gradle`, so it works offline on Windows too. It does not read the configuration files, the test
+data and the changelogs of the database under `backend/src/main/resources/db`, whose `--` lines are the
+instructions of Liquibase and part of the checksum of a released changeset.
 
 The front end is formatted with Prettier, with the settings of `.prettierrc` and the version of
 `frontend/package-lock.json`: `npx prettier --check .` in `frontend` lists the files that differ, and

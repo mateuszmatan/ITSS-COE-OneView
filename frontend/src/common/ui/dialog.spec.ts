@@ -24,7 +24,6 @@ class Question {}
 })
 class NameForm {}
 
-/** jsdom lays nothing out, so the focus trap would find no visible element to focus. */
 @Injectable()
 class LaidOutChecker extends InteractivityChecker {
   override isVisible(): boolean {

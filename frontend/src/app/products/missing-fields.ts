@@ -2,14 +2,12 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { AbstractControl } from '@angular/forms';
 import { ServiceSectionId } from './product-form-model';
 
-/** A field of a service that needs input, named by its label or, without one, by its section. */
 export interface MissingField {
   section: ServiceSectionId;
   label: string;
   control: AbstractControl;
 }
 
-/** The fields that need input, each a link that opens its section and puts the cursor in it. */
 @Component({
   selector: 'ov-missing-fields',
   changeDetection: ChangeDetectionStrategy.OnPush,

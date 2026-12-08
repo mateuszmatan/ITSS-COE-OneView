@@ -17,12 +17,6 @@ import java.net.http.HttpResponse;
 
 import static java.time.Duration.ofSeconds;
 
-/**
- * Fetches the secret of a generic user from OIS the way the DevSecOps library fetches its proxy password: over
- * the application-to-application (A2A) interface, signing in with the client certificate of OneView and naming the
- * account with its API key. The certificate is the SSL bundle named by {@code oneview.ois.ssl-bundle}; the secret
- * is returned to the caller and neither stored nor logged.
- */
 @Component
 @Slf4j
 class OisA2aSecretAdapter implements GenericUserSecretPort {

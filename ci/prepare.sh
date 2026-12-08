@@ -1,15 +1,4 @@
 #!/usr/bin/env bash
-# Prepares the agent of a CI build of ITSS COE OneView: finds a JDK 21 and the Node.js and npm
-# versions of "engines" in frontend/package.json, checks the commands the build calls, creates
-# build/ci/venv with the newest Python 3.11 or later of the agent and the markdown version of
-# tools/requirements-docs.txt (through PIP_INDEX_URL when it is set) for the check of the shared
-# user guides, and writes build/ci/env.sh, which sets JAVA_HOME and puts the JDK, Node.js and that
-# Python first on the PATH. A JDK 21 is a folder with bin/java and bin/javac of version 21.
-# ONEVIEW_CI_JAVA_HOME and ONEVIEW_CI_NODE_HOME are tried first; a folder that does not hold the
-# right version gets a [WARN] line and the next place is tried: JAVA_HOME, then java on the PATH,
-# and node and npm on the PATH. A missing JDK, Node.js or npm fails this step, not the build; without
-# a Python 3.11 or later the pages of the shared user guides are only not rendered again.
-# Usage: bash ci/prepare.sh
 cd "$(dirname "$0")/.." || exit 1
 ROOT="$(pwd)"
 mkdir -p build/ci

@@ -56,14 +56,6 @@ import static com.bbh.itss.coe.oneview.adapter.in.web.ConfigInput.valueAt;
 import static org.apache.commons.lang3.StringUtils.capitalize;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 
-/**
- * Reads a devsecops_config.yaml or config.yaml, a rendered product or pipeline config, or their JSON form into new
- * service forms: the inverse of the services' writeTo, as a table from config keys to request fields. A value the
- * portal writes into every project from the Library defaults, or one equal to the Library default the project inherits
- * (tests.maxParallel, GoldenFix, the Node.js installation and npm settings) or to the library's own default of a
- * Node.js build setting, comes back unset, so the service keeps inheriting it. A value the portal cannot hold becomes a
- * note, not an error, so a partial import still fills the form.
- */
 final class ServiceConfigReader {
 
     static final String GLOBAL = "not imported: a Library default, the same for every service";
@@ -188,7 +180,6 @@ final class ServiceConfigReader {
     };
 
     private static final Set<String> SQL_NAMES = Set.of("plsql", "pl/sql", "pl-sql");
-    /** The other names the library accepts for a build tool (BuildUtils.normalizeToolName). */
     private static final Map<String, String> TOOL_NAMES = toolNames();
     private static final Conversion BUILD_TOOL = value -> choice(BuildTool.values(), Enum::name)
             .apply(SQL_NAMES.contains(text(value).trim().toLowerCase(ROOT)) ? "sql"
@@ -215,11 +206,9 @@ final class ServiceConfigReader {
     private static final String LIQUIBASE_DELIVERY = "delivery.liquibase";
     private static final String LIQUIBASE_SONAR = "tools.sonar.liquibase";
     private static final String SCANNER_VERSION = "tools.sonar.sonarScannerVersion";
-    /** The keys of tools.sonar.liquibase that the library adds to the SonarQube flags of a Gradle or Maven analysis. */
     private static final List<String> LIQUIBASE_SONAR_PROPERTIES = List.of("sources", "inclusions", "exclusions");
     private static final String DELIVERY = "delivery.nexusDeliveryEnabled";
     private static final String LEGACY_DELIVERY = "deploy.%s.rd.nexusDeliveryEnabled";
-    /** The tools of the command blocks, such as build.gradle, that the import reads or leaves out with a note. */
     private static final List<BuildTool> BLOCK_TOOLS = List.of(GRADLE, MAVEN, LIQUIBASE, DOTNET, MSBUILD);
     private static final String DOTNET_BLOCK = "imported as %s.dotnet: the library reads %s.dotnet for buildTool"
             + " dotnet and msbuild alike";
@@ -234,7 +223,6 @@ final class ServiceConfigReader {
             GRADLE, concat(List.of(rule("tasks", "tasks", WORDS)), COMMAND),
             MAVEN, concat(List.of(rule("goals", "tasks", WORDS), rule("mvnPath", "mavenHome", TEXT)), COMMAND),
             LIQUIBASE, COMMAND, DOTNET, COMMAND);
-    /** The command keys of a Liquibase or .NET block in the order the library reads them; the first one set wins. */
     private static final Map<BuildTool, List<String>> COMMAND_KEYS = Map.of(LIQUIBASE, List.of("commands", "tasks"),
             DOTNET, List.of("commands", "tasks", "goals"));
     private static final List<Rule> TEST_JOB = concat(
@@ -311,7 +299,6 @@ final class ServiceConfigReader {
         return json.convertValue(pipeline.toMap(), ImportedPipeline.class);
     }
 
-    /** The values the portal writes into the project anyway, among them the package named after the project. */
     private Map<String, Object> inherited(String name) {
         ConfigTree inherited = new ConfigTree().set("deploy.vm.dod.applications", List.of(Map.of()));
         global.platform().writeProjectDefaults(inherited);
@@ -389,11 +376,6 @@ final class ServiceConfigReader {
         return new ImportedService(name, ServiceDto.from(service), notes);
     }
 
-    /**
-     * Reads a Liquibase service with database changes: its database block, the project keys it shares with every
-     * service, and a note for each deployment key. The Maven home of build.maven fills that of the package, as in the
-     * library.
-     */
     private static void readDatabase(ConfigInput project, ConfigTree request) {
         read(project, DATABASE, request);
         read(project, DATABASE_PROJECT, request);
@@ -408,17 +390,12 @@ final class ServiceConfigReader {
         }
     }
 
-    /** Notes delivery.liquibase with its own reason: no stage of the library reads it, whatever the build tool. */
     private static void noteLiquibaseDelivery(ConfigInput project) {
         if (project.unread(LIQUIBASE_DELIVERY) && project.take(LIQUIBASE_DELIVERY) != null) {
             project.note(LIQUIBASE_DELIVERY, NO_LIQUIBASE_DELIVERY);
         }
     }
 
-    /**
-     * Reads the SonarScanner version, which picks the Jenkins tool of every sonar-scanner CLI run; a .NET service is
-     * analysed with the SonarScanner for .NET, so its version is left out with a note.
-     */
     private static void readScannerVersion(ConfigInput project, BuildTool tool, ConfigTree request) {
         if (!BuildTool.dotnet(tool)) {
             read(project, List.of(rule(SCANNER_VERSION, "sonar.sonarScannerVersion", TEXT)), request);
@@ -427,16 +404,6 @@ final class ServiceConfigReader {
         }
     }
 
-    /**
-     * Reads the command blocks of the service's build tool; a block of another tool is left out with a note, unless
-     * what it holds was read already, and so is a block that is not a map. Of the keys that hold the commands of a
-     * Liquibase or .NET block, the one the library reads first is imported and a later one is noted. A .NET service,
-     * C# / .NET or MSBuild, reads the block the library takes and writes it as the dotnet block, which the library
-     * reads for buildTool msbuild as well. The Liquibase block of a Gradle, Android, Maven or .NET service is the
-     * Liquibase step that the library runs after the build, after the unit tests and, for Gradle, Android and Maven,
-     * after the compile of the AppScan scan; under tools.sonar it adds to the SonarQube flags of a Gradle, Android or
-     * Maven service.
-     */
     private static void readCommands(ConfigInput project, BuildTool tool, List<Block> blocks, ConfigTree request) {
         for (Block block : blocks) {
             String taken = commandBlock(project, block.key(), tool);
@@ -477,11 +444,6 @@ final class ServiceConfigReader {
         }
     }
 
-    /**
-     * The block whose commands the library runs for the build tool, such as build.gradle. For a .NET service it is the
-     * one DotnetProjectResolver.toolCfg takes: the msbuild block for buildTool msbuild when it is a map, else the
-     * dotnet block when it is one, else the msbuild block; for buildTool dotnet the dotnet block comes first.
-     */
     private static String commandBlock(ConfigInput project, String path, BuildTool tool) {
         String own = path + "." + BuildTool.commandsOf(tool).name().toLowerCase(ROOT);
         if (!BuildTool.dotnet(tool)) {
@@ -492,11 +454,6 @@ final class ServiceConfigReader {
         return order.stream().filter(project::holdsMap).findFirst().orElse(own);
     }
 
-    /**
-     * The request field of the Liquibase step that the library runs in the block for the service's build tool: after
-     * the build and after the unit tests of a Gradle, Android, Maven or .NET service, and after the AppScan compile of
-     * a Gradle, Android or Maven service; none for any other block or tool.
-     */
     private static String liquibaseStepField(Block block, BuildTool tool) {
         return switch (block.key()) {
             case "build" -> BuildTool.liquibaseStep(tool) ? "build.liquibase" : null;
@@ -506,15 +463,6 @@ final class ServiceConfigReader {
         };
     }
 
-    /**
-     * Reads a Liquibase step of a Gradle, Android, Maven or .NET service, such as build.liquibase, as
-     * LiquibaseBuildRunner runs it: its commands, else its tasks, and its flags, folder, variables, label and output
-     * switch. A step that is not a map, or one without commands, tasks and flags, is skipped by the library and left
-     * out with a note. An asoc.liquibase map of a Gradle, Android or Maven service without commands, tasks and flags,
-     * also one whose values are all empty, keeps the AppScan compile from running build.liquibase, which the portal
-     * cannot do, so while build.liquibase runs and the compile is on, its note says that the compile runs
-     * build.liquibase after the import.
-     */
     private static void readLiquibaseStep(ConfigInput project, String key, String field, ConfigTree request) {
         boolean given = project.unread(key);
         boolean runs = given && project.holdsMap(key) && Stream.concat(COMMAND_KEYS.get(LIQUIBASE).stream(),
@@ -531,24 +479,12 @@ final class ServiceConfigReader {
         }
     }
 
-    /**
-     * Whether asoc.liquibase keeps the AppScan compile from running build.liquibase: the library takes asoc.liquibase,
-     * else build.liquibase (AppScanService.generateIrx), so a map with keys wins even when its values are all empty,
-     * and the compile then runs no Liquibase step, while the imported service, which has no such block, would run
-     * build.liquibase there. The build block and asoc.doCompile are read before the asoc block.
-     */
     private static boolean stopsBuildStep(ConfigInput project, String key, String field, ConfigTree request) {
         return "appScan.liquibaseCompileCommand".equals(field) && project.holdsMap(key) && project.take(key) != null
                 && !Boolean.FALSE.equals(request.get("appScan.compile"))
                 && (request.get("build.liquibase.tasks") != null || request.get("build.liquibase.flags") != null);
     }
 
-    /**
-     * Adds tools.sonar.liquibase to the SonarQube flags of a Gradle, Android or Maven service, as the library does for
-     * its SonarQube tasks or goals (SonarService.effectiveSonarCfg): the sources, inclusions and exclusions as -Dsonar.*
-     * flags, then the flags of the block, each unless a flag of the same name is set already. Without SonarQube tasks
-     * or goals the sonar-scanner CLI runs and reads none of it, and the other keys of the block are not read either.
-     */
     private static void readLiquibaseSonarFlags(ConfigInput project, ConfigTree request) {
         if (!project.unread(LIQUIBASE_SONAR)) {
             return;
@@ -604,12 +540,6 @@ final class ServiceConfigReader {
         });
     }
 
-    /**
-     * Reads what the library runs for npm, pip and iOS: the command lines of the build (build.pip.commands or
-     * build.ios.commands, else build.commands; an npm service builds with build.node) and of the unit tests
-     * (tests.unitTests.commands, else tests.unitTests.tasks) with their folder, and the SonarScanner arguments of
-     * tools.sonar.<tool> (tools.sonar.node for npm as well). Several command lines become one, joined with &&.
-     */
     private static void readScripted(ConfigInput project, BuildTool tool, ConfigTree request) {
         String name = tool.name().toLowerCase(ROOT);
         if (tool != BuildTool.NPM) {
@@ -637,7 +567,6 @@ final class ServiceConfigReader {
         }
     }
 
-    /** Reads the first of the keys that is set; a later one that is set too is left out with a note. */
     private static void readFirst(ConfigInput project, List<String> keys, String field, Conversion conversion,
                                   ConfigTree request) {
         String winner = null;
@@ -665,7 +594,6 @@ final class ServiceConfigReader {
         return Map.copyOf(names);
     }
 
-    /** Reads Liquibase SonarQube sources, inclusions and exclusions as -Dsonar.* flags on the SonarQube command. */
     private static void readLiquibaseSonar(ConfigInput project, ConfigTree request) {
         List<String> flags = new ArrayList<>(request.get("sonar.command.flags") instanceof List<?> list
                 ? list.stream().map(String::valueOf).toList() : List.of());
@@ -692,11 +620,6 @@ final class ServiceConfigReader {
         }
     }
 
-    /**
-     * Reads the delivery switch, delivery.nexusDeliveryEnabled or, without it, that of the service's deploy target,
-     * and the Nexus delivery of the service's build tool. The portal keeps one group, artifact and repository for the
-     * upload and the download, so a differing second value is left out with a note.
-     */
     private static void readDelivery(ConfigInput project, DeployTarget target, BuildTool tool, ConfigTree request) {
         read(project, List.of(rule(DELIVERY, "deployment.nexusDeliveryDisabled", DISABLED)), request);
         boolean switched = request.get("deployment.nexusDeliveryDisabled") != null;
@@ -745,10 +668,6 @@ final class ServiceConfigReader {
         }
     }
 
-    /**
-     * The release of stage 12, delivery.release: a value equal to that of the Library defaults comes back unset. A Maven
-     * upload logs in with the server ID, a Gradle upload with the credentials, so the other one is left out with a note.
-     */
     private static void readRelease(ConfigInput project, BuildTool tool, ConfigTree request) {
         String unused = tool == GRADLE ? "delivery.release.repositoryId" : "delivery.release.credentialsId";
         read(project, List.of(rule("delivery.release.enabled", "nexusDelivery.releaseEnabled", FLAG),
@@ -763,10 +682,6 @@ final class ServiceConfigReader {
         }
     }
 
-    /**
-     * The NuGet feeds of a .NET service: delivery.nuget or, without it, delivery.dotnet, with the other names the
-     * library reads (repositoryUrl for source, apiKeyCredentialsId for credentialsId).
-     */
     private static void readNugetDelivery(ConfigInput project, ConfigTree request) {
         boolean nuget = project.unread("delivery.nuget");
         String block = nuget ? "delivery.nuget." : "delivery.dotnet.";
@@ -788,7 +703,6 @@ final class ServiceConfigReader {
         }
     }
 
-    /** The upload of delivery.push.maven or, without it, delivery.maven, and the download of delivery.pull.maven. */
     private static void readMavenDelivery(ConfigInput project, ConfigTree request) {
         boolean push = project.unread("delivery.push.maven");
         read(project, prefixed(push ? "delivery.push.maven." : "delivery.maven.", "delivery.", COMMANDS.get(MAVEN)),
@@ -805,7 +719,6 @@ final class ServiceConfigReader {
                 pullRules("delivery.pull.maven.")), request);
     }
 
-    /** The upload of delivery.push.gradle and the download of delivery.pull.gradle, with their flags. */
     private static void readGradleDelivery(ConfigInput project, ConfigTree request) {
         readCoordinates(project, request, List.of("group", "artifact", "repositoryUrl"), "delivery.push.gradle.",
                 "delivery.pull.gradle.", "delivery.pull.");
@@ -826,10 +739,6 @@ final class ServiceConfigReader {
                 rule("delivery.pull.outputDirectory", "nexusDelivery.pullOutputDirectory", TEXT));
     }
 
-    /**
-     * Reads the group, artifact, repository URL and insecure switch from the first block that has each; the same value
-     * in a later block is read along, a different one is left out with a note.
-     */
     private static void readCoordinates(ConfigInput project, ConfigTree request, List<String> keys,
                                         String... blocks) {
         for (String key : keys) {
@@ -856,7 +765,6 @@ final class ServiceConfigReader {
         }
     }
 
-    /** The tasks of a Gradle step of the Nexus delivery: only its one task, which the portal does not keep. */
     private static Conversion gradleTask(String task) {
         return value -> {
             if (!items(value, "\\s+").equals(List.of(task))) {
@@ -866,7 +774,6 @@ final class ServiceConfigReader {
         };
     }
 
-    /** The jobs of every test stage, with the stage's defaults under each and its URLs as jobs of their own. */
     private static List<Map<String, Object>> testJobs(ConfigInput project) {
         List<Map<String, Object>> jobs = new ArrayList<>();
         for (TestStage stage : TestStage.values()) {
@@ -881,10 +788,6 @@ final class ServiceConfigReader {
         return jobs;
     }
 
-    /**
-     * The Nexus IQ application: a name with its settings beside it, or, in the form of legacy services, a map of
-     * applications whose first entry is taken. Each entry repeats the server, which is inherited from the section.
-     */
     private static List<Map<String, Object>> nexusIqApplications(ConfigInput project, Map<?, ?> settings) {
         String path = "tools.nexusIq.";
         if (!(project.take(path + "application") instanceof Map<?, ?> applications)) {
@@ -926,7 +829,6 @@ final class ServiceConfigReader {
         return request;
     }
 
-    /** The settings of the one project a file without a projects map describes: none when it has no project key. */
     private static Map<?, ?> projectOf(Map<?, ?> root) {
         Map<Object, Object> project = new LinkedHashMap<>(root);
         project.keySet().removeAll(DOCUMENT_KEYS);
@@ -1120,7 +1022,6 @@ final class ServiceConfigReader {
                 .toList();
     }
 
-    /** A value spelled as the config writes it, in any case, read as the request's spelling. */
     private static <E extends Enum<E>> Conversion choice(E[] constants, Function<E, String> spelling) {
         Map<String, String> choices = Arrays.stream(constants).collect(toMap(constant ->
                 spelling.apply(constant).toLowerCase(ROOT), Enum::name, (first, second) -> first, LinkedHashMap::new));
@@ -1162,11 +1063,9 @@ final class ServiceConfigReader {
         return Stream.of(lists).flatMap(List::stream).toList();
     }
 
-    /** A config key, the request field it fills and how its value converts. */
     private record Rule(String key, String field, Conversion conversion) {
     }
 
-    /** A command block, such as build.gradle, and the request field of its command. */
     private record Block(String key, String field) {
     }
 
@@ -1176,7 +1075,6 @@ final class ServiceConfigReader {
         Object apply(Object value);
     }
 
-    /** A value the import leaves out; its message is the note. */
     private static final class NotImported extends RuntimeException {
 
         NotImported(String message) {

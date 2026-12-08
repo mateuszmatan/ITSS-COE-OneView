@@ -87,7 +87,6 @@ export class MonitoringOverview {
     },
   );
 
-  /** The products of the chosen business service or application, or every product. */
   protected readonly scoped = computed(() =>
     this.overview.hasValue()
       ? this.overview

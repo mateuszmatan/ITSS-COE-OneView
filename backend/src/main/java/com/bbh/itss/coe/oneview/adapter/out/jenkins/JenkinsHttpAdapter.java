@@ -24,10 +24,6 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.time.Duration.ofSeconds;
 import static org.springframework.http.MediaType.APPLICATION_XML;
 
-/**
- * Jenkins over its REST API, as the generic user. Everything but {@link #createJob} is a GET that changes nothing.
- * The secret of the login travels only in the Authorization header of each request and is never logged.
- */
 @Component
 @Slf4j
 class JenkinsHttpAdapter implements JenkinsPort {
@@ -93,7 +89,6 @@ class JenkinsHttpAdapter implements JenkinsPort {
                 .contentType(APPLICATION_XML).body(configXml.getBytes(UTF_8)).retrieve().toBodilessEntity();
     }
 
-    /** The CSRF crumb of Jenkins with the session it belongs to; none when Jenkins issues no crumbs. */
     private Crumb crumb(String jenkinsUrl, GenericLogin login) {
         try {
             ResponseEntity<Map> response = client.get().uri(jenkinsUrl + "/crumbIssuer/api/json")

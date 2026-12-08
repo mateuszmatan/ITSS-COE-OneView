@@ -11,10 +11,6 @@ import static org.apache.commons.lang3.ObjectUtils.anyNotNull;
 import static org.apache.commons.lang3.ObjectUtils.getIfNull;
 import static org.apache.commons.lang3.StringUtils.trimToNull;
 
-/**
- * The unit tests of a service: their command and reports, the Cypress tests, and the Liquibase step that the library
- * runs after the unit tests of a Gradle, Android, Maven or .NET service (tests.unitTests.liquibase).
- */
 @Builder
 public record UnitTestSettings(ToolCommand command, String resultPattern, String rootDir, String reportOutDir,
                                Boolean allowEmptyResults, String coverageReportPath,
@@ -65,11 +61,6 @@ public record UnitTestSettings(ToolCommand command, String resultPattern, String
         }
     }
 
-    /**
-     * The rules of the unit tests. A Gradle, Android or Maven service whose unit tests are configured, a Liquibase step
-     * among them, needs its own test tasks or goals: the library runs the unit tests whenever tests.unitTests is set,
-     * and a run without tasks or goals fails, which turns the Unit tests stage orange (BuildRunner.run).
-     */
     public void validate(ValidationProblems problems, BuildTool tool) {
         boolean configured = !command.isEmpty() || anyNotNull(resultPattern, rootDir, reportOutDir) || allowEmptyResults
                 || isTrue(cypressEnabled) || !liquibase.isEmpty();

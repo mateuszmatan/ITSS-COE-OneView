@@ -25,7 +25,6 @@ import static com.bbh.itss.coe.oneview.support.CatalogFixtures.details
 import static com.bbh.itss.coe.oneview.support.Fixtures.settings
 import static org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase.Replace.NONE
 
-/** The tables of the areas QM Metric Tool (QA_) and Agile Assessment &amp; Adoption (AGL_). */
 @DataJpaTest(properties = [
         'spring.datasource.url=jdbc:h2:mem:area-adapter;MODE=Oracle;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1',
         'spring.datasource.username=sa'])

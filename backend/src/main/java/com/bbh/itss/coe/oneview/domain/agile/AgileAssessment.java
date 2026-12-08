@@ -11,10 +11,6 @@ import java.util.Map;
 import static java.math.RoundingMode.HALF_UP;
 import static org.apache.commons.lang3.StringUtils.trimToNull;
 
-/**
- * One agile maturity assessment of an application: the day it was made, who made it, the level reached in every
- * {@link AgileDimension} (1 to 5) and notes. Its overall level is the mean of the levels, to one decimal.
- */
 public record AgileAssessment(Long id, long productId, LocalDate assessedOn, String assessor,
                               Map<AgileDimension, Integer> levels, String notes) {
 
@@ -30,7 +26,6 @@ public record AgileAssessment(Long id, long productId, LocalDate assessedOn, Str
                 : Collections.unmodifiableMap(new EnumMap<>(levels));
     }
 
-    /** A new assessment, checked: every dimension rated, the day not in the future. */
     public static AgileAssessment record(long productId, LocalDate assessedOn, String assessor,
                                          Map<AgileDimension, Integer> levels, String notes, LocalDate today) {
         AgileAssessment assessment = new AgileAssessment(null, productId, assessedOn, assessor, levels, notes);
@@ -57,7 +52,6 @@ public record AgileAssessment(Long id, long productId, LocalDate assessedOn, Str
         return assessment;
     }
 
-    /** The mean of the levels of the dimensions, to one decimal; {@code null} without levels. */
     public BigDecimal overallLevel() {
         if (levels.isEmpty()) {
             return null;

@@ -1,9 +1,3 @@
-/**
- * The check of the CI build of OneView (ci/): ci/Jenkinsfile must compile as Groovy and, on Linux and
- * macOS, ci/test/ci-scenarios.sh runs the scripts of ci/ against fakes, with its output in
- * build/ci-check/ci-scenarios.log and at most 10 minutes. The CI build runs on Linux agents, so a Windows
- * workstation only compiles the Jenkinsfile.
- */
 def checkCi = tasks.register('checkCi') {
     group = 'verification'
     description = 'Compiles ci/Jenkinsfile and, on Linux and macOS, runs the scripts of ci/ against fakes (ci/test/ci-scenarios.sh).'

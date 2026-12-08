@@ -16,7 +16,6 @@ import static org.springframework.transaction.annotation.Propagation.NOT_SUPPORT
 @Transactional(propagation = NOT_SUPPORTED)
 class LiquibaseStepMigrationSpec extends MigrationSpecification {
 
-    /** The columns of the Liquibase steps after the build, after the unit tests and after the AppScan compile. */
     static final List<String> STEP_COLUMNS = ['BUILD_LIQUIBASE_', 'UNIT_TEST_LIQUIBASE_', 'APPSCAN_COMPILE_LIQUIBASE_']
             .collectMany { prefix ->
                 ['TASKS', 'FLAGS', 'DIRECTORY', 'MAVEN_HOME', 'ENVIRONMENT', 'LABEL', 'RETURN_STDOUT'].collect { prefix + it }

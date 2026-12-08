@@ -15,10 +15,8 @@ public record ServiceDefaults(BuildTool buildTool, DeployTarget deployTarget, St
                               String mavenPluginRepository, Boolean releaseEnabled, String releaseRepositoryUrl,
                               String releaseRepositoryId, String releaseCredentialsId) {
 
-    /** The Gradle plugin repository of the BBH Nexus, the one of the library defaults. */
     public static final String BBH_GRADLE_PLUGINS = "https://tools.bbh.com/nexus/repository/gradle-plugins/";
 
-    /** The Maven plugin repository of the BBH Nexus, the one of the library defaults. */
     public static final String BBH_MAVEN_PLUGINS = "https://tools.bbh.com/nexus/repository/maven-public/";
 
     public ServiceDefaults {
@@ -51,12 +49,6 @@ public record ServiceDefaults(BuildTool buildTool, DeployTarget deployTarget, St
         writeReleaseTo(defaults);
     }
 
-    /**
-     * The release of the safe artifact (stage 12) as the library reads it under delivery.release. Only what differs
-     * from the library defaults is written: the switch when it is off, and the repository, its server ID and its
-     * credentials when they are set. Without a repository the library releases nothing and the snapshot of stage 6
-     * stays the delivered artifact.
-     */
     public void writeReleaseTo(ConfigTree defaults) {
         if (!releaseEnabled) {
             defaults.set("delivery.release.enabled", false);
@@ -66,7 +58,6 @@ public record ServiceDefaults(BuildTool buildTool, DeployTarget deployTarget, St
                 .set("delivery.release.credentialsId", releaseCredentialsId);
     }
 
-    /** The Node.js build values a service leaves to the Library defaults, as the library reads them. */
     public void writeNodeTo(ConfigTree config) {
         config.set("build.node.installationName", nodeInstallationName)
                 .set("build.node.registry", npmRegistry)

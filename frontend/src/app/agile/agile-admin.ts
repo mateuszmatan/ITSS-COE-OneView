@@ -22,13 +22,11 @@ import {
   levelText,
 } from './agile-texts';
 
-/** An assessment with the application it belongs to. */
 export interface AssessmentRow {
   assessment: AgileAssessment;
   application: AgileApplication;
 }
 
-/** The Agile Assessment & Adoption tab of OneView Admin: the team of every application and its assessments. */
 @Component({
   selector: 'ov-agile-admin',
   imports: [GRID, OvLoading, LoadError],
@@ -66,7 +64,6 @@ export class AgileAdmin {
     return `${taking} of ${counted(applications.length, 'team')} ${verb}`;
   });
 
-  /** Every assessment of the applications shown, the latest first. */
   protected readonly assessments = computed<AssessmentRow[]>(() =>
     this.scoped()
       .flatMap((application) =>
@@ -172,7 +169,6 @@ export class AgileAdmin {
     { key: 'actions', header: '', width: 100 },
   ]);
 
-  /** Why an assessment cannot be recorded for the application, or null when it can. */
   protected assessHint(application: AgileApplication): string | null {
     return application.enabled
       ? null
@@ -189,7 +185,6 @@ export class AgileAdmin {
         data: {
           application,
           model,
-          // The list shows what someone else saved even when the window is then closed unsaved.
           reloaded: (current) => this.show(current),
         },
       })
@@ -256,7 +251,6 @@ export class AgileAdmin {
     return this.model.hasValue() ? this.model.value() : null;
   }
 
-  /** Shows the team of an application in the list as the portal has it now. */
   private show(changed: AgileApplication): void {
     this.applications.update((list) =>
       list?.map((entry) => (entry.productId === changed.productId ? changed : entry)),

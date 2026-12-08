@@ -7,11 +7,6 @@ import java.util.regex.Pattern;
 
 import static org.apache.commons.lang3.StringUtils.trimToEmpty;
 
-/**
- * A Bitbucket repository as its address names it: the page of the repository or its http clone address on
- * Bitbucket Server, or a repository on Bitbucket Cloud. The base address is that of the Bitbucket Server, null for
- * Bitbucket Cloud.
- */
 public record RepositoryAddress(String baseUrl, String project, String slug) {
 
     private static final Pattern SERVER_PAGE =
@@ -44,13 +39,11 @@ public record RepositoryAddress(String baseUrl, String project, String slug) {
         return baseUrl == null;
     }
 
-    /** The http address Git clones the repository from. */
     public String cloneUrl() {
         return cloud() ? "https://bitbucket.org/" + project + "/" + slug + ".git"
                 : baseUrl + "/scm/" + project.toLowerCase(Locale.ROOT) + "/" + slug + ".git";
     }
 
-    /** The address Git clones from for any repository address: as given when it is not a Bitbucket address. */
     public static String cloneUrlOf(String url) {
         return parse(url).map(RepositoryAddress::cloneUrl).orElse(trimToEmpty(url));
     }

@@ -10,9 +10,5 @@ public interface BitbucketAutomationUseCase {
 
     BitbucketAutomation update(Long expectedVersion, GenericUserAccount account);
 
-    /**
-     * Fetches the secret of the generic user from OIS and reads the repository with it, changing nothing. A failure
-     * is the result, with its reason, not an exception.
-     */
     ConnectionCheck check(String repositoryUrl);
 }

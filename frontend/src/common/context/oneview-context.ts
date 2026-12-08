@@ -2,12 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { finalize, forkJoin } from 'rxjs';
 
-/** The business service chosen in this browser; Self-service also preselects it for a new product. */
 export const CONTEXT_DEPARTMENT_KEY = 'oneview.department';
-/** The application chosen in this browser. */
 export const CONTEXT_APPLICATION_KEY = 'oneview.application';
 
-/** What OneView shows: the whole of BBH, one business service or one application of it. */
 export interface ContextScope {
   departmentId: number | null;
   productId: number | null;
@@ -20,7 +17,6 @@ export interface ContextDepartment {
   name: string;
 }
 
-/** An application is a product of the catalog. */
 export interface ContextApplication {
   id: number;
   code: string;
@@ -34,7 +30,6 @@ interface ContextLists {
   applications: ContextApplication[];
 }
 
-/** The query parameters that narrow an answer of the API to a scope. */
 export function scopeParams(scope?: ContextScope | null): Record<string, number> {
   const params: Record<string, number> = {};
   if (scope?.departmentId != null) {
@@ -46,7 +41,6 @@ export function scopeParams(scope?: ContextScope | null): Record<string, number>
   return params;
 }
 
-/** Whether something of a business service and an application is in a scope. */
 export function inScope(
   scope: ContextScope,
   departmentId: number | null | undefined,
@@ -58,7 +52,6 @@ export function inScope(
   return scope.departmentId === null || departmentId === scope.departmentId;
 }
 
-/** An application as a page of an area reads it, with its business service. */
 export interface NamedApplication {
   productId: number;
   name: string;
@@ -66,10 +59,6 @@ export interface NamedApplication {
   departmentName: string | null;
 }
 
-/**
- * The name of what a scope shows, read from the applications a page has already read: an application, a business
- * service or BBH. The fallback names a choice none of them belongs to.
- */
 export function scopeNameIn(
   scope: ContextScope,
   applications: readonly NamedApplication[],
@@ -114,11 +103,6 @@ function store(key: string, id: number | null): void {
 const byName = (a: { name: string }, b: { name: string }) =>
   a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
 
-/**
- * The business service and the application a person looks at. Every page of OneView that sums up applications
- * follows it, and this browser remembers it. Nothing chosen is the whole of BBH; a business service alone sums up
- * all of its applications.
- */
 @Injectable({ providedIn: 'root' })
 export class OneViewContext {
   private readonly http = inject(HttpClient);
@@ -147,14 +131,12 @@ export class OneViewContext {
   readonly application = computed(
     () => this.applications().find((application) => application.id === this.productId()) ?? null,
   );
-  /** The applications of the chosen business service, or every application. */
   readonly applicationsInScope = computed(() => {
     const departmentId = this.departmentId();
     return departmentId === null
       ? this.applications()
       : this.applications().filter((application) => application.departmentId === departmentId);
   });
-  /** What is shown, by name: an application, a business service or BBH. */
   readonly scopeName = computed(() => {
     switch (this.level()) {
       case 'application':
@@ -166,7 +148,6 @@ export class OneViewContext {
     }
   });
 
-  /** Chooses a business service, and one of its applications or all of them; nothing is the whole of BBH. */
   choose(departmentId: number | null, productId: number | null = null): void {
     const current = this.chosen();
     if (current.departmentId === departmentId && current.productId === productId) {
@@ -177,7 +158,6 @@ export class OneViewContext {
     store(CONTEXT_APPLICATION_KEY, productId);
   }
 
-  /** Chooses one application, with its business service, or all applications of the business service. */
   chooseApplication(productId: number | null): void {
     if (productId === null) {
       this.choose(this.departmentId(), null);
@@ -187,15 +167,10 @@ export class OneViewContext {
     this.choose(application ? application.departmentId : this.departmentId(), productId);
   }
 
-  /** Whether something of a business service and an application is in what is chosen. */
   includes(departmentId: number | null | undefined, productId?: number | null): boolean {
     return inScope(this.chosen(), departmentId, productId);
   }
 
-  /**
-   * Reads the business services and applications to choose from. A choice that no longer exists is dropped, and
-   * an application that moved takes its new business service with it.
-   */
   refresh(): void {
     if (this.loading()) {
       return;
@@ -227,7 +202,6 @@ export class OneViewContext {
       });
   }
 
-  /** Reads what there is to choose from unless it is read or being read, for the names a page shows. */
   ensureLoaded(): void {
     if (!this.loaded() && !this.loading()) {
       this.refresh();

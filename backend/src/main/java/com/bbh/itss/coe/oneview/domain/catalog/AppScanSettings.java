@@ -19,11 +19,6 @@ import static org.apache.commons.lang3.StringUtils.lowerCase;
 import static org.apache.commons.lang3.StringUtils.trim;
 import static org.apache.commons.lang3.StringUtils.trimToNull;
 
-/**
- * The AppScan on Cloud scans of a service: the static analysis with its compile, and the Liquibase step that the library
- * runs after the compile of a Gradle, Android or Maven service (asoc.liquibase, else build.liquibase), and the dynamic
- * analysis.
- */
 @Builder
 public record AppScanSettings(String applicationId, List<String> includedDirs, List<String> excludedDirs,
                               Boolean compile, Boolean sourceCodeOnly, Boolean useConfigFile, Boolean insecureTls,

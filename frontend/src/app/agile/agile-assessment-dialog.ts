@@ -29,7 +29,6 @@ export interface AgileAssessmentDialogData {
   model: AgileModel;
 }
 
-/** A day no later than the one given; days are compared as written, 2026-11-23. */
 export function notAfter(last: string): ValidatorFn {
   return (control) =>
     control.value && String(control.value) > last
@@ -101,7 +100,6 @@ export class AgileAssessmentDialog {
 
   protected readonly application = this.data.application;
   protected readonly model = this.data.model;
-  /** Today in the time zone of the browser, the latest day an assessment can have. */
   private readonly lastDay = today();
 
   protected readonly fields: readonly Field[] = [
@@ -166,7 +164,6 @@ export class AgileAssessmentDialog {
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (saved) => this.dialogRef.close(saved),
-        // The portal refuses with 409 the assessment of a team that does not take part, and says why.
         error: (error) =>
           this.error.set(failureText(saveFailure(this.form, error, errorMessage(error)))),
       });

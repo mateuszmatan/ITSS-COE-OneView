@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Exit status: 0 the key is printed, 1 the pipeline has no active key, 2 the service has no pipeline of the type,
-# 3 no product has the code, 4 OneView did not answer or refused the request, 64 wrong arguments.
 ONEVIEW_URL="${ONEVIEW_URL:-${PORTAL_URL:-http://localhost:8080}}"
 ONEVIEW_URL="${ONEVIEW_URL%"${ONEVIEW_URL##*[!/]}"}"
 

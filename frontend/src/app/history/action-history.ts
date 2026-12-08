@@ -50,10 +50,6 @@ export const RESOURCE_OPTIONS: Option<string>[] = [
   { value: 'PORTAL', label: 'Portal' },
 ];
 
-/**
- * Whether an action was on the chosen application, or on an application or the chosen business service itself.
- * Entries from before the history kept the business service by its ID are matched by its name.
- */
 export function actionInScope(
   row: ActionLog,
   departmentId: number | null,
@@ -331,7 +327,6 @@ export class ActionHistoryPage {
     this.level() === 'bbh' ? 'Actions' : `Actions on ${this.scopeName()}`,
   );
 
-  /** The actions on what is chosen: an application, a business service or the whole of BBH. */
   protected readonly all = computed(() => {
     const { departmentId, productId } = this.context.scope();
     const departmentName = this.context.department()?.name ?? null;

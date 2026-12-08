@@ -29,7 +29,6 @@ import static com.bbh.itss.coe.oneview.domain.automation.GenericUserAccount.OIS_
 import static com.bbh.itss.coe.oneview.domain.automation.GenericUserAccount.OIS_HOST_RULE;
 import static com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY;
 
-/** The generic user with which OneView reads Bitbucket by itself. The OIS API key is never sent back. */
 @RestController
 @RequestMapping("/api/bitbucket-automation")
 @RequiredArgsConstructor
@@ -51,7 +50,6 @@ public class BitbucketAutomationController {
                 "Updated the Bitbucket automation");
     }
 
-    /** Fetches the secret from OIS and reads the repository with it; changes nothing. */
     @PostMapping("/check")
     public ConnectionCheck check(@Valid @RequestBody CheckRequest request) {
         return automation.check(request.repositoryUrl());

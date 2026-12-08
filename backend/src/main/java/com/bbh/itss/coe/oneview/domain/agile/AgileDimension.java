@@ -3,10 +3,6 @@ package com.bbh.itss.coe.oneview.domain.agile;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
-/**
- * The dimensions an agile maturity assessment rates, each from level 1 to 5. They are the starting set of the
- * ITSS COE; the BBH model is still to be agreed (TODO O.2).
- */
 @Getter
 @RequiredArgsConstructor
 public enum AgileDimension {

@@ -4,18 +4,12 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 import { AdminArea, OneViewTab } from '../core/sections';
 
-/** A part of the admin area: the pages that belong together under one name. */
 export interface AdminPart {
   label: string;
-  /** Where the part opens: its first page. */
   path: string;
   tabs: OneViewTab[];
 }
 
-/**
- * The parts of an admin area in the order their first page appears: the tabs of one group form a
- * part, a tab without a group is a part of its own. An area whose tabs name no group has no parts.
- */
 export function adminParts(tabs: readonly OneViewTab[]): AdminPart[] {
   if (!tabs.some((tab) => tab.group)) {
     return [];
@@ -33,17 +27,11 @@ export function adminParts(tabs: readonly OneViewTab[]): AdminPart[] {
   return [...parts.values()];
 }
 
-/** Whether the address is the page of the tab or a page below it. */
 function shows(url: string, tab: OneViewTab): boolean {
   const path = url.split(/[?#]/)[0];
   return path === tab.path || path.startsWith(`${tab.path}/`);
 }
 
-/**
- * The frame of an admin area. An area with parts shows two levels: the parts first, then the pages
- * of the part that is open, so a part and its pages never stand side by side in one row. A part
- * with a single page shows no second level, and an area without parts shows its pages only.
- */
 @Component({
   selector: 'ov-admin-page',
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
@@ -168,7 +156,6 @@ export class AdminPage {
   protected readonly openPart = computed(
     () => this.parts().find((part) => part.tabs.some((tab) => shows(this.url(), tab))) ?? null,
   );
-  /** The pages on show: those of the open part, or every page of an area without parts. */
   protected readonly pages = computed(() =>
     this.parts().length ? (this.openPart()?.tabs ?? []) : this.area().tabs,
   );

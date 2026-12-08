@@ -14,10 +14,8 @@ public interface AgileRepositoryPort {
 
     AgileProfile saveProfile(AgileProfile profile);
 
-    /** The assessments of every application, the latest first. */
     List<AgileAssessment> findAssessments();
 
-    /** The assessments of one application, the latest first. */
     List<AgileAssessment> findAssessments(long productId);
 
     Optional<AgileAssessment> loadAssessment(long id);

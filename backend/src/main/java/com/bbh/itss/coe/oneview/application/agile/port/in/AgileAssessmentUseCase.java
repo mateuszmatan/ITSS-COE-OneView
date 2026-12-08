@@ -8,10 +8,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
-/** Agile Assessment &amp; Adoption: how every application takes part and the maturity assessments of its team. */
 public interface AgileAssessmentUseCase {
 
-    /** Every application of the catalog, by business service and name, whether it takes part or not. */
     List<AgileApplicationView> applications();
 
     AgileApplicationView application(long productId);

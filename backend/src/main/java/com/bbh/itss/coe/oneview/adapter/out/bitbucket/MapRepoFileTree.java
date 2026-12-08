@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/** The files and folders of a repository by their paths, with the contents of the files that were read. */
 public record MapRepoFileTree(Set<String> files, Set<String> folders, Map<String, String> contents)
         implements RepoFileTree {
 

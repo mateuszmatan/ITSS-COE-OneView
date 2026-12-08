@@ -6,7 +6,6 @@ import java.util.List;
 
 public interface ActionLogRepositoryPort {
 
-    /** The newest first. */
     List<ActionLog> findAll();
 
     void save(ActionLog log);

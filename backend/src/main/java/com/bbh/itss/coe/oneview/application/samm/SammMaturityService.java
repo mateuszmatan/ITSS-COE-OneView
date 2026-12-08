@@ -48,12 +48,6 @@ public class SammMaturityService implements GetSammMaturityUseCase {
         return overview(null, null);
     }
 
-    /**
-     * The overview of one application (product) or one business service when it is given, as the other DevSecOps
-     * pages take them: the application wins over the business service, and an unknown one is not found. It holds the
-     * scores of their applications, and of the business service itself. An application shows no business service
-     * score, which would otherwise stand for the whole business service.
-     */
     @Override
     @ReadOnly
     public SammOrganizationOverview overview(Long departmentId, Long productId) {

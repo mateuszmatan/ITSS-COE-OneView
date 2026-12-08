@@ -10,11 +10,6 @@ import static com.bbh.itss.coe.oneview.domain.shared.Text.bytes;
 import static org.apache.commons.collections4.ListUtils.emptyIfNull;
 import static org.apache.commons.lang3.StringUtils.trimToNull;
 
-/**
- * A decoration of a pull request that OneView recorded: the comments the pipeline library posted on the pull request
- * and the findings it posted them for. {@code pipelineId} is the pipeline that ran it, or null when OneView finds none.
- * It never holds the pipeline key of the run.
- */
 public record PullRequestDecoration(
         Long id,
         Long pipelineId,
@@ -41,10 +36,8 @@ public record PullRequestDecoration(
         List<PrFinding> findings
 ) {
 
-    /** The findings OneView keeps of one decoration, the first ones sent; {@code findingsTotal} still counts all. */
     public static final int MAX_FINDINGS = 500;
 
-    /* The sizes of the columns in bytes, as Oracle counts them: a longer text is cut to its column, never refused. */
     static final int JOB_BYTES = 1000;
     static final int BRANCH_BYTES = 500;
     static final int COMMIT_BYTES = 100;
@@ -64,11 +57,6 @@ public record PullRequestDecoration(
         findings = findings == null ? List.of() : List.copyOf(findings);
     }
 
-    /**
-     * The decoration a request reports, as OneView records it: texts trimmed and cut to the sizes of their columns,
-     * the first {@link #MAX_FINDINGS} findings, a pull request address only when it is an http or https address that
-     * fits its column, no user name or password in an address, and counts that are never negative.
-     */
     public static PullRequestDecoration recorded(PrDecorationRequest request, Long pipelineId, Instant recordedAt) {
         List<PrFinding> sent = emptyIfNull(request.findings()).stream().filter(Objects::nonNull).toList();
         return new PullRequestDecoration(
@@ -110,7 +98,6 @@ public record PullRequestDecoration(
         );
     }
 
-    /** The address without a user name or password before its host, as the pipeline library sends it. */
     static String withoutUserInfo(String address) {
         String trimmed = trimToNull(address);
         if (trimmed == null) {
@@ -126,7 +113,6 @@ public record PullRequestDecoration(
         return at < start ? trimmed : trimmed.substring(0, start) + trimmed.substring(at + 1);
     }
 
-    /** The address of the pull request, or null when it is no http or https address or does not fit its column. */
     static String webAddress(String address) {
         String plain = withoutUserInfo(address);
         boolean web = plain != null && WEB_ADDRESS.matcher(plain).matches() && bytes(plain) <= PULL_REQUEST_URL_BYTES;

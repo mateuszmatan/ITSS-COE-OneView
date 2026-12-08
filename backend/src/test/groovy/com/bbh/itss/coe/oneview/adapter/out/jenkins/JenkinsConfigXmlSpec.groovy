@@ -19,7 +19,6 @@ class JenkinsConfigXmlSpec extends Specification {
         JenkinsJobSpec.builder().kind(PIPELINE).name('payments-api').repositoryUrl(REPOSITORY)
     }
 
-    /** The text at an XPath of the configuration, read by an XML parser as Jenkins reads it. */
     static String at(String xml, String path) {
         def document = DocumentBuilderFactory.newInstance().newDocumentBuilder()
                 .parse(new InputSource(new StringReader(xml.replaceFirst(/^<\?xml[^>]*\?>/, ''))))

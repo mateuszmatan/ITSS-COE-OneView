@@ -6,10 +6,6 @@ import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.apache.commons.lang3.StringUtils.trim;
 import static org.apache.commons.lang3.StringUtils.trimToNull;
 
-/**
- * What describes a product. The Apollo ID is the unique ID of the application in Apollo; it is optional, and no two
- * products may carry the same one.
- */
 public record ProductDetails(String code, String name, String description, String ownerTeam, String contactEmail,
                              Long departmentId, String apolloId) {
 

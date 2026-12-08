@@ -184,7 +184,6 @@ export class SelfService implements HasUnsavedChanges {
           .map((service) => service.name)
       : [],
   );
-  /** The Liquibase services with database changes, for which the library runs no Nexus IQ GoldenFix pipeline. */
   protected readonly databaseOnly = computed(() =>
     this.pipeline() === 'NEXUS_IQ'
       ? this.kept()
@@ -246,11 +245,9 @@ export class SelfService implements HasUnsavedChanges {
   );
   private readonly library = computed(() => this.settings()?.platform.jenkinsLibrary);
   protected readonly jenkinsUrl = computed(() => this.settings()?.platform.jenkinsUrl ?? null);
-  /** Whether OneView reads Bitbucket by itself, so that a service can be filled from its sources. */
   private readonly autofill = toSignal(inject(BitbucketAutomationApi).ready(), {
     initialValue: null,
   });
-  /** Whether OneView creates Jenkins jobs by itself, which the Next steps then offer. */
   protected readonly jenkinsAutomated = toSignal(inject(JenkinsAutomationApi).ready(), {
     initialValue: null,
   });
@@ -357,7 +354,6 @@ export class SelfService implements HasUnsavedChanges {
         this.agents.setValue(joinWords(labels, ', '));
       }
     });
-    // A name typed before the products in the portal arrived is checked against them once they do.
     effect(() => {
       this.products();
       untracked(() => this.productForm.controls.name.updateValueAndValidity());
@@ -570,7 +566,6 @@ export class SelfService implements HasUnsavedChanges {
       });
   }
 
-  /** The settings of a service: as changed in this request, or as stored. */
   private settingsOf(service: WizardService) {
     return service.serviceRequest ?? this.storedOf(service);
   }

@@ -5,7 +5,6 @@ export interface PlannedCapability {
   description: string;
 }
 
-/** What an area of OneView is to show next, every item marked as planned. */
 @Component({
   selector: 'ov-area-plan',
   changeDetection: ChangeDetectionStrategy.OnPush,

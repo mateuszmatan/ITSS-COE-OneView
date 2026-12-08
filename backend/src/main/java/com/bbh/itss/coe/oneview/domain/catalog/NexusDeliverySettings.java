@@ -22,14 +22,6 @@ import static org.apache.commons.lang3.BooleanUtils.isTrue;
 import static org.apache.commons.lang3.ObjectUtils.getIfNull;
 import static org.apache.commons.lang3.StringUtils.trimToNull;
 
-/**
- * The Nexus delivery of a service on virtual machines beyond its upload command: the files of the upload
- * (delivery.push; Maven goals upload the package of an npm or pip service), the Maven coordinates and repository of a
- * Gradle upload, the download of the extended pipeline (delivery.pull), the release of the files that passed the gate
- * (delivery.release, stage 12) and the NuGet feeds of a .NET service (delivery.nuget). Each artifact is a line of a
- * glob, for the download a file name, optionally followed by its classifier. A release value left empty, and the
- * release switch left unset, come from the Library defaults.
- */
 @Builder
 public record NexusDeliverySettings(List<String> artifacts, String group, String artifact, String repositoryUrl,
                                     Boolean allowInsecureProtocol, ToolCommand pull, List<String> pullArtifacts,
@@ -69,31 +61,18 @@ public record NexusDeliverySettings(List<String> artifacts, String group, String
         nugetPackagePattern = trimToNull(nugetPackagePattern);
     }
 
-    /**
-     * Whether Maven goals upload the files of the service: those of a Maven service, and the package of an npm or pip
-     * service, which the library publishes with Maven.
-     */
     public static boolean mavenUpload(BuildTool tool) {
         return tool == MAVEN || tool == NPM || tool == PIP;
     }
 
-    /** Whether stage 12 releases the files of the service with delivery.release: a .NET service pushes to NuGet. */
     public static boolean releases(BuildTool tool) {
         return mavenUpload(tool) || tool == GRADLE;
     }
 
-    /** Whether the extended pipeline downloads the snapshot: the files to download are listed. */
     public boolean pulls() {
         return !pullArtifacts.isEmpty();
     }
 
-    /**
-     * Renders the delivery of a service on virtual machines. The upload command is delivery.push.maven with the
-     * artifacts of a Maven service, delivery.maven without them, and delivery.push.maven for the package of an npm or
-     * pip service that lists it; a Gradle service passes its flags and environment variables to the upload and the
-     * download. The release names the Maven server ID of a Maven upload and the credentials of a Gradle upload. The
-     * NuGet feeds of a .NET service are written by {@link #writeNugetTo}, as they apply on every deploy target.
-     */
     public void writeTo(ConfigTree config, BuildTool tool, ToolCommand upload) {
         if (tool == MAVEN && artifacts.isEmpty()) {
             upload.writeTo(config, "delivery", MAVEN);
@@ -123,11 +102,6 @@ public record NexusDeliverySettings(List<String> artifacts, String group, String
         }
     }
 
-    /**
-     * The NuGet feeds of a .NET service, on virtual machines and on OpenShift alike: stage 6 pushes the package to the
-     * source on virtual machines, and stage 12 pushes it to the release feed or, on OpenShift and with the Nexus
-     * delivery off, where stage 6 pushed none, to the source.
-     */
     public void writeNugetTo(ConfigTree config) {
         config.set("delivery.nuget.source", nugetSource)
                 .set("delivery.nuget.credentialsId", nugetCredentialsId)
@@ -144,10 +118,6 @@ public record NexusDeliverySettings(List<String> artifacts, String group, String
                 .set(block + ".artifacts", entries(files));
     }
 
-    /**
-     * The rules of the delivery of a service that publishes to Nexus from virtual machines. The upload command is
-     * checked under its own path, as the Gradle upload takes only its flags and environment variables.
-     */
     public void validate(ValidationProblems problems, ValidationProblems command, BuildTool tool, ToolCommand upload) {
         LINES_2000.check(problems, "artifacts", artifacts);
         LINES_2000.check(problems, "pullArtifacts", pullArtifacts);
@@ -179,10 +149,6 @@ public record NexusDeliverySettings(List<String> artifacts, String group, String
         }
     }
 
-    /**
-     * The release repository is an address the library passes to Maven and Gradle, and the release never goes to the
-     * snapshot repository of the upload: the repository of a Gradle upload, the -Durl flag of a Maven upload.
-     */
     private void validateRelease(ValidationProblems problems, BuildTool tool, ToolCommand upload) {
         checkAddress(problems, "releaseRepositoryUrl", releaseRepositoryUrl);
         if (releaseRepositoryId != null && !releaseRepositoryId.matches(COORDINATE)) {
@@ -195,10 +161,6 @@ public record NexusDeliverySettings(List<String> artifacts, String group, String
         }
     }
 
-    /**
-     * The NuGet sources of a .NET service and its package pattern, which NuGet gets in quotes. A source is what
-     * {@code dotnet nuget push --source} takes: a feed address, a folder or the name of a source in NuGet.Config.
-     */
     public void validateNuget(ValidationProblems problems) {
         if (hasQuote(nugetSource)) {
             problems.add("nugetSource", "must be a NuGet source without quotes");
@@ -261,10 +223,6 @@ public record NexusDeliverySettings(List<String> artifacts, String group, String
                 || RESERVED_GRADLE_PREFIXES.stream().anyMatch(flag::startsWith)).findFirst();
     }
 
-    /**
-     * Checks each line: a path (a file name when downloading) with an optional classifier. A downloaded file needs an
-     * extension, and two downloads may not share a file name.
-     */
     private static void checkEntries(ValidationProblems problems, String field, List<String> lines, boolean names) {
         Set<String> seen = new HashSet<>();
         for (String line : lines) {
@@ -302,7 +260,6 @@ public record NexusDeliverySettings(List<String> artifacts, String group, String
         }
     }
 
-    /** The artifacts as the library reads them: a path and, when the line names one, a classifier. */
     private static List<Map<String, String>> entries(List<String> lines) {
         List<Map<String, String>> entries = new ArrayList<>();
         for (String line : lines) {

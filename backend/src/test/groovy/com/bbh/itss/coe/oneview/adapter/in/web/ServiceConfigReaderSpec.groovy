@@ -124,7 +124,6 @@ class ServiceConfigReaderSpec extends Specification {
                     .nugetReleaseCredentialsId('nuget-release-key').nugetPackagePattern('src/**/*.nupkg').build(),
             urbanCode: MAVEN_VM.urbanCode(), urbanCodeApplications: MAVEN_VM.urbanCodeApplications(),
             sshTargets: MAVEN_VM.sshTargets(), scm: MAVEN_VM.scm(), metrics: MAVEN_VM.metrics())
-    /** A .NET Framework service that the library builds with NuGet.exe and MSBuild.exe, with commands of its own. */
     static final ServiceSettings MSBUILD_VM = settings(
             build: build(tool: BuildTool.MSBUILD, sourceDir: 'src', javaPath: null, command: ToolCommand.builder()
                     .tasks(['nuget restore Orders.sln', 'msbuild Orders.sln /t:Build /p:Configuration=Release'])
@@ -251,7 +250,6 @@ class ServiceConfigReaderSpec extends Specification {
         plain.databaseTargets().isEmpty()
     }
 
-    /** What a Liquibase service imports alike with database changes and without; its Node.js build is switched off. */
     static final List<String> KEPT = ['build', 'unitTests', 'appScan', 'sonar', 'nexusIqApplications',
                                       'goldenFix']
 
@@ -456,7 +454,6 @@ class ServiceConfigReaderSpec extends Specification {
         'liquibase' | 'tests.unitTests.liquibase' | [tasks: ['validate'], commands: ['status']]                                                             || 'commands' | ['tasks']
     }
 
-    /** A Liquibase step with every key the library reads for it, and tasks, which its commands win over. */
     static final Map LIQUIBASE_STEP = [tasks   : ['status'], commands: ['validate', 'updateSQL'],
                                        flags   : ['--changelog-file=db/changelog.xml'], dir: 'db',
                                        env     : [LIQUIBASE_LOG_LEVEL: 'INFO'], label: 'Changelog', returnStdout: true]
@@ -1490,7 +1487,6 @@ class ServiceConfigReaderSpec extends Specification {
         'a: ' + 'x' * MAX_LENGTH                                                    || LIMITS
     }
 
-    /** A Liquibase service with every database setting that is not the library's default. */
     static final String LEGACY_SWITCH = '''
             deployTarget: vm
             deploy:
@@ -1517,7 +1513,6 @@ class ServiceConfigReaderSpec extends Specification {
             scm: ScmSettings.of('https://bitbucket.bbh.com/projects/ORD/repos/orders', 'bitbucket-http-credentials'),
             tests: MAVEN_VM.tests(), testJobs: MAVEN_VM.testJobs(), metrics: MAVEN_VM.metrics())
     static final String BUILDS_LIQUIBASE = 'not imported: the service builds with liquibase'
-    /** A Liquibase project with the keys of main's Liquibase support, a Node.js build, scans and a VM deployment. */
     static final String BILLING_DB = '''
         buildTool: liquibase
         sourceDir: db
@@ -1602,12 +1597,10 @@ class ServiceConfigReaderSpec extends Specification {
         "imported as ${path}.dotnet: the library reads ${path}.dotnet for buildTool dotnet and msbuild alike"
     }
 
-    /** The value at a dotted key, as nested maps: at('build.dotnet', [commands: ['x']]) is [build: [dotnet: [commands: ['x']]]]. */
     private static Map at(String key, Object value) {
         key.split('\\.').reverse().inject(value) { inner, name -> [(name): inner] } as Map
     }
 
-    /** The command of the service that the import fills from the command block under a path, such as build. */
     private static commandAt(ServiceDto service, String path) {
         switch (path) {
             case 'build': return service.build().command()
@@ -1618,7 +1611,6 @@ class ServiceConfigReaderSpec extends Specification {
         }
     }
 
-    /** The Liquibase step of the service that the import fills from a block, such as build.liquibase. */
     private static stepAt(ServiceDto service, String key) {
         switch (key) {
             case 'build.liquibase': return service.build().liquibase()

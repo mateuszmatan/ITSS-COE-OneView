@@ -121,7 +121,6 @@ export class ProductDetail {
       ),
   );
 
-  /** The pipelines of one type that services sharing a repository run in one Jenkins job. */
   protected readonly sharedRepositories = computed(() =>
     byRepository(
       this.services.hasValue() ? this.services.value().flatMap((service) => service.pipelines) : [],
@@ -169,7 +168,6 @@ export class ProductDetail {
     return this.repositories().get(service.serviceId) ?? null;
   }
 
-  /** Whether the service deploys to a target: Liquibase deploys the changes of a service with database changes. */
   protected deploys(service: ServicePipelines): boolean {
     return !this.databaseServices().has(service.serviceId);
   }
@@ -231,7 +229,6 @@ export class ProductDetail {
       );
   }
 
-  /** The pipelines that share one Jenkinsfile with this one because their services share a repository. */
   protected jenkinsfileGroup(pipeline: Pipeline): readonly Pipeline[] {
     return (
       this.sharedRepositories().find((shared) =>
@@ -240,7 +237,6 @@ export class ProductDetail {
     );
   }
 
-  /** The pipelines that share one Jenkinsfile without a key with this one, their keys active or not. */
   protected keylessGroup(pipeline: Pipeline): readonly Pipeline[] {
     return (
       byRepository(

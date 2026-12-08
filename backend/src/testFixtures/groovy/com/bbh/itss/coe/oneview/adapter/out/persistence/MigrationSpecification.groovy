@@ -59,7 +59,6 @@ abstract class MigrationSpecification extends Specification {
         Scope.currentScope.getSingleton(FastCheckService).clearCache()
     }
 
-    /** Runs the changesets that are not run yet up to the first one whose ID starts with the given one, without it. */
     protected void updateBefore(String id) {
         int pending = liquibase.listUnrunChangeSets(new Contexts(), new LabelExpression()).takeWhile { !it.id.startsWith(id) }.size()
         liquibase.update(pending, '')
@@ -78,7 +77,6 @@ abstract class MigrationSpecification extends Specification {
         new TransactionTemplate(transactionManager).execute { work() }
     }
 
-    /** Inserts a row with its timestamps, for the schema of a changeset that the entities no longer map. */
     protected long insert(String table, Map<String, ?> values) {
         Map<String, ?> row = [CREATED_AT: new Date(), UPDATED_AT: new Date()] + values
         new SimpleJdbcInsert(jdbc).withTableName(table).usingColumns(row.keySet() as String[])

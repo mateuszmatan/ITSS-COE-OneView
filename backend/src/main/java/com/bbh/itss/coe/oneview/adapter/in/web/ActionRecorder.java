@@ -9,7 +9,6 @@ import org.springframework.stereotype.Component;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
-/** Runs a change the user asked for and records it, failed or done, in the Action History. */
 @Slf4j
 @Component
 @RequiredArgsConstructor

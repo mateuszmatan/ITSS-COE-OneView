@@ -58,7 +58,6 @@ const COMMANDS: Field[] = [
   ),
 ];
 
-/** A value as a hint shows it: lists, also one per line, joined by commas and flags as yes or no. */
 function shown(value: unknown): string {
   const items = Array.isArray(value) ? value : typeof value === 'string' ? value.split('\n') : null;
   if (items) {
@@ -178,7 +177,6 @@ export class GoldenFixFields {
     return COMMANDS.map((field) => ({ ...field, hint: this.explain(field.hint!, field.key) }));
   }
 
-  /** On a service, the hint also tells whether the field still holds the Library default. */
   private explain(hint: string, key: string): string {
     if (this.complete()) {
       return hint;

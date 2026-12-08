@@ -27,10 +27,6 @@ import static java.util.stream.Collectors.toMap;
 @RequiredArgsConstructor
 public class AgileAssessmentService implements AgileAssessmentUseCase {
 
-    /**
-     * The earliest time zone in the world. An assessment can be made on any day up to today there, so the today of a
-     * browser anywhere is never refused as a day in the future.
-     */
     static final ZoneOffset EARLIEST_TIME_ZONE = ZoneOffset.ofHours(14);
 
     private final AgileRepositoryPort repository;

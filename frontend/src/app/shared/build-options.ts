@@ -23,7 +23,6 @@ export const TOOL_LABELS: Record<BuildTool, string> = {
   IOS: 'iOS (Xcode)',
 };
 
-/** How to tell the build tool of a service from its code. */
 export const TOOL_HINTS: Record<BuildTool, string> = {
   GRADLE: 'The code has a build.gradle or settings.gradle file and no AndroidManifest.xml',
   MAVEN: 'The code has a pom.xml file',
@@ -45,7 +44,6 @@ export const TARGET_LABELS: Record<DeployTarget, string> = {
 };
 
 export const BUILD_TOOLS = optionsOf(TOOL_LABELS);
-/** The build tools a new service may start with: a database service needs its own changelog or databases. */
 export const DEFAULT_BUILD_TOOLS = BUILD_TOOLS.filter(
   ({ value }) => value !== 'LIQUIBASE' && value !== 'SQL',
 );

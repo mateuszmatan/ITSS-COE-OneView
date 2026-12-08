@@ -294,7 +294,6 @@ describe('createServiceForm', () => {
 });
 
 describe('Liquibase steps and the SonarScanner version', () => {
-  /** A Maven service with a Liquibase step after its build, its unit tests and its AppScan compile. */
   function withSteps(): Service {
     const stored = service();
     return service({

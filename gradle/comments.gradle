@@ -1,0 +1,217 @@
+class CommentScanner {
+
+    static final String REGEX_AFTER = '(,=:[!&|?{};+-*%<>~^'
+    static final Set<String> REGEX_AFTER_WORDS = ['return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'else', 'do', 'yield', 'await'] as Set
+
+    final String text
+    final boolean regexLiterals
+    final boolean templates
+    final boolean tripleQuotes
+    final List<Integer> lines = []
+    int at = 0
+    int line = 1
+    char last = ';' as char
+    String word = ''
+
+    CommentScanner(String text, String name) {
+        this.text = text
+        boolean java = name.endsWith('.java')
+        boolean typescript = name.endsWith('.ts')
+        regexLiterals = !java
+        templates = typescript
+        tripleQuotes = !typescript
+    }
+
+    List<Integer> scan() {
+        code(false)
+        lines
+    }
+
+    private void code(boolean untilBrace) {
+        int depth = 0
+        while (at < text.length()) {
+            char c = text.charAt(at)
+            if (c == '\n' as char) {
+                line++
+                at++
+            } else if (text.startsWith('//', at)) {
+                lines << line
+                while (at < text.length() && text.charAt(at) != '\n' as char) {
+                    at++
+                }
+            } else if (text.startsWith('/*', at)) {
+                lines << line
+                int end = text.indexOf('*/', at + 2)
+                end = end < 0 ? text.length() : end + 2
+                advance(end)
+            } else if (tripleQuotes && (text.startsWith('"""', at) || text.startsWith("'''", at))) {
+                String quote = text.substring(at, at + 3)
+                int end = at + 3
+                while (end < text.length() && !text.startsWith(quote, end)) {
+                    end += text.charAt(end) == '\\' as char ? 2 : 1
+                }
+                advance(Math.min(text.length(), end + 3))
+                note('"' as char)
+            } else if (c == '"' as char || c == '\'' as char) {
+                quoted(c)
+                note('"' as char)
+            } else if (templates && c == '`' as char) {
+                template()
+                note('"' as char)
+            } else if (regexLiterals && c == '/' as char && regexStarts()) {
+                int end = regexEnd()
+                if (end > 0) {
+                    at = end
+                    note('"' as char)
+                } else {
+                    note(c)
+                    at++
+                }
+            } else {
+                if (untilBrace) {
+                    if (c == '{' as char) {
+                        depth++
+                    } else if (c == '}' as char) {
+                        if (depth == 0) {
+                            return
+                        }
+                        depth--
+                    }
+                }
+                if (!Character.isWhitespace(c)) {
+                    note(c)
+                }
+                at++
+            }
+        }
+    }
+
+    private void note(char c) {
+        if (Character.isJavaIdentifierPart(c)) {
+            word = Character.isJavaIdentifierPart(last) ? word + c : c.toString()
+        } else {
+            word = ''
+        }
+        last = c
+    }
+
+    private void advance(int end) {
+        for (int k = at; k < end; k++) {
+            if (text.charAt(k) == '\n' as char) {
+                line++
+            }
+        }
+        at = end
+    }
+
+    private void quoted(char quote) {
+        at++
+        while (at < text.length()) {
+            char c = text.charAt(at)
+            if (c == '\\' as char) {
+                at += 2
+            } else if (c == quote || c == '\n' as char) {
+                at += c == quote ? 1 : 0
+                return
+            } else if (quote == '"' as char && !templates && tripleQuotes && regexLiterals && text.startsWith('${', at)) {
+                at += 2
+                code(true)
+                at++
+            } else {
+                at++
+            }
+        }
+    }
+
+    private void template() {
+        at++
+        while (at < text.length()) {
+            char c = text.charAt(at)
+            if (c == '\\' as char) {
+                at += 2
+            } else if (c == '`' as char) {
+                at++
+                return
+            } else if (text.startsWith('${', at)) {
+                at += 2
+                code(true)
+                at++
+            } else {
+                if (c == '\n' as char) {
+                    line++
+                }
+                at++
+            }
+        }
+    }
+
+    private boolean regexStarts() {
+        char next = at + 1 < text.length() ? text.charAt(at + 1) : ' ' as char
+        if (next == '/' as char || next == '*' as char || next == '=' as char || Character.isWhitespace(next)) {
+            return false
+        }
+        REGEX_AFTER.indexOf(last as int) >= 0 || REGEX_AFTER_WORDS.contains(word)
+    }
+
+    private int regexEnd() {
+        boolean inClass = false
+        for (int k = at + 1; k < text.length(); k++) {
+            char c = text.charAt(k)
+            if (c == '\n' as char) {
+                return -1
+            }
+            if (c == '\\' as char) {
+                k++
+            } else if (c == '[' as char) {
+                inClass = true
+            } else if (c == ']' as char) {
+                inClass = false
+            } else if (c == '/' as char && !inClass) {
+                return k + 1
+            }
+        }
+        -1
+    }
+}
+
+def checkNoComments = tasks.register('checkNoComments') {
+    group = 'verification'
+    description = 'Fails when the code holds a comment: what a reader needs is in README.md, docs/documentation.md and docs/CODE_REFERENCE.md.'
+    def root = layout.projectDirectory.asFile
+    def code = fileTree(root) {
+        include '**/*.java', '**/*.groovy', '**/*.gradle', '**/Jenkinsfile', '**/*.Jenkinsfile', '**/*.ts'
+        exclude '**/node_modules/**', '**/build/**', '**/dist/**', '**/.gradle/**', '**/.angular/**'
+    }
+    def scripts = fileTree(root) {
+        include '**/*.sh', '**/*.py'
+        exclude '**/node_modules/**', '**/build/**', '**/dist/**', '**/.gradle/**', '**/.angular/**'
+    }
+    inputs.files(code, scripts).withPathSensitivity(PathSensitivity.RELATIVE)
+    def marker = layout.buildDirectory.file('comments-check/passed.txt')
+    outputs.file(marker)
+    doLast {
+        def problems = []
+        def relative = { File file -> root.toPath().relativize(file.toPath()).toString().replace('\\', '/') }
+        code.files.sort().each { File file ->
+            new CommentScanner(file.getText('UTF-8'), file.name).scan().each { problems << "${relative(file)}:${it}" }
+        }
+        scripts.files.sort().each { File file ->
+            file.getText('UTF-8').readLines().eachWithIndex { String text, int index ->
+                def stripped = text.trim()
+                if (stripped.startsWith('#') && !stripped.startsWith('#!')) {
+                    problems << "${relative(file)}:${index + 1}"
+                }
+            }
+        }
+        if (problems) {
+            throw new GradleException("The code holds comments; move what they say to docs/CODE_REFERENCE.md or to the guide:\n  ${problems.join('\n  ')}")
+        }
+        def file = marker.get().asFile
+        file.parentFile.mkdirs()
+        file.text = 'passed\n'
+    }
+}
+
+tasks.named('check') {
+    dependsOn checkNoComments
+}

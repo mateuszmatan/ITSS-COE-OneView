@@ -12,11 +12,6 @@ import java.util.regex.Pattern;
 import static java.util.regex.Pattern.DOTALL;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 
-/**
- * What the Jenkinsfile of a repository says about its pipeline, as far as its text shows it: the shared libraries
- * it loads, the entry point of the DevSecOps library it calls, whether it carries a pipeline key and the Jenkins
- * agents it names. The key itself is never kept.
- */
 public record JenkinsfileFacts(List<String> libraries, String entryPoint, boolean hasPipelineKey,
                                List<String> agentLabels) {
 
@@ -35,7 +30,6 @@ public record JenkinsfileFacts(List<String> libraries, String entryPoint, boolea
         agentLabels = List.copyOf(agentLabels);
     }
 
-    /** Reads a Jenkinsfile; null for a missing or empty one. */
     public static JenkinsfileFacts read(String jenkinsfile) {
         if (isBlank(jenkinsfile)) {
             return null;

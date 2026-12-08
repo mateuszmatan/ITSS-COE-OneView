@@ -67,9 +67,7 @@ describe('ServiceFields', () => {
     await fixture.whenStable();
   }
 
-  /** Whether the generic user of Bitbucket is set up, as the page that shows the fields tells them. */
   let autofill: boolean | null;
-  /** What was asked of Bitbucket: the repository and the branch of every read. */
   let reads: [string, string | null][];
 
   beforeEach(() => {
@@ -89,7 +87,6 @@ describe('ServiceFields', () => {
     await fixture.whenStable();
   }
 
-  /** Renders the stored service with a Bitbucket whose sources answer every read with the answer. */
   async function renderReading(answer: Observable<SourceInspection>, stored: Partial<Service>) {
     autofill = true;
     TestBed.configureTestingModule({
@@ -108,7 +105,6 @@ describe('ServiceFields', () => {
     await render(stored);
   }
 
-  /** Renders the stored service with a repository whose sources show the stack. */
   async function renderScanning(
     stack: Partial<DiscoveredStack>,
     stored: Partial<Service>,
@@ -120,14 +116,12 @@ describe('ServiceFields', () => {
     );
   }
 
-  /** Reads the sources with the button of the Bitbucket section. */
   async function scanRepository() {
     await open('Bitbucket');
     buttonOf(pane(), 'Read sources and autofill').click();
     await fixture.whenStable();
   }
 
-  /** The tasks of the build command and of the unit test command. */
   const toolCommands = () => [
     form.controls.build.controls.command.controls.tasks.value,
     form.controls.unitTests.controls.command.controls.tasks.value,
@@ -348,7 +342,6 @@ describe('ServiceFields', () => {
       },
     );
 
-    /** What a repository scan finds for .NET code: C# / .NET, which it cannot tell from MSBuild. */
     const dotnetScan: Partial<DiscoveredStack> = {
       buildTool: 'DOTNET',
       deployTarget: 'VM',
@@ -705,9 +698,7 @@ describe('ServiceFields', () => {
       'GoldenFix',
       'Monitoring',
     ];
-    /** A Liquibase service as main has it: no changelog file, so no database changes. */
     const liquibase = () => databaseService({ database: null, databaseTargets: {} });
-    /** A database service that shows every field: utPLSQL, the reset and all three databases. */
     const everyField = () =>
       databaseService({
         database: databaseSettings({ testReset: true, utplsql: true, groupId: 'com.bbh.orders' }),
@@ -806,7 +797,6 @@ describe('ServiceFields', () => {
       expect(toolCommands()).toEqual(['validate', 'updateSQL validate']);
     });
 
-    /** A database service on a VM with an UrbanCode Deploy application, an SSH target and its own commands. */
     const deployedDatabaseService = () => {
       const stored = databaseService();
       return databaseService({

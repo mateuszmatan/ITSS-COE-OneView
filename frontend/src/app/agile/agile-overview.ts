@@ -70,7 +70,6 @@ export class AgileOverviewPage {
   private readonly all = computed(() =>
     this.applications.hasValue() ? this.applications.value() : [],
   );
-  /** The applications of the chosen business service or the chosen application, or every one. */
   protected readonly scoped = computed(() =>
     this.all().filter((application) =>
       this.context.includes(application.departmentId, application.productId),
@@ -93,7 +92,6 @@ export class AgileOverviewPage {
     this.model.hasValue() ? this.model.value().maxLevel : 5,
   );
 
-  /** The teams that take part and were assessed: the summaries count only them. */
   private readonly assessed = computed(() =>
     this.scoped().filter(
       (application) => application.enabled && application.assessments.length > 0,
@@ -123,7 +121,6 @@ export class AgileOverviewPage {
     ];
   });
 
-  /** The mean level of every dimension over the latest assessments in the scope. */
   protected readonly dimensionAverages = computed<DimensionLevel[]>(() =>
     this.dimensions().map((dimension) => ({
       ...dimension,
@@ -132,7 +129,6 @@ export class AgileOverviewPage {
     })),
   );
 
-  /** The mean overall level of every business service, over the latest assessments of its applications. */
   protected readonly departmentLevels = computed(() => {
     if (this.level() !== 'bbh') {
       return [];
@@ -158,7 +154,6 @@ export class AgileOverviewPage {
     return application ? latestAssessment(application) : null;
   });
 
-  /** The levels of the latest assessment of the application shown, with those of the one before it. */
   protected readonly latestLevels = computed<DimensionLevel[]>(() => {
     const latest = this.latest();
     const previous = this.application()?.assessments[1] ?? null;
@@ -271,7 +266,6 @@ export class AgileOverviewPage {
     },
   ]);
 
-  /** Shows one application alone, as if it had been chosen above. */
   protected open(application: AgileApplication): void {
     this.context.choose(application.departmentId, application.productId);
   }

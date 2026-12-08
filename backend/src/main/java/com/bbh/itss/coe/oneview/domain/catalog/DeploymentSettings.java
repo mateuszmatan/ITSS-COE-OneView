@@ -17,7 +17,6 @@ public record DeploymentSettings(DeployTarget target, String appName, String art
         nexusDeliveryDisabled = isTrue(nexusDeliveryDisabled);
     }
 
-    /** Whether the snapshot stage delivers this service to Nexus from the given deploy target. */
     public boolean deliversToNexus(DeployTarget from) {
         return target == from && !nexusDeliveryDisabled;
     }

@@ -25,7 +25,6 @@ import static jakarta.persistence.EnumType.STRING;
 import static jakarta.persistence.GenerationType.IDENTITY;
 import static lombok.AccessLevel.PROTECTED;
 
-/** A decoration of a pull request with its findings, which the database deletes with it. */
 @Entity
 @Table(name = "DSO_PR_DECORATION")
 @NoArgsConstructor(access = PROTECTED)
@@ -121,7 +120,6 @@ public class PullRequestDecorationEntity {
                 findings.stream().map(FindingEmbeddable::toDomain).toList());
     }
 
-    /** A finding of the decoration. A finding without any text reads back as an empty embeddable, which is null. */
     @Embeddable
     public record FindingEmbeddable(
             String tool,

@@ -937,7 +937,6 @@ describe('SelfService with the automations of Admin', () => {
     return { http, fixture, wizard: fixture.componentInstance };
   }
 
-  /** Adds the SAST pipeline to the product in the portal and goes to the Next steps. */
   async function saved(automations: Parameters<typeof answerAutomations>[1]) {
     const opened = await open(automations);
     const { http, fixture, wizard } = opened;

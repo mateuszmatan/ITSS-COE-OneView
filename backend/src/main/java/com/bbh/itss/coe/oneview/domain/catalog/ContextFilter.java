@@ -8,10 +8,6 @@ import static java.util.Locale.ROOT;
 import static lombok.AccessLevel.PRIVATE;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 
-/**
- * Whether a Liquibase context filter deploys the changesets marked context:test, by the algorithm the DevSecOps
- * library specifies: a filter that cannot be parsed counts as selecting them.
- */
 @NoArgsConstructor(access = PRIVATE)
 public final class ContextFilter {
 

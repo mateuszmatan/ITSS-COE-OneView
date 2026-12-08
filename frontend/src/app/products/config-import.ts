@@ -47,7 +47,6 @@ export function noteGroups(notes: readonly FieldProblem[]) {
   );
 }
 
-/** The new service form an import fills, named as typed or, when nothing is typed, as in the file. */
 export function importedServiceForm(
   imported: ImportedConfig,
   defaults: ServiceDefaults | null | undefined,
@@ -58,7 +57,6 @@ export function importedServiceForm(
   return form;
 }
 
-/** Fills the Jenkins agents with the labels of the imported pipeline while the user has not changed them. */
 export function prefillAgents(
   agents: FormControl<string> | undefined,
   labels: readonly string[] | null,
@@ -108,7 +106,6 @@ export class ConfigServicePicker {
   protected readonly services = inject<readonly ImportedService[]>(DIALOG_DATA);
 }
 
-/** The note that names the chosen files an import did not read. */
 const skippedNotes = (file: File, skipped: readonly File[]): FieldProblem[] =>
   skipped.length
     ? [

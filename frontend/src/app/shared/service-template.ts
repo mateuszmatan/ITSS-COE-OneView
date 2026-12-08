@@ -60,7 +60,6 @@ export function namedDefaults(
   };
 }
 
-/** The image repository of a service: the template's registry, the OpenShift project and the service name. */
 export function imageRepository(
   project: string,
   service: string,

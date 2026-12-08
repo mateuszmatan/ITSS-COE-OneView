@@ -15,7 +15,6 @@ public class ServiceConfigImportController {
     private final ManageGlobalSettingsUseCase settings;
     private final JsonMapper json;
 
-    /** Reads a config file into new service forms. It stores nothing, so the action history does not record it. */
     @PostMapping("/api/service-configs/import")
     public ConfigImportResponse importConfig(@Valid @RequestBody ConfigImportRequest request) {
         return new ServiceConfigReader(settings.current().values(), json)

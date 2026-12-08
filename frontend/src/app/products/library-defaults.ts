@@ -67,7 +67,6 @@ function prefill(form: ServiceForm, values: Record<string, unknown>): void {
   }
 }
 
-/** Fills the empty controls of a new service with the Library defaults and remembers them. */
 export function applyLibraryDefaults(form: ServiceForm, settings: GlobalSettings | null): void {
   if (!settings) {
     return;
@@ -79,12 +78,10 @@ export function applyLibraryDefaults(form: ServiceForm, settings: GlobalSettings
   override();
 }
 
-/** Whether the control still holds the Library default it was prefilled with, which is sent as null. */
 export function isUntouchedDefault(control: AbstractControl | null | undefined): boolean {
   return !!control && defaultOf.has(control) && same(control.value, defaultOf.get(control));
 }
 
-/** The form value with every prefilled default the user left unchanged taken out again. */
 export function withoutUntouchedDefaults(form: ServiceForm): ServiceValue {
   const value = form.getRawValue();
   prefilled.get(form)?.forEach((initial, path) => {

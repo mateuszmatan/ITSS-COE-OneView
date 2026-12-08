@@ -13,7 +13,6 @@ import static com.bbh.itss.coe.oneview.domain.shared.Text.trimmed;
 import static org.apache.commons.lang3.ObjectUtils.allNull;
 import static org.apache.commons.lang3.StringUtils.trimToNull;
 
-/** A database the pipelines deploy the changes of a Liquibase service to; the user stays in Jenkins. */
 @Builder
 public record DatabaseTargetSettings(String url, String credentialsId, String contexts, String labels,
                                      String defaultSchema, String liquibaseSchema, List<String> parameters,
@@ -29,7 +28,6 @@ public record DatabaseTargetSettings(String url, String credentialsId, String co
         parameters = trimmed(parameters);
     }
 
-    /** The same database without the values the library uses anyway: test for the test database and 30 minutes. */
     public DatabaseTargetSettings withoutDefaults(DatabaseTarget target) {
         return new DatabaseTargetSettings(url, credentialsId, target == TEST ? unlessDefault(contexts, "test") : contexts,
                 labels, defaultSchema, liquibaseSchema, parameters, unlessDefault(timeoutMinutes, 30));

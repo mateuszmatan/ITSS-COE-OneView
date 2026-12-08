@@ -5,7 +5,6 @@ export interface Choice<T> {
   label: string;
   description?: string;
   note?: string;
-  /** A choice that is shown but cannot be made, with its note saying why. */
   disabled?: boolean;
 }
 

@@ -6,7 +6,6 @@ import java.util.List;
 
 public interface ActionLogUseCase {
 
-    /** The newest first. */
     List<ActionLog> list();
 
     void record(ActionRecord action);

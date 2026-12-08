@@ -10,10 +10,6 @@ import java.util.regex.Pattern
 import static java.net.InetAddress.getLoopbackAddress
 import static java.nio.charset.StandardCharsets.UTF_8
 
-/**
- * A stand-in for a system OneView calls over HTTP, such as Jenkins, Bitbucket or OIS. A test says what it answers,
- * and reads back the requests it received. What no answer was given for is answered with 404.
- */
 class FakeHttpServer implements AutoCloseable {
 
     final List<Request> requests = new CopyOnWriteArrayList<>()
@@ -35,15 +31,10 @@ class FakeHttpServer implements AutoCloseable {
         "http://127.0.0.1:${server.address.port}"
     }
 
-    /** The host and port, as an address without a scheme names them. */
     String getHost() {
         "127.0.0.1:${server.address.port}"
     }
 
-    /**
-     * Answers the requests of the method whose path, with its query, matches the pattern. The answer is a map of
-     * status, body, contentType and headers, or a closure that makes one from the request; the answer given last wins.
-     */
     void on(String method, String pattern, Object answer) {
         routes.add(0, new Route(method, Pattern.compile(pattern), answer))
     }

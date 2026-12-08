@@ -50,10 +50,6 @@ public final class Text {
         return trimmed(values).stream().distinct().toList();
     }
 
-    /**
-     * A path relative to the repository root without its "." and empty folders, so "./web/" is "web" and "." is null,
-     * the root itself. A path that starts at "/" is kept as it is for validation to refuse.
-     */
     public static String relativePath(String path) {
         String trimmed = trimToNull(path);
         if (trimmed == null || trimmed.startsWith("/")) {

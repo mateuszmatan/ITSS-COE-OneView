@@ -15,7 +15,6 @@ import { AgileApplication, ProductHealth, QualityApplication, RunResult } from '
 import { AGILE, AREAS, DEVSECOPS, LANDING, QA } from '../core/sections';
 import { TARGET_FIELDS, participation, targetText } from '../qa/quality-texts';
 
-/** One figure on the card of an area: a value and what it counts. */
 export interface AreaFigure {
   value: string;
   label: string;
@@ -38,7 +37,6 @@ function figuresOf<T>(
     : { state: 'loading', figures: [] };
 }
 
-/** The pipelines of the products shown, and how their latest runs ended. */
 export function devSecOpsFigures(products: readonly ProductHealth[]): AreaFigure[] {
   const totals: Partial<Record<RunResult, number>> = {};
   for (const product of products) {
@@ -57,7 +55,6 @@ export function devSecOpsFigures(products: readonly ProductHealth[]): AreaFigure
   ];
 }
 
-/** How the applications shown take part in the QM Metric Tool; one application shows its targets. */
 export function qualityFigures(
   applications: readonly QualityApplication[],
   one: boolean,
@@ -90,7 +87,6 @@ export function qualityFigures(
   ];
 }
 
-/** How the teams of the applications shown take part and how mature they are. */
 export function agileFigures(
   applications: readonly AgileApplication[],
   one: boolean,
@@ -342,7 +338,6 @@ export class LandingPage {
     ),
   );
 
-  /** The figures of every area for what is chosen above: BBH, a business service or an application. */
   protected readonly figures = computed<Record<string, AreaFigures | undefined>>(() => {
     const one = this.level() === 'application';
     const shown = <T extends { departmentId: number | null; productId: number }>(rows: T[]) =>

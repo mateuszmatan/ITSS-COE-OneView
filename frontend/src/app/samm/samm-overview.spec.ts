@@ -130,7 +130,6 @@ describe('SammOverviewPage', () => {
     applicationOf.mockClear();
   });
 
-  /** Opens the page at the address given, as a link to it does. */
   async function openAt(url: string) {
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({

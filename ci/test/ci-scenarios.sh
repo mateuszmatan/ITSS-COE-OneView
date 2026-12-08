@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# Runs the scripts of the CI build of OneView against fakes, each in a copy of the files it reads:
-# ci/prepare.sh with fake JDKs, fake Node.js and npm versions and fake Pythons, ci/build.sh with a
-# fake Gradle wrapper, ci/changed-files.sh in a git repository, and ci/shared-files.sh against two
-# fake branches of the library. The fake Pythons hide every Python name that ci/prepare.sh tries,
-# so the Python of the machine is not used; PIP_NO_INDEX is set as well, so nothing is downloaded.
-# Needs bash, git and node. Usage: bash ci/test/ci-scenarios.sh
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 T="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "$T"' EXIT

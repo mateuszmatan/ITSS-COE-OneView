@@ -14,7 +14,6 @@ import static java.util.Comparator.nullsLast;
 public record ProductSummary(long id, String code, String name, String description, String ownerTeam,
                              Long departmentId, String departmentName, Instant updatedAt) {
 
-    /** By the name of the business service, the products of none last, then by name, in any letter case. */
     public static final Comparator<ProductSummary> BY_DEPARTMENT_AND_NAME =
             comparing(ProductSummary::departmentName, nullsLast(CASE_INSENSITIVE_ORDER))
                     .thenComparing(ProductSummary::name, CASE_INSENSITIVE_ORDER);

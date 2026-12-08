@@ -26,12 +26,6 @@ import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.URL;
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.URL_MESSAGE;
 import static org.springframework.http.HttpStatus.CREATED;
 
-/**
- * What Self-service does outside OneView when it sets up a pipeline: it reads the sources of a repository in
- * Bitbucket and creates the Jenkins job of a pipeline, each as the generic user an administrator set up for it and
- * refused without one. Reading the sources is a POST only because it carries an address in its body: it changes
- * nothing, in OneView or in Bitbucket.
- */
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor

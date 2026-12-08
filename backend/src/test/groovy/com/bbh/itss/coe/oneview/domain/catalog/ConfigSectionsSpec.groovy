@@ -30,7 +30,6 @@ class ConfigSectionsSpec extends Specification {
 
     static final String APP_ID = '109f44ac-cc06-4ca0-884e-d944904f7019'
     static final String REPO = 'https://bitbucket.bbh.com/scm/ta/cert.git'
-    /** A Liquibase step of a Gradle, Android, Maven or .NET service, and the block the library reads for it. */
     static final ToolCommand STEP = ToolCommand.builder().tasks(['validate', 'updateSQL'])
             .flags(['--changelog-file=db/changelog.xml', '--url=offline:oracle']).directory(' db ')
             .environment(['LIQUIBASE_LOG_LEVEL=INFO']).label(' Changelog ').returnStdout(true).build()

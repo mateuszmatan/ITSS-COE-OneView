@@ -2,10 +2,6 @@ import { ValidatorFn } from '@angular/forms';
 import { optional } from '@common/shared/form-controls';
 import { DatabaseSettings, PipelineType } from '../core/models';
 
-/**
- * The value formats and rules of the database changes of a Liquibase service and of their Library defaults, as the
- * DevSecOps library and the portal backend check them (DatabaseFormats, OracleUrl and ContextFilter).
- */
 export const PATH = /^(?!(.*\/)?\.\.(\/|$))[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
 export const SEARCH_PATH = /^\.$|^(?!(.*\/)?\.\.(\/|$))[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
 export const CHANGELOG_SUFFIX = /^.*\.(xml|yaml|yml|json|sql)$/;
@@ -60,7 +56,6 @@ export const ORACLE_VERSION_MESSAGE = 'Must be an Oracle version such as 19.0 or
 export const UTPLSQL_PATHS_MESSAGE =
   'May hold only letters, digits, "_", "$", "#", ".", ":" and "," (at most 400)';
 
-/** Refuses a value that is set and does not match, with the message of the format. */
 export const matching =
   (pattern: RegExp, message: string): ValidatorFn =>
   (control) => {
@@ -75,7 +70,6 @@ const PARAMETER_SECRET =
 const PARAMETER_VALUE_MESSAGE =
   'Holds a value that is not printable ASCII of at most 500 characters, or that starts or ends with a blank, or holds "${"';
 
-/** The first problem of changelog parameter lines, name=value each, or null. */
 export function parameterProblem(lines: readonly string[]): string | null {
   const pairs = lines.map((line) => {
     const separator = line.indexOf('=');
@@ -122,13 +116,11 @@ const URL_PARAMETERS = [
 ];
 const SECRETS = ['user=', 'username=', 'password=', 'pwd='];
 
-/** Why a JDBC URL is refused: it holds a user or a password, or it is no Oracle thin URL the library deploys to. */
 export function urlProblem(url: string | null | undefined): UrlProblem | null {
   const value = optional(url);
   return value === null || parseOracleUrl(value) ? null : holdsSecret(value) ? 'SECRET' : 'FORM';
 }
 
-/** The hosts and the service of an Oracle thin URL in lower case, or null for a URL that is refused. */
 export function parseOracleUrl(url: string | null | undefined): OracleUrl | null {
   const value = optional(url);
   if (value === null || !value.startsWith(PREFIX) || holdsSecret(value)) {
@@ -144,7 +136,6 @@ export function parseOracleUrl(url: string | null | undefined): OracleUrl | null
   );
 }
 
-/** Whether every host matches an entry, "host" or "host/SERVICE" with "*" for any run of characters. */
 export function allowedBy(url: OracleUrl, entries: readonly string[]): boolean {
   return url.hosts.every((host) =>
     entries.some((entry) => {
@@ -237,10 +228,6 @@ const glob = (entry: string, any: string) =>
 const TRUE = ':TRUE';
 const FALSE = ':FALSE';
 
-/**
- * Whether a Liquibase run with this context filter deploys the changesets marked context:test, by the algorithm the
- * DevSecOps library specifies: a filter that cannot be parsed counts as selecting them.
- */
 export function selectsTest(filter: string | null | undefined): boolean {
   let text = filter ?? '';
   if (!text.trim()) {
@@ -263,7 +250,6 @@ function matches(expression: string): boolean {
   );
 }
 
-/** Splits as Java does: a text without the separator stays whole, otherwise the empty parts at the end go. */
 function split(text: string, separator: RegExp): string[] {
   const parts = text.split(separator);
   if (parts.length === 1) {
@@ -320,7 +306,6 @@ const RELEASE: readonly DeliveryKey[] = [
   'releaseRepositoryUrl',
 ];
 
-/** What a pipeline of the type needs while the package is delivered to Nexus. */
 export function deliveryNeeds(type: PipelineType): readonly DeliveryKey[] {
   switch (type) {
     case 'FULL':

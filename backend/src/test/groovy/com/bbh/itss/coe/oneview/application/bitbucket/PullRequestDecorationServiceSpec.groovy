@@ -322,7 +322,6 @@ class PullRequestDecorationServiceSpec extends Specification {
         texts.collect { bytes(it) }
     }
 
-    /** Finds the pipeline by the keys and jobs it knows, and remembers what it was asked. */
     static class KnownPipelines implements PipelineLookupPort {
 
         Map<String, Long> keys = [:]

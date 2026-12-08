@@ -79,7 +79,6 @@ class OneViewStubApi extends StubApi {
         installAutomations()
     }
 
-    /** What OneView does by itself: the generic users of the Admin page, the read of the sources and the Jenkins jobs it creates. */
     void installAutomations() {
         def bitbucket = fixture('bitbucket-automation.json') as Map
         def jenkins = fixture('jenkins-automation.json') as Map
@@ -104,7 +103,6 @@ class OneViewStubApi extends StubApi {
         }
     }
 
-    /** A generic user of the Admin page, saved as the portal saves it: the OIS API key is kept and never sent back. */
     private void installAutomation(String path, String name, Map automation, List<String> ownFields) {
         get(path) { json(automation) }
         on('PUT', path) { RecordedRequest request ->
@@ -119,7 +117,6 @@ class OneViewStubApi extends StubApi {
         }
     }
 
-    /** The QM Metric Tool: the BBH targets and the applications, saved as the portal saves them. */
     void installQuality() {
         def defaults = fixture('qa-defaults.json') as Map
         def applications = new CopyOnWriteArrayList<Map>(fixture('qa-applications.json') as List<Map>)
@@ -154,7 +151,6 @@ class OneViewStubApi extends StubApi {
         }
     }
 
-    /** Agile Assessment & Adoption: the model, the teams and their assessments, saved as the portal saves them. */
     void installAgile() {
         def applications = new CopyOnWriteArrayList<Map>(fixture('agile-applications.json') as List<Map>)
         long nextAssessmentId = 100
@@ -188,7 +184,6 @@ class OneViewStubApi extends StubApi {
                         ': only a team that takes part is assessed.')
             }
             def sent = request.json() as Map
-            // As the portal: any day up to today in the earliest time zone, UTC+14.
             if (sent.assessedOn && LocalDate.parse(sent.assessedOn as String).isAfter(LocalDate.now(ZoneOffset.ofHours(14)))) {
                 return problem(400, 'Validation failed', 'The request has invalid fields',
                         [errors: [[field: 'assessedOn', message: 'must not be in the future']]])
@@ -216,10 +211,6 @@ class OneViewStubApi extends StubApi {
         }
     }
 
-    /**
-     * The decorations of pull requests the pipeline library reported for a pipeline, the newest first and as many as
-     * asked for, as the portal answers them: none for a pipeline without a fixture, 404 for a pipeline that does not exist.
-     */
     static StubResponse pullRequestDecorations(String id, Map<String, String> params) {
         if (!hasFixture("pipeline-${id}.json")) {
             return problem(404, 'Not found', "Pipeline $id does not exist")
@@ -230,7 +221,6 @@ class OneViewStubApi extends StubApi {
         json(decorations.take(limit))
     }
 
-    /** The OWASP SAMM maturity of the applications in the business service or the application asked for. */
     static Map sammOverview(Map<String, String> params) {
         def overview = fixture('samm-overview.json') as Map
         def departmentId = params.departmentId as Integer

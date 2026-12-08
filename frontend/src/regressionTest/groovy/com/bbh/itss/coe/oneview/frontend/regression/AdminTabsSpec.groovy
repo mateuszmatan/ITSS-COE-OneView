@@ -138,7 +138,6 @@ class AdminTabsSpec extends OvSpecification {
         page.locator('nav.tab-bar a')
     }
 
-    /** The part is the open one and, when it has more than one page, so is the page. */
     void isOpen(String part, String tab = null) {
         assertThat(page.locator('nav.part-bar a.active')).hasText(part)
         assertThat(page.locator('nav.part-bar a[aria-current]')).hasCount(1)

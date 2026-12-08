@@ -17,12 +17,6 @@ import static java.lang.Boolean.FALSE;
 import static org.apache.commons.lang3.BooleanUtils.isTrue;
 import static org.apache.commons.lang3.StringUtils.trimToNull;
 
-/**
- * The optional Node.js build the library runs as stage 0, before the Gradle or Maven build. Nothing is written unless
- * it is enabled; the Nexus IQ scan of its lock file is on by default, so only its switching off is kept. For a service
- * with the build tool npm these settings are its build: the library runs them in the Build artifact stage, so they
- * are written also when the stage 0 switch is off.
- */
 @Builder
 public record NodeBuildSettings(Boolean enabled, String directory, List<String> commands, String installationName,
                                 String nodePath, List<String> environment, String registry, String npmrcCredentialsId,
@@ -42,7 +36,6 @@ public record NodeBuildSettings(Boolean enabled, String directory, List<String> 
         nexusIqScan = FALSE.equals(nexusIqScan) ? FALSE : null;
     }
 
-    /** The optional Node.js build of stage 0, as a service of any build tool other than npm writes it. */
     public void writeTo(ConfigTree config) {
         writeTo(config, null);
     }

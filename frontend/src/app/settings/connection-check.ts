@@ -8,10 +8,6 @@ import { OvLoading } from '@common/ui/loading';
 import { ConnectionCheck } from '../core/models';
 import { matching } from '../shared/database-rules';
 
-/**
- * Tries a stored generic user against an address and shows the answer of OneView. The check
- * changes nothing anywhere; it uses what is stored, so it waits for unsaved changes to be saved.
- */
 @Component({
   selector: 'ov-connection-check',
   imports: [ReactiveFormsModule, FORM_FIELD, OvLoading],
@@ -71,15 +67,11 @@ import { matching } from '../shared/database-rules';
   `,
 })
 export class ConnectionCheckField {
-  /** What the address is the address of, as the label of its field, for example "Jenkins address". */
   readonly label = input.required<string>();
   readonly help = input.required<string>();
   readonly placeholder = input('');
-  /** The address the field starts with, until the user types one. */
   readonly suggested = input<string | null>(null);
-  /** Whether a generic user is stored and no change of it waits to be saved. */
   readonly ready = input.required<boolean>();
-  /** Runs the check against the address. */
   readonly run = input.required<(address: string) => Observable<ConnectionCheck>>();
 
   protected readonly errorText = errorText;
@@ -99,7 +91,6 @@ export class ConnectionCheckField {
     });
   }
 
-  /** Forgets the last answer, which a change of the stored settings makes stale. */
   clear(): void {
     this.checked.set(null);
   }

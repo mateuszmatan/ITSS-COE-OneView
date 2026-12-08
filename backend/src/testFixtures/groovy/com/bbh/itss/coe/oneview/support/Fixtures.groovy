@@ -142,10 +142,6 @@ final class Fixtures {
                 .build()
     }
 
-    /**
-     * The Liquibase service orders-db of the library's layout (a), with database changes, no Liquibase commands of its
-     * own and the repositories left to the defaults.
-     */
     static ServiceSettings databaseSettings(Map args = [:]) {
         settings([build: build(tool: LIQUIBASE, command: NONE), database: database(), databaseTargets: databaseTargets()]
                 + args)
@@ -166,7 +162,6 @@ final class Fixtures {
                  .credentialsId('orders-db-qc').parameters(['app_role=orders_qc_role']).build()]
     }
 
-    /** The Library defaults of Liquibase database changes, as the regression tests save them. */
     static DatabaseDefaults databaseDefaults() {
         DatabaseDefaults.builder().liquibaseHome('/opt/liquibase/4.33.0').oracleJdbcPath('/opt/oracle/ojdbc11.jar')
                 .utplsqlUrl(UTPLSQL_URL)
@@ -253,10 +248,6 @@ final class Fixtures {
                 .build()
     }
 
-    /**
-     * A Liquibase step with every part the library reads, such as the one of a Maven build: commands, flags, folder,
-     * variables, label and returned output, and no Maven home, which the liquibase command does not read.
-     */
     static ToolCommand liquibaseStep(String prefix) {
         ToolCommand.builder().tasks(['validate', prefix == 'test' ? 'status' : 'updateSQL'])
                 .flags(['--changelog-file=db/changelog.xml', '--url=offline:oracle']).directory(prefix + '-db')

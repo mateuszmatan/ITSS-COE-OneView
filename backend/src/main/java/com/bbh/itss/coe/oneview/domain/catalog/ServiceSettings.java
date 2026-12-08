@@ -84,15 +84,10 @@ public record ServiceSettings(BuildSettings build, NodeBuildSettings nodeBuild, 
         return withDatabase(database.withDefaultArtifact(serviceName));
     }
 
-    /**
-     * Whether Liquibase deploys the changes of the service to its databases: a Liquibase service with a changelog, or
-     * a service of SQL and PL/SQL files, whose changelog the library writes.
-     */
     public boolean changesDatabase() {
         return build.tool() == SQL || build.tool() == LIQUIBASE && database.changelogFile() != null;
     }
 
-    /** The target the service deploys to; none for a service whose changes Liquibase deploys. */
     public DeployTarget deployTarget() {
         return changesDatabase() ? null : deployment.target();
     }
@@ -136,7 +131,6 @@ public record ServiceSettings(BuildSettings build, NodeBuildSettings nodeBuild, 
         }
     }
 
-    /** The rules of the service; one whose changes Liquibase deploys has no deployment of its own to check. */
     public void validate(ValidationProblems problems) {
         BuildTool tool = build.tool();
         boolean deploys = !changesDatabase();

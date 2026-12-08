@@ -26,7 +26,6 @@ import { JenkinsJob, JobToCreate, jobPlace, jobsToCreate } from './self-service-
 
 type Way = 'ONEVIEW' | 'MANUAL';
 
-/** How far the creation of one job is: its job once created, the reason once it failed. */
 interface JobState {
   state: 'CREATING' | 'CREATED' | 'FAILED';
   job?: CreatedJenkinsJob;
@@ -38,11 +37,6 @@ const JOB_KINDS: readonly { value: JobKind; label: string }[] = [
   { value: 'MULTIBRANCH', label: 'Multibranch Pipeline: builds every branch with a Jenkinsfile' },
 ];
 
-/**
- * The Jenkins jobs of the pipelines Self-service just saved: OneView creates them as its generic
- * user, or the user asks the Jenkins administrator for them. OneView creates new jobs only and
- * offers it only once an administrator set up the Jenkins automation.
- */
 @Component({
   selector: 'ov-jenkins-job-creator',
   imports: [ReactiveFormsModule, RouterLink, FORM_FIELD, ChoiceTiles],
@@ -225,15 +219,10 @@ export class JenkinsJobCreator {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly jobs = input.required<readonly JenkinsJob[]>();
-  /** The type of the pipelines that were saved. */
   readonly pipeline = input.required<PipelineType>();
-  /** Whether services share a Jenkins job. */
   readonly shared = input(false);
-  /** Whether an administrator set up the Jenkins automation; null while that is not known. */
   readonly ready = input<boolean | null>(null);
-  /** The Jenkins of the Library defaults, which the address starts with. */
   readonly jenkinsUrl = input<string | null>(null);
-  /** The Bitbucket credential of the service template, which the credential starts with. */
   readonly credentialsId = input<string | null>(null);
 
   protected readonly admin = ADMIN.label;
@@ -276,7 +265,6 @@ export class JenkinsJobCreator {
   });
   private readonly states = signal<ReadonlyMap<number, JobState>>(new Map());
   protected readonly creating = signal(false);
-  /** The jobs OneView can create and has not created. */
   protected readonly pending = computed(() =>
     this.rows().filter((job) => !job.blocker && this.stateOf(job)?.state !== 'CREATED'),
   );
@@ -293,7 +281,6 @@ export class JenkinsJobCreator {
     return job.pipelineId === null ? undefined : this.states().get(job.pipelineId);
   }
 
-  /** Creates the jobs that are not created yet, one after another, and keeps the answer for each. */
   protected create(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid || this.creating()) {

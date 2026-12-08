@@ -12,10 +12,6 @@ interface ApplicationGroup {
   applications: ContextApplication[];
 }
 
-/**
- * The business service and the application a person looks at, above every page that follows them. It reads what
- * there is to choose from each time it is shown.
- */
 @Component({
   selector: 'ov-context-bar',
   imports: [ReactiveFormsModule, FORM_FIELD],

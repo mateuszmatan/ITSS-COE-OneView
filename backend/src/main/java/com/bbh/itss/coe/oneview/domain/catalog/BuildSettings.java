@@ -14,17 +14,12 @@ import static org.apache.commons.lang3.StringUtils.defaultIfBlank;
 import static org.apache.commons.lang3.StringUtils.trim;
 import static org.apache.commons.lang3.StringUtils.trimToNull;
 
-/**
- * The build of a service: its tool and folders, the command of the build, and the Liquibase step that the library runs
- * after the build of a Gradle, Android, Maven or .NET service (build.liquibase).
- */
 public record BuildSettings(BuildTool tool, String sourceDir, String javaPath, Boolean autoSetup, String buildPath,
                             ToolCommand command, ToolCommand liquibase) {
 
     public static final String DEFAULT_SOURCE_DIR = ".";
     public static final String SQL_COMMAND = "must be empty for SQL and PL/SQL files without a changelog: the library"
             + " writes the changelog and runs Liquibase itself; choose the build tool Liquibase for commands of your own";
-    /** Why a build tool other than Gradle, Android, Maven or .NET has no Liquibase step. */
     public static final String NO_LIQUIBASE_STEP = "the library runs a Liquibase step only after a Gradle, Android,"
             + " Maven or .NET build";
 

@@ -112,11 +112,6 @@ public class PipelineService implements PipelinesUseCase {
                 .toList();
     }
 
-    /**
-     * The Jenkins job that two or more active pipelines of the type already share for a repository and its agents.
-     * The new pipelines of such a repository join that job; those of any other repository share the job of the first
-     * of them, and a single pipeline that runs already keeps its job to itself.
-     */
     private Map<String, String> sharedJobs(Product product, PipelineType type) {
         Map<String, String> jobs = new HashMap<>();
         pipelines.findByProductId(product.id()).stream()

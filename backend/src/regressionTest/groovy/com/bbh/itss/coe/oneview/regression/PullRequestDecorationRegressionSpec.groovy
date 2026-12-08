@@ -6,11 +6,6 @@ import static com.bbh.itss.coe.oneview.support.ApiJson.pipeline
 import static com.bbh.itss.coe.oneview.support.ApiJson.product
 import static com.bbh.itss.coe.oneview.support.ApiJson.service
 
-/**
- * The report of a pull request decoration of the DSOEnhanced library: after it has commented on a pull request or
- * opened one, the library sends {@code POST /api/dso/bitbucket/pull-requests/decorate} with what it posted, and the
- * pipeline page reads it with {@code GET /api/pipelines/{id}/pull-request-decorations}.
- */
 class PullRequestDecorationRegressionSpec extends OneViewSpecification {
 
     static final String DECORATE = '/api/dso/bitbucket/pull-requests/decorate'
@@ -31,7 +26,6 @@ class PullRequestDecorationRegressionSpec extends OneViewSpecification {
         gui = pipelineFor(created.services[0].id as long, pipeline(jenkinsJob: job))
     }
 
-    /** A decoration as the library sends it: what it posted on the pull request, and the run it posted it from. */
     private Map decoration(Map overrides = [:]) {
         [pipelineKey    : gui.activeKey.value, job: job, build: 42, branch: 'feature/login', commit: 'b815d55',
          service        : 'gui', kind: 'BRANCH', repositoryUrl: REPOSITORY, pullRequestId: '12',

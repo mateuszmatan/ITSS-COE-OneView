@@ -6,10 +6,6 @@ import static com.bbh.itss.coe.oneview.support.ApiJson.pipeline
 import static com.bbh.itss.coe.oneview.support.ApiJson.product
 import static com.bbh.itss.coe.oneview.support.ApiJson.service
 
-/**
- * The report upload of the DSOEnhanced library: one {@code POST /api/dso/reports} per pipeline key of a run,
- * each with the same job, build and report.
- */
 class PipelineReportRegressionSpec extends OneViewSpecification {
 
     String code

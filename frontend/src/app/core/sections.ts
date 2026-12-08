@@ -48,7 +48,6 @@ export const ADMIN: OneViewSection = {
     'Set up OneView for everyone: business services and their applications, what a new DevSecOps service gets and the settings every pipeline shares, the quality targets of the QM Metric Tool and the agile teams and their assessments.',
 };
 
-/** The sections of the DevSecOps area. */
 export const SECTIONS: readonly OneViewSection[] = [
   PIPELINES,
   SELF_SERVICE,
@@ -56,7 +55,6 @@ export const SECTIONS: readonly OneViewSection[] = [
   SAMM_MATURITY,
 ];
 
-/** The pages of every area, below the areas in the side menu. */
 export const TOOLS: readonly OneViewSection[] = [ACTION_HISTORY, ADMIN];
 
 export const QA_METRICS: OneViewSection = {

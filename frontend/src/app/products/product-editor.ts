@@ -90,7 +90,6 @@ import { ServiceFields } from './service-fields';
 import { DepartmentsApi } from '@common/core/api';
 import { FieldProblem } from '@common/core/models';
 
-/** A new service nobody has changed yet, such as the blank one a new product starts with: a copy or an import fills it. */
 const isPlaceholder = (service: ServiceForm) =>
   service.controls.id.value === null && service.pristine;
 
@@ -183,7 +182,6 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
   protected readonly form = createProductForm();
   protected readonly product = signal<Product | null>(null);
   protected readonly settings = signal<GlobalSettings | null>(null);
-  /** Whether OneView reads Bitbucket by itself, so that a service can be filled from its sources. */
   protected readonly autofill = toSignal(inject(BitbucketAutomationApi).ready(), {
     initialValue: null,
   });
@@ -342,7 +340,6 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
     return id === null ? 0 : (this.pipelineCounts().get(id) ?? 0);
   }
 
-  /** The note of a Liquibase service that comes after the Gradle or Maven service of its repository. */
   protected orderNote(index: number): string | null {
     const services = this.services().map(({ controls }) => ({
       name: controls.name.value.trim(),
@@ -502,11 +499,6 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
     );
   }
 
-  /**
-   * Prefills a new service with the Library defaults, its build with the tool's defaults and what
-   * the service template takes from its name; an imported one keeps what its file gives until it is renamed, and an
-   * empty repository URL and its Bitbucket credentials ID even then.
-   */
   private prepared(service: ServiceForm, imported = false): ServiceForm {
     prefillNewService(service, this.settings());
     followToolDefaults(service, this.template(), this.destroyRef);
@@ -515,11 +507,6 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
     return this.withPipelines(service);
   }
 
-  /**
-   * Lets a service follow its name. Only a blank new service takes an empty repository URL and the Bitbucket credentials
-   * ID from it. A copy or an import keeps both as it brings them, even empty, and the name replaces its repository URL
-   * only while that holds what the previous name gave.
-   */
   private followServiceName(
     service: ServiceForm,
     copiedFrom: string,
@@ -548,10 +535,6 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
     this.expanded.set(index);
   }
 
-  /**
-   * Adds a service filled from another or from a file, in place of a blank placeholder other than its source, and
-   * marks it at once, so the problems it brings show without a save.
-   */
   private fill(
     service: ServiceForm,
     index = this.form.controls.services.length,
@@ -570,7 +553,6 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
     this.add(service, index);
   }
 
-  /** Adds the rules of the pipeline types of a service; saving gives a new service a Full pipeline. */
   private withPipelines(
     service: ServiceForm,
     types: readonly PipelineType[] = ['FULL'],

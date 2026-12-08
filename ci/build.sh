@@ -1,12 +1,4 @@
 #!/usr/bin/env bash
-# Runs the build of ITSS COE OneView for the CI build: ./gradlew build builds the jar and runs the
-# backend and front-end unit tests, the regression, smoke and performance suites and the checks of
-# the documentation and of ci/. Then ci/changed-files.sh fails the build when the run changed a
-# committed file. ONEVIEW_CI_BROWSER names the Chromium or Chrome of the agent for the browser
-# suites (frontend.browser), ONEVIEW_CI_PERFORMANCE_FACTOR widens the time limits of the
-# performance suite (performance.factor, 2 by default); a wrong value gets a [WARN] line and is
-# not passed on.
-# Usage: bash ci/build.sh
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p build/ci
 [ -f build/ci/env.sh ] && . build/ci/env.sh

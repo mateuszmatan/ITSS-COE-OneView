@@ -23,10 +23,6 @@ import {
 } from './generic-user-fields';
 import { matching } from '../shared/database-rules';
 
-/**
- * Admin, Jenkins automation: the generic user with which OneView creates the Jenkins job of a
- * pipeline, and what every job it creates gets.
- */
 @Component({
   selector: 'ov-jenkins-automation-page',
   imports: [

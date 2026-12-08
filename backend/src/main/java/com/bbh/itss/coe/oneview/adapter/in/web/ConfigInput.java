@@ -11,11 +11,6 @@ import java.util.Set;
 
 import static org.apache.commons.lang3.StringUtils.isBlank;
 
-/**
- * A map of an imported config file, read by dotted keys. A blank value, or one equal to the value the portal writes
- * anyway (the inherited one), counts as not set. A fallback, the defaults of a test stage, fills in the keys an entry
- * lacks. Whatever no reader takes becomes a note, so nothing in the file is left out without a word.
- */
 final class ConfigInput {
 
     static final String UNKNOWN = "not imported: the portal has no such setting";
@@ -52,7 +47,6 @@ final class ConfigInput {
         return same(value, valueAt(inherited, key)) ? null : value;
     }
 
-    /** The map at the key, read on its own. */
     ConfigInput child(String key, Map<?, ?> inherited) {
         Object value = take(key);
         if (value != null && !(value instanceof Map<?, ?>)) {
@@ -65,7 +59,6 @@ final class ConfigInput {
         return new ConfigInput(path + key + ".", values, inherited, fallback, notes);
     }
 
-    /** The maps listed at the key, each read on its own: a text entry stands for the map {textKey: text}. */
     List<ConfigInput> entries(String key, String textKey, ConfigInput fallback) {
         Object value = take(key);
         if (value != null && !(value instanceof List<?>)) {
@@ -87,12 +80,10 @@ final class ConfigInput {
         return entries;
     }
 
-    /** Whether the key holds a map, an empty one too, as a block the library reads in place of another. */
     boolean holdsMap(String key) {
         return valueAt(values, key) instanceof Map<?, ?>;
     }
 
-    /** Whether the key holds a value that nobody read and the portal would not write anyway. */
     boolean unread(String key) {
         Object value = valueAt(values, key);
         return value instanceof Map<?, ?> map && !map.isEmpty()
@@ -104,7 +95,6 @@ final class ConfigInput {
         notes.add(new FieldProblem(path + key, message));
     }
 
-    /** Notes every value nobody read and the portal would not write anyway: secrets as such, the rest as given. */
     void noteUnread(String message) {
         noteUnread("", values, message);
     }
@@ -125,7 +115,6 @@ final class ConfigInput {
                 key.equals(taken) || key.startsWith(taken + ".") || taken.startsWith(key + "."));
     }
 
-    /** The value at a dotted key; a number picks an entry of a list. */
     static Object valueAt(Object node, String key) {
         for (String name : key.split("\\.")) {
             if (node instanceof Map<?, ?> map) {

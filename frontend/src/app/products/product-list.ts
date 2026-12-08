@@ -93,7 +93,6 @@ export class ProductList {
     );
   });
 
-  /** The business services with their products, only the chosen business service or application if any. */
   protected readonly groups = computed(() => {
     if (!this.products.hasValue() || !this.departments.hasValue()) {
       return null;

@@ -19,10 +19,6 @@ import static com.bbh.itss.coe.oneview.domain.shared.Failures.notFound;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.apache.commons.lang3.StringUtils.trimToNull;
 
-/**
- * Records the decorations of pull requests that the pipeline library reports after it has commented on a pull request
- * or opened one, for the pipeline it finds as the pipeline report does. It does not call Bitbucket.
- */
 @UseCase
 @RequiredArgsConstructor
 public class PullRequestDecorationService implements PullRequestDecorationsUseCase {

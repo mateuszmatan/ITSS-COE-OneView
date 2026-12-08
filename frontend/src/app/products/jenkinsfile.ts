@@ -1,12 +1,7 @@
 import { BuildTool, DEFAULT_JENKINS_LIBRARY, Pipeline, PipelineType } from '../core/models';
 
-/** The pipeline types whose Nexus IQ stage runs GoldenFix. */
 const GOLDEN_FIX_TYPES: readonly PipelineType[] = ['FULL', 'SECURITY', 'NEXUS_IQ'];
 
-/**
- * The Jenkinsfile of the pipelines: with their keys or, without a key, with their services and the
- * Jenkins agents of the first one.
- */
 export function jenkinsfile(
   pipelines: readonly Pipeline[],
   library: string | null | undefined,
@@ -37,12 +32,6 @@ function keylessArguments(pipelines: readonly Pipeline[]): string {
   );
 }
 
-/**
- * Groups the items, in their order, whose active pipelines of one type share a Bitbucket
- * repository, their Jenkins agents and their Jenkins job: one Jenkinsfile with all their keys
- * runs them in that job, on the agents of the first key. Every other item is a group of its own.
- * Not keyed, for a Jenkinsfile without a key, the pipelines join whatever the state of their key.
- */
 export function byRepository<T>(
   items: readonly T[],
   repository: (item: T) => string | null | undefined,
@@ -58,7 +47,6 @@ export function byRepository<T>(
   return [...groups.values()];
 }
 
-/** What the pipelines of one shared Jenkinsfile have in common, or '' when a pipeline can share none. */
 function jobKey(repository: string | null | undefined, run: Pipeline): string {
   const url = repositoryKey(repository);
   const job = run.jenkinsJob?.trim().toLowerCase();
@@ -67,7 +55,6 @@ function jobKey(repository: string | null | undefined, run: Pipeline): string {
     : '';
 }
 
-/** A repository URL as it names one repository, whatever its case, .git ending or trailing slash. */
 export function repositoryKey(url: string | null | undefined): string {
   return (
     url
@@ -86,10 +73,6 @@ export interface OrderedService {
 export const RUN_IN_ORDER =
   'the services of one repository run in their order, so the database changes reach RD before the application that needs them';
 
-/**
- * The Gradle or Maven service of the same repository that a Liquibase service comes after, or null: its
- * database changes must come first.
- */
 export function buildBefore(services: readonly OrderedService[], index: number): string | null {
   const service = services[index];
   const key = repositoryKey(service?.repositoryUrl);
@@ -106,12 +89,10 @@ export function buildBefore(services: readonly OrderedService[], index: number):
   return build?.name ?? null;
 }
 
-/** The Jenkins agents of a pipeline, in a stable order. */
 export function agents(pipeline: Pipeline): string {
   return [...pipeline.agentLabels].sort().join(',');
 }
 
-/** The pipelines that share one Jenkinsfile with the given one, in their order; only itself when none does. */
 export function repositoryGroup(
   pipeline: Pipeline,
   all: readonly Pipeline[],
@@ -125,7 +106,6 @@ export function repositoryGroup(
   )!;
 }
 
-/** The other active pipelines that share one Jenkinsfile with the given one, its key active or not. */
 export function sharingWith(
   pipeline: Pipeline,
   all: readonly Pipeline[],
@@ -141,7 +121,6 @@ export function sharingWith(
   );
 }
 
-/** Where Pipeline Monitoring shows the runs of a Jenkins job that several services share. */
 export function sharedRunsNote(firstService: string): string {
   return (
     `Pipeline Monitoring shows the runs of the shared job under ${firstService}, the service of ` +
@@ -150,7 +129,6 @@ export function sharedRunsNote(firstService: string): string {
   );
 }
 
-/** Why the services of one Jenkinsfile share one Jenkins job, or '' for pipelines without GoldenFix. */
 export function sharedJobReason(type: PipelineType): string {
   return GOLDEN_FIX_TYPES.includes(type)
     ? ': one GoldenFix pull request then covers all the services of the job'

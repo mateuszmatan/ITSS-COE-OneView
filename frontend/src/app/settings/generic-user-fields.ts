@@ -12,7 +12,6 @@ export interface GenericUserControls {
   oisApiKey: FormControl<string>;
 }
 
-/** The controls of a generic user, for the form of the page that sets it up. */
 export function genericUserControls(): GenericUserControls {
   return {
     genericUser: text('', max(200)),
@@ -25,12 +24,10 @@ export function genericUserControls(): GenericUserControls {
   };
 }
 
-/** What the controls show for a stored generic user: the OIS API key is never sent back, so it is empty. */
 export function genericUserValue(stored: GenericUserAccount) {
   return { genericUser: stored.genericUser ?? '', oisHost: stored.oisHost ?? '', oisApiKey: '' };
 }
 
-/** The generic user as it is saved: an empty OIS API key is sent as none, so that the stored one stays. */
 export function genericUserRequest(
   version: number,
   value: { genericUser: string; oisHost: string; oisApiKey: string },
@@ -43,10 +40,6 @@ export function genericUserRequest(
   };
 }
 
-/**
- * The fields of a generic user and of the OIS secret it signs in with. The secret itself is never
- * entered or stored: OneView fetches it from OIS for every request.
- */
 @Component({
   selector: 'ov-generic-user-fields',
   imports: [ReactiveFormsModule, FORM_FIELD],
@@ -101,9 +94,7 @@ export function genericUserRequest(
 })
 export class GenericUserFields {
   readonly controls = input.required<GenericUserControls>();
-  /** Whether an OIS API key is stored, which the page never receives. */
   readonly oisApiKeySet = input.required<boolean>();
-  /** What the generic user is and which rights it needs in the system it signs in to. */
   readonly userHelp = input.required<string>();
 
   protected readonly errorText = errorText;

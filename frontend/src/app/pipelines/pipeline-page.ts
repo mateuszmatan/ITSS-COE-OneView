@@ -488,7 +488,6 @@ export class PipelinePage {
         catchError(() => of(null)),
       ),
   });
-  /** The pipelines that share one Jenkinsfile with this one, because they run in one job for one repository. */
   private readonly together = computed(() => {
     if (!this.pipeline.hasValue()) {
       return null;
@@ -521,7 +520,6 @@ export class PipelinePage {
       `Jenkins job for these services, not one per service${sharedJobReason(together.pipelines[0].type)}.`
     );
   });
-  /** Which Jenkinsfile the new key of an invalidated pipeline goes into. */
   protected readonly renewalHelp = computed(() => {
     const others = listed(this.together()?.others.map((other) => other.serviceName) ?? []);
     return others

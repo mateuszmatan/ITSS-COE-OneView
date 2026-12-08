@@ -89,7 +89,6 @@ public class ProductCatalogService implements ProductsUseCase {
         return suggest(name, products);
     }
 
-    /** Refuses a database URL that the Library defaults do not allow; the domain refuses a URL of another form. */
     private void requireAllowedDatabases(List<ServiceDraft> services) {
         if (services.stream().noneMatch(service -> service.settings().changesDatabase())) {
             return;

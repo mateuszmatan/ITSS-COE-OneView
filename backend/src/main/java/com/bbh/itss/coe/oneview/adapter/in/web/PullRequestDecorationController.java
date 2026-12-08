@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** The decorations of pull requests that the pipeline library reported for a pipeline, the newest first. */
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor

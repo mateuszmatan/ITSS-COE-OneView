@@ -16,12 +16,6 @@ public final class RepoStackDetector {
     private RepoStackDetector() {
     }
 
-    /**
-     * Detects the stack of a repository. The build tool is found in the order of the library
-     * (RepoStackAutoResolver): pubspec.yaml, the iOS files, pom.xml, the Gradle files (Android with an
-     * AndroidManifest.xml), the .NET files, a Liquibase changelog, the Python files, package.json or angular.json at
-     * the root, and at last a repository of only SQL and PL/SQL files; the first that matches wins.
-     */
     public static DiscoveredStack detect(RepoFileTree tree) {
         List<String> markers = new ArrayList<>();
         String buildTool = null;
@@ -325,7 +319,6 @@ public final class RepoStackDetector {
     private static final List<String> ANDROID_MARKERS = List.of("AndroidManifest.xml",
             "app/src/main/AndroidManifest.xml");
 
-    /** The file or folder that shows an iOS project at the repository root, as the library looks for it. */
     private static String iosMarker(RepoFileTree tree) {
         for (String file : List.of("Podfile", "Package.swift")) {
             if (tree.fileExists(file)) {
@@ -352,12 +345,10 @@ public final class RepoStackDetector {
     private static final List<String> SQL_EXTENSIONS = List.of(".sql", ".pks", ".pkb", ".pls", ".plb", ".pck", ".prc",
             ".fnc", ".trg", ".tps", ".tpb", ".typ", ".bdy", ".vw");
 
-    /** Whether the repository has one of the files the library takes for a Liquibase changelog. */
     private static boolean hasChangelog(RepoFileTree tree) {
         return CHANGELOGS.stream().anyMatch(tree::fileExists);
     }
 
-    /** The SQL and PL/SQL files of the repository, as the library lists them: none of a folder whose name starts with a dot. */
     private static List<String> sqlFiles(RepoFileTree tree) {
         return tree.listFiles("").stream()
                 .filter(file -> SQL_EXTENSIONS.stream().anyMatch(file.toLowerCase(java.util.Locale.ROOT)::endsWith))
@@ -365,7 +356,6 @@ public final class RepoStackDetector {
                 .sorted().toList();
     }
 
-    /** The one top folder that holds every file, which becomes the search folder; null when there is none. */
     private static String sqlFolder(List<String> files) {
         if (files.stream().anyMatch(file -> !file.contains("/"))) {
             return null;

@@ -157,11 +157,6 @@ export const ABSOLUTE_FOLDER = /^((\/|[A-Za-z]:[/\\]|\\\\)[^'"\p{Cc}]*)?$/u;
 export const REPOSITORY_PATH = /^(?!\/)(?!(.*\/)?\.\.(\/|$))[A-Za-z0-9._/*+@:=,~-]*$/;
 export const REPOSITORY_FILE = /^(?!.*\/$).*$/;
 
-/**
- * A path relative to the repository root as the portal keeps it, without its '.' and empty
- * folders, so './web/' is 'web' and '.' is null, the root itself. A path that starts at '/' is
- * kept as it is for validation to refuse.
- */
 export function relativePath(path: string | null | undefined): string | null {
   const trimmed = optional(path);
   if (trimmed === null || trimmed.startsWith('/')) {
@@ -179,7 +174,6 @@ const relativePaths = (value: string) => [
   ...new Set(lines(value).flatMap((path) => relativePath(path) ?? [])),
 ];
 
-/** A folder of the repository, judged as the portal keeps it, so the form refuses what the server refuses. */
 const relativeFolder: ValidatorFn = (control) =>
   RELATIVE_FOLDER.test(relativePath(control.value) ?? '') ? null : { pattern: true };
 
@@ -232,7 +226,6 @@ export function createToolCommandForm(command?: Partial<ToolCommand> | null) {
 
 export type ToolCommandForm = ReturnType<typeof createToolCommandForm>;
 
-/** Why a Liquibase step with values but neither commands nor flags is refused: the library would skip it. */
 export const LIQUIBASE_STEP_SKIPPED =
   'Add Liquibase commands or flags: without them the library skips the step';
 
@@ -249,7 +242,6 @@ export function toToolCommand(form: ToolCommandForm): ToolCommand {
   };
 }
 
-/** A glob of the workspace, or a file name to download, optionally followed by its classifier. */
 const DELIVERY_ARTIFACT = /^[^\s,'"]{1,300}(\s+[A-Za-z0-9_.-]{1,100})?$/;
 const DOWNLOADED_ARTIFACT = /^[^\s,'"]*[^\s,'"/]\.[A-Za-z0-9_-]+(\s+[A-Za-z0-9_.-]{1,100})?$/;
 export const NEXUS_COORDINATE = /^[A-Za-z0-9_.-]*$/;
@@ -262,11 +254,9 @@ const artifactLines = (values: string[] | null | undefined, pattern: RegExp, mes
     fitsColumn(tokenLines, '\n', 4000),
   );
 
-/** A Nexus address that the library passes to Maven or Gradle in quotes. */
 const deliveryUrl = (value: string | null | undefined) =>
   text(value, Validators.pattern(DELIVERY_URL), max(1000));
 
-/** What dotnet nuget push --source takes, in quotes: a feed address, a folder or a source of NuGet.Config. */
 const nugetSource = (value: string | null | undefined) =>
   text(value, Validators.pattern(NO_QUOTES), max(1000));
 
@@ -306,7 +296,6 @@ export function createNexusDeliveryForm(d?: Partial<NexusDeliverySettings> | nul
 
 export type NexusDeliveryForm = ReturnType<typeof createNexusDeliveryForm>;
 
-/** The controls of the release of stage 12 (delivery.release) and of the NuGet feeds of a .NET service. */
 const RELEASE_KEYS = [
   'releaseEnabled',
   'releaseRepositoryUrl',
@@ -326,7 +315,6 @@ export const SNAPSHOT_AS_RELEASE =
 
 const withoutSlash = (address: string) => address.replace(/\/+$/, '').toLowerCase();
 
-/** The snapshot repository of the upload: that of a Gradle upload, the -Durl flag of a Maven upload. */
 function snapshotRepository(
   tool: BuildTool,
   repositoryUrl: string,
@@ -341,7 +329,6 @@ function snapshotRepository(
   return flag ? optional(flag.slice('-Durl='.length)) : null;
 }
 
-/** The Nexus delivery of a service that does not deliver to Nexus from virtual machines. */
 export const NO_NEXUS_DELIVERY: NexusDeliverySettings = {
   artifacts: [],
   group: null,
@@ -362,16 +349,11 @@ export const NO_NEXUS_DELIVERY: NexusDeliverySettings = {
   nugetPackagePattern: null,
 };
 
-/** The flags and environment variables of a command, the only parts a Gradle step of the Nexus delivery takes. */
 export function toFlagsOnly(form: ToolCommandForm): ToolCommand {
   const v = form.getRawValue();
   return { ...NO_COMMAND, flags: lines(v.flags, false), environment: lines(v.environment, false) };
 }
 
-/**
- * The Nexus delivery of the service as the request sends it: the upload, the download and the release on virtual
- * machines, for the build tools that have them, and the NuGet feeds of a .NET service on every deploy target.
- */
 export function toNexusDelivery(
   form: NexusDeliveryForm,
   tool: BuildTool,
@@ -559,12 +541,6 @@ const DELIVERY_ITEMS: Record<RepositoryKey, string> = {
   releaseRepositoryUrl: 'release repository URL',
 };
 
-/**
- * Adds the rules the pipelines of the types set for a Liquibase service with database changes: what delivering its
- * package to Nexus needs, unless the Library defaults give it, and, once they are known, the databases
- * they allow. The rules apply only while the controls are enabled, that is once the changelog file is set and with the
- * delivery ticked.
- */
 export function withDatabaseRules(
   form: ServiceForm,
   settings: GlobalSettings | null,
@@ -750,10 +726,6 @@ export const CHANGELOG_AT_ROOT =
   'Has no folder and the search root is the repository root: put the changelog in a folder, or set the search folder or the source folder to the folder of the changelog';
 const SONAR_FOLDER =
   'sonar-scanner runs in that folder, and SonarQube analyses only the files under it: set the directory to a folder that holds the package folder and the folder of the test packages, or empty it';
-/**
- * Why the SonarQube directory of a service with database changes is refused: it leaves out the package folder, the
- * folder of the test packages or both, each named from the repository root; null for a folder it holds.
- */
 export function notHeldBySonarFolder(packages: string | null, tests: string | null = null): string {
   const folders = [
     packages && `the package folder ${packages}`,
@@ -769,7 +741,6 @@ const contexts = (value: string | null | undefined) =>
 const maven = (value: string | null | undefined) => text(value, matching(MAVEN, MAVEN_MESSAGE));
 const repository = (value: string | null | undefined) =>
   text(value, max(1000), matching(PACKAGE_REPOSITORY, REPOSITORY_URL_MESSAGE));
-/** The Nexus repositories of a database package, of a service or of the Library defaults. */
 export const packageRepositories = (r?: Partial<Record<RepositoryKey, string | null>> | null) => ({
   snapshotRepositoryId: maven(r?.snapshotRepositoryId),
   snapshotRepositoryUrl: repository(r?.snapshotRepositoryUrl),
@@ -786,7 +757,6 @@ const parameters = (values: string[] | undefined) =>
     return problem ? { rule: problem } : null;
   });
 
-/** The database changes of a Liquibase service, used once its changelog file is set; an untouched box keeps the library default. */
 export function createDatabaseForm(d?: Partial<DatabaseSettings> | null) {
   return new FormGroup({
     changelogFile: text(
@@ -828,7 +798,6 @@ export function createDatabaseForm(d?: Partial<DatabaseSettings> | null) {
   });
 }
 
-/** A database the pipelines deploy the changes to; its user and password stay in Jenkins. */
 export function createDatabaseTargetForm(t?: Partial<DatabaseTargetSettings> | null) {
   const form = new FormGroup({
     url: text(t?.url, max(1000), (control) => {
@@ -852,7 +821,6 @@ export function createDatabaseTargetForm(t?: Partial<DatabaseTargetSettings> | n
 
 type DatabaseTargetForm = ReturnType<typeof createDatabaseTargetForm>;
 
-/** Adds a rule to the target that fails with the message problem() gives, checked again whenever a source changes. */
 function addProblem(
   target: AbstractControl,
   problem: () => string | null,
@@ -866,7 +834,6 @@ function addProblem(
   target.updateValueAndValidity({ emitEvent: false });
 }
 
-/** Adds a rule to the target that fails while broken() holds, checked again whenever a source changes. */
 function addRule(
   target: AbstractControl,
   message: string,
@@ -876,7 +843,6 @@ function addRule(
   addProblem(target, () => (broken() ? message : null), ...sources);
 }
 
-/** The folders joined as the library joins them, relative to the repository root; null for the root itself. */
 const joinFolders = (...folders: (string | null | undefined)[]) =>
   relativePath(
     folders
@@ -885,24 +851,20 @@ const joinFolders = (...folders: (string | null | undefined)[]) =>
       .join('/'),
   );
 
-/** The first folder of the changelog path, which the package holds; null for a changelog without a folder. */
 function packageFolder(changelog: string): string | null {
   const slash = changelog.indexOf('/');
   const first = slash > 0 ? changelog.slice(0, slash) : null;
   return first === '.' ? null : first;
 }
 
-/** Whether the folder, null for the repository root, is the path or a folder above it. */
 const holds = (folder: string | null, path: string | null) =>
   folder === null || folder === path || (path !== null && path.startsWith(`${folder}/`));
 
-/** The rules of the database changes that read more than one field. */
 function requireDatabaseRules(form: ServiceForm): void {
   const d = form.controls.database.controls;
   const { TEST, RD, QC } = form.controls.databaseTargets.controls;
   const sourceDir = form.controls.build.controls.sourceDir;
   const searchRoot = () => joinFolders(sourceDir.value, d.searchPath.value);
-  /** Whether the value is "." or a relative path inside the repository without "..". */
   const isFolder = (value: string | null | undefined) => SEARCH_PATH.test(optional(value) ?? '.');
   addRule(
     sourceDir,
@@ -1489,11 +1451,6 @@ export function createServiceForm(s?: Partial<ServiceRequest>, defaults?: Servic
 
 export type ServiceForm = ReturnType<typeof createServiceForm>;
 
-/**
- * Empties the unit test command when the build tool changes between a tool of tasks or goals and one of whole command
- * lines (npm, pip, iOS): Gradle tasks are no command line, and a command line is no list of tasks. The library then
- * runs its default for the new tool.
- */
 export function dropForeignCommands(
   service: ServiceForm,
   previous: BuildTool,
@@ -1549,15 +1506,6 @@ interface Naming {
   name: string;
 }
 
-/**
- * Lets a new service follow its name and its product code through the service template: it fills an empty repository
- * URL, Bitbucket credentials ID, application name or Nexus IQ application with its scan pattern, and replaces every value
- * that still holds what the previous name gave, such as the image repositories of a copy of the service named copiedFrom.
- * An imported service counts as named already and offered its Nexus IQ application, so it keeps what its file gives
- * until its name is changed. Without credentials, the name never fills or replaces the Bitbucket credentials ID. Without
- * fillsRepository, it leaves an empty repository URL empty and only replaces one that still holds what the previous name
- * gave, so a service without a repository does not come to need a Bitbucket credentials ID.
- */
 export function followName(
   service: ServiceForm,
   template: ServiceTemplateValues | null,
@@ -1598,10 +1546,6 @@ export function followName(
     });
 }
 
-/**
- * Renames the values the name gives and fills those of the filled paths that are empty; a Nexus IQ application is offered
- * once, so one the user removed stays away.
- */
 function rename(
   service: ServiceForm,
   template: ServiceTemplateValues | null,
@@ -1686,10 +1630,6 @@ function commandEntered(command: ToolCommandForm): boolean {
   );
 }
 
-/**
- * The Liquibase steps of the service: after its build (build.liquibase), after its unit tests
- * (tests.unitTests.liquibase) and after the compile of its AppScan scan (asoc.liquibase).
- */
 function liquibaseSteps(form: ServiceForm): ToolCommandForm[] {
   const c = form.controls;
   return [
@@ -1699,10 +1639,6 @@ function liquibaseSteps(form: ServiceForm): ToolCommandForm[] {
   ];
 }
 
-/**
- * Refuses a Liquibase step that holds a value but neither commands nor flags: the library runs a step only when it
- * has one of them (LiquibaseBuildRunner.hasLiquibaseStep), so the rest would be dropped without a word.
- */
 function requireLiquibaseStep(step: ToolCommandForm): void {
   const c = step.controls;
   c.tasks.addValidators(() =>
@@ -1716,10 +1652,6 @@ function requireLiquibaseStep(step: ToolCommandForm): void {
   c.tasks.updateValueAndValidity({ emitEvent: false });
 }
 
-/**
- * Enables the controls that apply to the build tool and the deployment target. Enabling a control enables its
- * disabled group again, so each group is set before the children that have rules of their own.
- */
 function syncApplicability(form: ServiceForm): void {
   const tool = form.controls.build.controls.tool.value;
   const deployment = form.controls.deployment.controls;
@@ -1826,10 +1758,6 @@ function syncApplicability(form: ServiceForm): void {
   );
 }
 
-/**
- * Enables the changelog file of a Liquibase service, and the rest of its database block and its databases only once
- * the changelog file is set.
- */
 function syncDatabase(form: ServiceForm, tool: BuildTool, database: boolean): void {
   const d = form.controls.database.controls;
   const sql = tool === 'SQL';
@@ -1859,7 +1787,6 @@ function syncDatabase(form: ServiceForm, tool: BuildTool, database: boolean): vo
   ].forEach((control) => setEnabled(control, database && d.nexusDelivery.value));
 }
 
-/** Whether the form is a Liquibase service with database changes: its changelog file is set. */
 export function formChangesDatabase(form: ServiceForm): boolean {
   return changesDatabase(
     form.controls.build.controls.tool.value,
@@ -1867,7 +1794,6 @@ export function formChangesDatabase(form: ServiceForm): boolean {
   );
 }
 
-/** The commands of the build tool with the start of their keys, which tells the parts the library reads. */
 function commandsByPath(form: ServiceForm): [CommandPath, ToolCommandForm][] {
   const c = form.controls;
   return [
@@ -1878,7 +1804,6 @@ function commandsByPath(form: ServiceForm): [CommandPath, ToolCommandForm][] {
   ];
 }
 
-/** The command as the request sends it: for npm, pip and iOS only the parts the library reads. */
 function toToolCommandOf(form: ToolCommandForm, tool: BuildTool, path: CommandPath): ToolCommand {
   const command = toToolCommand(form);
   const parts = commandParts(tool, path);
@@ -1890,10 +1815,6 @@ function toToolCommandOf(form: ToolCommandForm, tool: BuildTool, path: CommandPa
     : command;
 }
 
-/**
- * A Liquibase step as the request sends it: empty for a build tool after which the library runs none, and without a
- * Maven home, which the liquibase command does not read.
- */
 function liquibaseStepOf(step: ToolCommandForm, runs: boolean): ToolCommand {
   return runs ? { ...toToolCommand(step), mavenHome: null } : { ...NO_COMMAND };
 }
@@ -1983,10 +1904,6 @@ function unique(key: string, message: string): ValidatorFn {
   };
 }
 
-/**
- * Refuses a value next to one in the other control; with a switch, only while that switch is on. A Library default
- * the user left as prefilled is no value of the service: it is sent as null.
- */
 function notWith(other: string, message: string, whileOn?: string): ValidatorFn {
   const given = (control: AbstractControl | null | undefined) =>
     !!control && !isUntouchedDefault(control) && !!optional(String(control.value ?? ''));
@@ -2023,7 +1940,6 @@ export function applyProductProblems(form: ProductForm, problems: FieldProblem[]
 export const APOLLO_ID_HELP =
   'The unique ID of the application in Apollo, the application inventory of BBH. Optional; no two products may carry the same one.';
 
-/** The control of the Apollo ID of a product: optional, at most 100 characters, without spaces. */
 export const apolloIdControl = () =>
   text(
     '',
@@ -2077,7 +1993,6 @@ export function patchProduct(form: ProductForm, product: Product): void {
   product.services.forEach((service) => form.controls.services.push(createServiceForm(service)));
 }
 
-/** The settings of a service without what identifies it: its name, projects, scan name and deployment name. */
 export function copiedService(source: Partial<ServiceRequest>): Partial<ServiceRequest> {
   return {
     ...source,
@@ -2209,7 +2124,6 @@ export function toServiceRequest(form: ServiceForm): ServiceRequest {
 
 const LISTS = ['parameters', 'ignoreObjects', 'ignoreFiles'];
 
-/** The values of the enabled controls that pass their rules, as the request sends them: a hidden value is not sent. */
 function liveValues<T>(group: FormGroup): T {
   return Object.fromEntries(
     Object.entries(group.controls).map(([key, control]) => {
@@ -2229,7 +2143,6 @@ function toVersionCatalogRepo(
   return r.repositoryUrl || r.credentialsId || r.branch || r.path ? r : null;
 }
 
-/** The Node.js build as the form value holds it, without what fails its rules while hidden. */
 function toNodeBuild(
   group: ServiceForm['controls']['nodeBuild'],
   v: ReturnType<ServiceForm['controls']['nodeBuild']['getRawValue']>,
@@ -2263,7 +2176,6 @@ function toFlutterSettings(
   };
 }
 
-/** The targets that hold a value, by their keys. */
 function keyedTargets<K extends string, T extends object>(
   keys: readonly K[],
   valueOf: (key: K) => T,

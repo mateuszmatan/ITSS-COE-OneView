@@ -87,7 +87,6 @@ import { TestJobsFields } from './test-jobs-fields';
 import { ToolCommandFields, commandFields, liquibaseStepFields } from './tool-command-fields';
 import { URBAN_CODE_APPLICATION, URBAN_CODE_COMPONENT, UrbanCodeFields } from './urban-code-fields';
 
-/** The build tools of the portal: a repository scan may also find one it has none for, such as PIP, or none. */
 const KNOWN_TOOLS: readonly BuildTool[] = [
   'GRADLE',
   'MAVEN',
@@ -102,7 +101,6 @@ const KNOWN_TOOLS: readonly BuildTool[] = [
   'MSBUILD',
 ];
 
-/** What the build tool MSBuild renders and how it differs from C# / .NET. */
 const MSBUILD_HELP =
   'Written as buildTool: msbuild. The library always builds with NuGet.exe and MSBuild.exe; choose C# / .NET to let it pick dotnet, MSBuild or both from the projects and the agent.';
 
@@ -146,7 +144,6 @@ const NOTES: Record<ServiceSectionId, string> = {
   flutter: 'What a Flutter build needs besides the common settings.',
 };
 
-/** The notes of the sections that read differently for a Liquibase service with database changes. */
 const DATABASE_NOTES: Partial<Record<ServiceSectionId, string>> = {
   build:
     'How Jenkins builds the service and where the build leaves its result (the artifact). A service with database changes runs no Node.js build: build a frontend in its Gradle or Maven service. A service in a subfolder of its repository names that folder under Advanced settings.',
@@ -645,12 +642,7 @@ export class ServiceFields {
   readonly defaults = input<GlobalSettings | null>(null);
   readonly submitted = input(false);
   readonly pipeline = input<PipelineType | null>(null);
-  /**
-   * Whether OneView can read the sources of the repository to fill the form: true once the generic user of
-   * Bitbucket is set up under Admin, false without one, null while that is not known.
-   */
   readonly autofill = input<boolean | null>(null);
-  /** What OneView read from the sources, after it filled the form from them. */
   readonly sourcesInspected = output<SourceInspection>();
 
   private readonly selected = signal<ServiceSectionId>('general');
@@ -913,7 +905,6 @@ export class ServiceFields {
     return this.tool() === 'FLUTTER';
   }
 
-  /** Whether Liquibase deploys the changes of the service to its databases: its changelog file is set. */
   protected changesDatabase(): boolean {
     return formChangesDatabase(this.form());
   }
@@ -922,30 +913,22 @@ export class ServiceFields {
     return !this.form().controls.deployment.controls.nexusDeliveryDisabled.value;
   }
 
-  /**
-   * Whether the service uploads a snapshot to Nexus from virtual machines, which stage 12 then releases: Maven,
-   * Gradle, npm and pip.
-   */
   protected uploads(): boolean {
     return releases(this.tool());
   }
 
-  /** The build tool of the upload command: Maven goals upload the package of an npm or pip service too. */
   protected uploadTool(): BuildTool {
     return mavenUpload(this.tool()) ? 'MAVEN' : this.tool();
   }
 
-  /** Whether the library builds the service as a .NET service: C# / .NET or MSBuild, with the same .NET blocks. */
   protected dotnet(): boolean {
     return dotnetTool(this.tool());
   }
 
-  /** Whether the library runs whole command lines for the build tool: npm, pip and iOS. */
   protected scripted(): boolean {
     return scripted(this.tool());
   }
 
-  /** Whether the build of the service is its Node.js build: the build tool npm. */
   protected npm(): boolean {
     return this.tool() === 'NPM';
   }
@@ -954,17 +937,10 @@ export class ServiceFields {
     return this.npm() || this.form().controls.nodeBuild.controls.enabled.value;
   }
 
-  /**
-   * Whether the library runs a Liquibase step after the build and after the unit tests of the service: Gradle,
-   * Android, Maven, C# / .NET and MSBuild.
-   */
   protected liquibaseStep(): boolean {
     return liquibaseStep(this.tool());
   }
 
-  /**
-   * Whether the library runs a Liquibase step after the AppScan compile of the service: Gradle, Android and Maven.
-   */
   protected liquibaseCompileStep(): boolean {
     return liquibaseCompileStep(this.tool());
   }
@@ -995,7 +971,6 @@ export class ServiceFields {
       : 'Folders, empty results and test command options';
   }
 
-  /** Names the SonarScanner version wherever the panel holds it, and no command options for Flutter, which has none. */
   protected sonarOptionsSummary(): string {
     if (this.flutter()) {
       return 'Tokens, scanner credentials, server, SonarScanner version and badges';
@@ -1087,10 +1062,6 @@ export class ServiceFields {
     ];
   }
 
-  /**
-   * The changelog file, and the rest of the database block once it is set. A service of SQL and PL/SQL files has no
-   * changelog file: the library writes it, so the block is shown at once.
-   */
   protected databaseFields(): Field[] {
     if (this.tool() === 'SQL') {
       return DATABASE;
@@ -1138,7 +1109,6 @@ export class ServiceFields {
     ];
   }
 
-  /** The repositories of the package, each a main field while the Library defaults have no value for it. */
   private repositoryFields(main: boolean): Field[] {
     const defaults = this.defaults()?.database;
     const c = this.form().controls.database.controls;
@@ -1326,10 +1296,6 @@ export class ServiceFields {
     ];
   }
 
-  /**
-   * The upload command of the service: delivery.push.maven with the files to upload, else, for a Maven service,
-   * delivery.maven. The package of an npm or pip service is uploaded with delivery.push.maven only.
-   */
   protected uploadPath(): string {
     const artifacts = this.form().controls.nexusDelivery.controls.artifacts.value;
     return this.tool() !== 'MAVEN' || lines(artifacts).length > 0 ? 'delivery.push' : 'delivery';
@@ -1387,7 +1353,6 @@ export class ServiceFields {
     ];
   }
 
-  /** The release of stage 12: the switch, the repository and the login of the upload, over the Library defaults. */
   protected releaseFields(): Field[] {
     const gradle = this.tool() === 'GRADLE';
     const defaults = this.defaults()?.serviceDefaults;
@@ -1441,7 +1406,6 @@ export class ServiceFields {
     ];
   }
 
-  /** The NuGet feeds of a .NET service, delivery.nuget, on virtual machines and on OpenShift. */
   protected nugetFields(): Field[] {
     return [
       mono('nugetSource', 'NuGet feed', 'delivery.nuget.source', 8, {
@@ -1663,7 +1627,6 @@ export class ServiceFields {
     removeItem(this.form().controls.nexusIqApplications, index);
   }
 
-  /** The switch of GoldenFix as a field, for its label where the form names its fields. */
   protected readonly goldenFixField: Field[] = [
     check('enabled', 'Run GoldenFix', 'goldenFix.enabled', 12, {
       help: 'Whether the pipeline proposes upgrades of vulnerable dependencies for this service.',
@@ -1742,10 +1705,6 @@ export class ServiceFields {
   protected readonly sourcesRead = signal<string | null>(null);
   protected readonly autoResolved = signal<readonly ResolvedParameter[]>([]);
 
-  /**
-   * Reads the sources of the repository as the generic user of Bitbucket and fills the form from what they show.
-   * The target branch is read when one is set, else the default branch of the repository.
-   */
   protected readSources(): void {
     const scm = this.form().controls.scm.controls;
     const repositoryUrl = scm.repositoryUrl.value?.trim();
@@ -1781,10 +1740,8 @@ export class ServiceFields {
       });
   }
 
-  /** The library default of goldenFix.enabled, null while the Library defaults are not known. */
   private readonly goldenFixDefault = computed(() => this.defaults()?.goldenFix.enabled ?? null);
 
-  /** Whether GoldenFix runs for the service: its own setting, else the library default, which is on. */
   protected readonly runsGoldenFix = computed(() => {
     this.changes();
     return this.form().controls.goldenFix.controls.enabled.value ?? this.goldenFixDefault() ?? true;
@@ -1799,10 +1756,6 @@ export class ServiceFields {
       : `Set for this service; it differs from the Library default${state}.`;
   });
 
-  /**
-   * Ticks or unticks GoldenFix for the service. A choice that equals the library default is not stored: the
-   * service then follows the default, so that no setting only repeats it.
-   */
   protected runGoldenFix(on: boolean): void {
     const enabled = this.form().controls.goldenFix.controls.enabled;
     enabled.setValue(on === this.goldenFixDefault() ? null : on);
@@ -1810,17 +1763,6 @@ export class ServiceFields {
     enabled.markAsTouched();
   }
 
-  /**
-   * Fills the form from the scanned repository. A service with database changes keeps its build tool, its commands
-   * and its hidden deployment settings, since the scan takes the build tool from the repository root. A service that
-   * builds with MSBuild keeps it when the scan finds C# / .NET, which the scan cannot tell from it. Returns the note
-   * for the success message when such a service keeps Liquibase although the scan found another build tool, or an
-   * MSBuild service keeps MSBuild although the scan found C# / .NET, otherwise null.
-   */
-  /**
-   * Whether the pipeline being set up shows the section. The sources fill only the sections on show: a value set
-   * behind a hidden section could ask for fields nobody can see.
-   */
   private shows(id: ServiceSectionId): boolean {
     return visibleSectionsForPipeline(this.form(), this.pipeline()).some(
       (section) => section.id === id,

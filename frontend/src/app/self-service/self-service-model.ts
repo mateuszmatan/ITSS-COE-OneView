@@ -163,9 +163,7 @@ export interface WizardService {
   openShiftProject: string;
   nexusIqApplication: string;
   repositoryUrl: string;
-  /** The folder of the Node.js build that runs first, '' for the repository root; null without one. */
   nodeDirectory?: string | null;
-  /** Whether Liquibase deploys the changes of the service to its databases: its changelog file is set. */
   changesDatabase?: boolean;
   serviceRequest?: ServiceRequest;
 }
@@ -337,11 +335,6 @@ function hasPipeline(
   );
 }
 
-/**
- * The stored services whose active pipelines of the type already share one Jenkins job, keyed by their repository
- * and agents. The new pipelines of that repository and agents join the job; when two such jobs exist, the first one
- * counts, as on the server.
- */
 function sharedJobs(
   pipeline: WizardPipeline,
   kept: readonly WizardService[],
@@ -371,17 +364,9 @@ function sharedJobs(
   return shared;
 }
 
-/** A repository with the Jenkins agents of a pipeline, in a stable order. */
 const runsIn = (repository: string, agentLabels: readonly string[]) =>
   JSON.stringify([repository, [...agentLabels].sort()]);
 
-/**
- * What saving does to each service. The pipelines that one save starts for a repository share one
- * Jenkinsfile and one Jenkins job, the job that two or more pipelines of the type already share for
- * that repository and the agents of the save, if there is one. Any other service that has the
- * pipeline already keeps the ones it has. The server gives the new pipelines a Jenkins job only
- * from the service template, so without templateJob each of them gets a Jenkinsfile of its own.
- */
 export function reviewEntries(
   pipeline: WizardPipeline,
   services: readonly WizardService[],
@@ -682,7 +667,6 @@ export function servicesToStart(
   }));
 }
 
-/** One Jenkinsfile and one Jenkins job, shared by the services whose pipelines share a repository. */
 export interface JenkinsJob {
   names: string;
   starts: ServiceStart[];
@@ -703,26 +687,21 @@ export function jobName(pipeline: Pipeline): string {
   );
 }
 
-/** Where a Jenkins job is: its folders, when it has any, and its own name. */
 export interface JobPlace {
   folder: string | null;
   name: string;
 }
 
-/** The place of a job named by its path, such as DevSecOps/CERT/gui-full. */
 export function jobPlace(path: string): JobPlace {
   const names = path.split('/').filter((name) => name.trim());
   return { folder: names.slice(0, -1).join('/') || null, name: names.at(-1) ?? '' };
 }
 
-/** A Jenkins job of the Next steps as OneView can create it, or the reason it cannot. */
 export interface JobToCreate {
   names: string;
-  /** The pipeline the job is created for; the pipelines that share the job follow it. */
   pipelineId: number | null;
   path: string;
   repository: string;
-  /** Why OneView cannot create the job, null when it can. */
   blocker: string | null;
 }
 

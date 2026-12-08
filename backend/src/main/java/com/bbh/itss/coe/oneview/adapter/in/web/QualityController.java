@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.Instant;
 import java.util.List;
 
-/** The QM Metric Tool: the quality targets of BBH and how every application takes part. */
 @RestController
 @RequestMapping("/api/qa")
 @RequiredArgsConstructor
@@ -64,7 +63,6 @@ public class QualityController {
                 + targets.passRatePercent() + "%, at most " + targets.maxCriticalDefects() + " open critical defects";
     }
 
-    /** The targets as the defaults read them, and the version they were read at. */
     public record DefaultsRequest(QualityTargets targets, Long version) {
     }
 

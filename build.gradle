@@ -6,6 +6,7 @@ plugins {
 apply plugin: 'base'
 apply from: 'gradle/documentation.gradle'
 apply from: 'gradle/ci.gradle'
+apply from: 'gradle/comments.gradle'
 
 allprojects {
     group = 'com.bbh.itss.coe'

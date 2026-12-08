@@ -110,7 +110,6 @@ const PINNED_IMAGE: Record<Region, Field[]> = {
   ],
 };
 
-/** Every field of the target of a region. */
 export const openShiftFields = (region: Region): Field[] => [
   ...IMAGE_BUILD,
   ...REGISTRY,

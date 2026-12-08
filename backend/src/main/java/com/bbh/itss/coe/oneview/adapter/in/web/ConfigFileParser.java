@@ -22,12 +22,6 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Parses an imported config file: JSON when it starts with a brace, YAML otherwise. The YAML loader builds plain maps,
- * lists and scalars only, keeps versions such as 1.10 and dates as text, and refuses large, deeply nested,
- * alias-heavy or self-referencing documents. An error names the line, the column and a fixed description of the
- * problem, never the parser's text, which may quote the source and so a secret.
- */
 final class ConfigFileParser {
 
     static final int MAX_LENGTH = 262_144;
@@ -61,7 +55,6 @@ final class ConfigFileParser {
         }
     }
 
-    /** Refuses a map or list that holds itself, which an alias inside its own anchor builds. */
     private static void refuseCycles(Object node, Set<Object> path) {
         Collection<?> children = node instanceof Map<?, ?> map ? map.values()
                 : node instanceof Collection<?> list ? list : null;
@@ -90,7 +83,6 @@ final class ConfigFileParser {
         return new Yaml(new SafeConstructor(options), new Representer(dumper), dumper, options, new PlainScalars());
     }
 
-    /** The YAML 1.1 scalar types without floats and timestamps. */
     private static final class PlainScalars extends Resolver {
 
         @Override

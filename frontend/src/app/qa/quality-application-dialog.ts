@@ -24,9 +24,7 @@ import { TARGET_FIELDS, targetText } from './quality-texts';
 
 export interface QualityApplicationDialogData {
   application: QualityApplication;
-  /** The targets of BBH, which apply where the application sets none. */
   bbhTargets: QualityTargets;
-  /** Told what someone else saved, once the window has loaded it after a conflict. */
   reloaded?: (current: QualityApplication) => void;
 }
 
@@ -116,7 +114,6 @@ export class QualityApplicationDialog {
   private readonly api = inject(QualityApi);
 
   protected readonly application = this.data.application;
-  /** The version a save must find: the one read on opening, or after someone else's change. */
   protected readonly version = signal(this.application.version);
   protected readonly title = computed(() =>
     this.version() === null
@@ -184,7 +181,6 @@ export class QualityApplicationDialog {
       });
   }
 
-  /** Shows what someone else saved meanwhile, so the change is made again on top of it. */
   private reload(): Observable<never> {
     return this.api.application(this.application.productId).pipe(
       tap((current) => {
@@ -204,10 +200,8 @@ export class QualityApplicationDialog {
   }
 }
 
-/** The values of the form for an application as the portal has it. */
 function valuesOf(application: QualityApplication) {
   return {
-    // A new application is set up to take part; saving it unticked keeps it out.
     enabled: application.version === null ? true : application.enabled,
     qaLead: application.qaLead ?? '',
     sonarProjectKey: application.sonarProjectKey ?? '',

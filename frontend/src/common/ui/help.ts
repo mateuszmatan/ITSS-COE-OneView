@@ -22,7 +22,6 @@ const POSITIONS: ConnectedPosition[] = [
 
 const HOVER_GRACE_MS = 150;
 
-/** The label of the form field or check box around the icon, without its config key chips. */
 function fieldLabel(host: HTMLElement): string {
   const label = host.closest('.ov-form-field, .ov-checkbox')?.querySelector('label');
   const copy = label?.cloneNode(true) as HTMLElement | undefined;
@@ -33,11 +32,6 @@ function fieldLabel(host: HTMLElement): string {
     .trim();
 }
 
-/**
- * An info icon whose help opens on hover or on keyboard focus, never on a click or a focus set by code, such as a
- * dialog's first focus. Help opened by the keyboard stays until the focus leaves. The icon is named after the field
- * it belongs to: the label input, or else the label of the surrounding form field or check box.
- */
 @Component({
   selector: 'ov-help',
   imports: [CdkConnectedOverlay, CdkOverlayOrigin, SvgIconComponent],

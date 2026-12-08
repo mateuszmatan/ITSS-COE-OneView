@@ -7,11 +7,6 @@ import java.util.List;
 
 import static org.apache.commons.lang3.StringUtils.trimToNull;
 
-/**
- * A generic user OneView acts as in another system, and how it gets the secret of that user: from OIS, with the OIS
- * API key issued for the account, for every request. The secret itself is never part of the account and is stored
- * nowhere. Without the generic user, the OIS host and the OIS API key, OneView does nothing by itself in that system.
- */
 public record GenericUserAccount(String genericUser, String oisHost, String oisApiKey) {
 
     public static final GenericUserAccount NONE = new GenericUserAccount(null, null, null);
@@ -31,7 +26,6 @@ public record GenericUserAccount(String genericUser, String oisHost, String oisA
         return missing().isEmpty();
     }
 
-    /** The settings that are still needed before OneView can act as the generic user. */
     public List<String> missing() {
         List<String> missing = new ArrayList<>();
         if (genericUser == null) {
@@ -54,16 +48,11 @@ public record GenericUserAccount(String genericUser, String oisHost, String oisA
         }
     }
 
-    /**
-     * The account as changed by an administrator. The OIS API key is never shown, so a change without one keeps the
-     * stored key while there is a generic user; clearing the generic user removes the key.
-     */
     public GenericUserAccount changedFrom(GenericUserAccount stored) {
         boolean keepsKey = oisApiKey == null && genericUser != null;
         return keepsKey ? new GenericUserAccount(genericUser, oisHost, stored.oisApiKey) : this;
     }
 
-    /** Never prints the OIS API key, so that it cannot reach a log. */
     @Override
     public String toString() {
         return "GenericUserAccount[genericUser=" + genericUser + ", oisHost=" + oisHost + "]";

@@ -30,11 +30,6 @@ import static java.lang.Boolean.TRUE;
 import static java.util.stream.Collectors.joining;
 import static org.apache.commons.lang3.StringUtils.trimToNull;
 
-/**
- * The database changes of a Liquibase service: the changelog, the checks, the package in Nexus and the utPLSQL tests.
- * They apply once the changelog file is set. A value equal to the library's default is kept as null, so it is not
- * written.
- */
 @Builder(toBuilder = true)
 public record DatabaseSettings(String changelogFile, String searchPath, String oracleVersion, String defaultSchema,
                                String liquibaseSchema, String contexts, String labels, List<String> parameters,
@@ -86,17 +81,14 @@ public record DatabaseSettings(String changelogFile, String searchPath, String o
         utplsqlTimeoutMinutes = unlessDefault(utplsqlTimeoutMinutes, 30);
     }
 
-    /** Null for a value equal to the library's default, so that it is neither stored nor written. */
     static <T> T unlessDefault(T value, T libraryDefault) {
         return libraryDefault.equals(value) ? null : value;
     }
 
-    /** Whether a database setting or a database is set. */
     public boolean isSet(Map<DatabaseTarget, DatabaseTargetSettings> targets) {
         return !equals(NONE) || !targets.isEmpty();
     }
 
-    /** Whether the pipelines deliver the package to Nexus, which is the library's default. */
     public boolean delivers() {
         return nexusDelivery == null;
     }
@@ -144,11 +136,6 @@ public record DatabaseSettings(String changelogFile, String searchPath, String o
         }
     }
 
-    /**
-     * The rules that are not a single format, among them the JDK and the source folder of the build that Liquibase and
-     * utPLSQL need, and the folder of the SonarQube analysis (tools.sonar.liquibase.dir); the problems of the
-     * databases go to databaseTargets[...].
-     */
     public void validate(ValidationProblems problems, Map<DatabaseTarget, DatabaseTargetSettings> targets,
                          BuildSettings build, String sonarFolder) {
         ValidationProblems database = problems.at("database");
@@ -194,12 +181,6 @@ public record DatabaseSettings(String changelogFile, String searchPath, String o
         }
     }
 
-    /**
-     * The folder sonar-scanner runs in: SonarQube analyses only the files under it, so it must hold the package folder
-     * and, while the utPLSQL tests run, the folder of the test packages, as the library checks them (V3, V46). One
-     * problem names every folder it leaves out. While the source folder or the search folder is not a folder of the
-     * repository, only that folder is refused: the search root it would give is no folder to compare with.
-     */
     private void validateSonarFolder(ValidationProblems problems, BuildSettings build, String sonarFolder) {
         if (!isFolder(sonarFolder)) {
             problems.add("directory", SEARCH_PATH_MESSAGE);
@@ -220,17 +201,14 @@ public record DatabaseSettings(String changelogFile, String searchPath, String o
         }
     }
 
-    /** Whether the path is "." or a relative path inside the repository without "..", as the library checks it (V3). */
     private static boolean isFolder(String path) {
         return DEFAULT_SOURCE_DIR.equals(path) || path.matches(PATH);
     }
 
-    /** The folder Liquibase searches, the search folder inside the source folder; null for the repository root. */
     private String searchRoot(BuildSettings build) {
         return join(build.sourceDir(), searchPath);
     }
 
-    /** The first folder of the changelog path, which the package holds; null for a changelog without a folder. */
     private String packageFolder() {
         if (changelogFile == null) {
             return null;
@@ -240,12 +218,10 @@ public record DatabaseSettings(String changelogFile, String searchPath, String o
         return ".".equals(first) ? null : first;
     }
 
-    /** The folders joined as the library joins them, relative to the repository root; null for the root itself. */
     private static String join(String... folders) {
         return relativePath(Stream.of(folders).filter(Objects::nonNull).collect(joining("/")));
     }
 
-    /** Whether the folder, null for the repository root, is the path or a folder above it. */
     private static boolean holds(String folder, String path) {
         return folder == null || folder.equals(path) || path != null && path.startsWith(folder + "/");
     }

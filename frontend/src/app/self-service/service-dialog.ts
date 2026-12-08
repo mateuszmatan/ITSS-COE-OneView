@@ -65,7 +65,6 @@ export interface ServiceDialogData {
   defaults: WizardDefaults;
   sources?: readonly CopySource[];
   agents?: FormControl<string>;
-  /** Whether OneView can read the sources of a repository to fill the service; null when not known. */
   autofill?: boolean | null;
 }
 
@@ -256,11 +255,6 @@ export class ServiceDialog {
     return form;
   }
 
-  /**
-   * Sets up a form; a copy's values that the source took from its name follow the name typed here instead. The name
-   * never fills the Bitbucket credentials ID: a new service starts with the one of the service template, and a copy
-   * or an import keeps the one it brings, even an empty one.
-   */
   private use(form: ServiceForm, copiedFrom = ''): void {
     form.controls.name.addValidators((control: AbstractControl) => {
       const name = String(control.value ?? '')
@@ -308,7 +302,6 @@ export class ServiceDialog {
     this.imported.set(imported);
   }
 
-  /** The Jenkins agents the Jenkinsfile of the repository names start the agents of the pipelines. */
   protected useAgentsOf(inspection: SourceInspection): void {
     prefillAgents(this.data.agents, inspection.jenkinsfile?.agentLabels ?? null);
   }

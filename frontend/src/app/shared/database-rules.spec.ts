@@ -18,7 +18,6 @@ interface Cases {
   allowed: { entries: string[]; url: string; allowed: boolean }[];
 }
 
-/** The cases the backend specs check too, read from the frontend folder the unit tests run in. */
 const CASES: Cases = JSON.parse(
   process
     .getBuiltinModule('node:fs')

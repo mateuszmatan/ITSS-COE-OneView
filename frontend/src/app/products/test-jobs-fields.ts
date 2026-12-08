@@ -174,7 +174,6 @@ export class TestJobsFields {
     ];
   }
 
-  /** Whether the stage runs its jobs; a service with database changes writes no required: false. */
   protected required(stage: Stage): boolean {
     this.changes();
     return (

@@ -14,10 +14,6 @@ import java.io.IOException;
 import java.util.Objects;
 import java.util.UUID;
 
-/**
- * One log line per API call, with its route rather than its path so pipeline keys never reach the log. Changes
- * log at INFO, reads at DEBUG. Every line of the call carries its correlation id, taken from X-Correlation-Id.
- */
 @Slf4j
 @Component
 class RequestLog extends OncePerRequestFilter {

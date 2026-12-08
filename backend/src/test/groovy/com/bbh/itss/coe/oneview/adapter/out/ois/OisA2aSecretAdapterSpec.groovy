@@ -18,7 +18,6 @@ class OisA2aSecretAdapterSpec extends Specification {
     @AutoCleanup
     FakeHttpServer ois = FakeHttpServer.start()
 
-    /** The adapter with the transport of the test: plain HTTP to the stand-in instead of HTTPS with the certificate. */
     OisA2aSecretAdapter adapter(String apiVersion = 'v4') {
         new OisA2aSecretAdapter(Stub(SslBundles), JsonMapper.builder().build(), 'ois', apiVersion) {
             @Override

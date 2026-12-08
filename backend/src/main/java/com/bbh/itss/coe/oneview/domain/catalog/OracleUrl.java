@@ -10,10 +10,6 @@ import java.util.stream.Stream;
 import static java.util.Locale.ROOT;
 import static java.util.stream.Collectors.joining;
 
-/**
- * The hosts and the service of an Oracle thin JDBC URL in one of the forms the DevSecOps library deploys to:
- * EZConnect (Plus), SID or a descriptor, never with a user or a password.
- */
 public record OracleUrl(List<String> hosts, String service) {
 
     public enum Problem { SECRET, FORM }
@@ -50,7 +46,6 @@ public record OracleUrl(List<String> hosts, String service) {
         return ezConnect(connect).or(() -> sid(connect)).or(() -> descriptor(connect));
     }
 
-    /** Whether every host matches an entry, "host" or "host/SERVICE" with "*" for any run of characters. */
     public boolean allowedBy(List<String> entries) {
         return hosts.stream().allMatch(host -> entries.stream().anyMatch(entry -> {
             String[] parts = entry.trim().toLowerCase(ROOT).split("/", 2);

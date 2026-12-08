@@ -23,7 +23,6 @@ import { toServiceRequest } from './product-form-model';
 const CONFIG = 'tools:\n  build:\n    tool: gradle\n';
 const URL = '/api/service-configs/import';
 
-// The File of jsdom cannot read its content.
 const upload = (content = CONFIG, name = 'config.yaml') =>
   Object.assign(new File([content], name), { text: () => Promise.resolve(content) });
 

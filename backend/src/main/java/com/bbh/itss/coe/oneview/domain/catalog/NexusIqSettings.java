@@ -28,7 +28,6 @@ public record NexusIqSettings(String serverUrl, String credentialsId) {
         }
     }
 
-    /** Services stored before the one-application rule keep their map of applications until an admin removes one. */
     public void writeTo(ConfigTree config, List<NexusIqApplication> applications) {
         String path = "tools.nexusIq.";
         config.set(path + "serverUrl", serverUrl).set(path + "credentialsId", credentialsId);

@@ -13,10 +13,6 @@ import static org.apache.commons.lang3.BooleanUtils.isTrue;
 import static org.apache.commons.lang3.ObjectUtils.allNotNull;
 import static org.apache.commons.lang3.StringUtils.trimToNull;
 
-/**
- * The Flutter settings of a service. The SonarScanner version of a Flutter service is that of its SonarQube settings,
- * as for every other service; the Flutter settings write it among the other SonarQube keys of Flutter.
- */
 @Builder
 public record FlutterSettings(FlutterPlatform platform, List<String> modules, List<String> testModules,
                               List<String> testSubmodules, List<String> testSubplugins,

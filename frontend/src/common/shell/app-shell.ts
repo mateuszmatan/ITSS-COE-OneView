@@ -24,7 +24,6 @@ const within = (url: string, path: string): boolean =>
 
 const pathOf = (url: string): string => url.split(/[?#]/)[0] || '/';
 
-/** The route data that shows the business service and application bar above a page. */
 export const WITH_CONTEXT = { context: true } as const;
 
 function deepest(route: ActivatedRouteSnapshot): ActivatedRouteSnapshot {
@@ -41,7 +40,6 @@ function deepest(route: ActivatedRouteSnapshot): ActivatedRouteSnapshot {
 export class AppShell {
   readonly home = input.required<OneViewSection>();
   readonly areas = input.required<readonly OneViewArea[]>();
-  /** The pages of every area, such as the action history and the administration, below the areas. */
   readonly tools = input<readonly OneViewSection[]>([]);
   readonly user = input<ShellUser>();
 

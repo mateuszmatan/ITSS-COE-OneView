@@ -62,7 +62,6 @@ class NexusIqPipelineMigrationSpec extends MigrationSpecification {
         inTransaction { pipelines.findAll()*.type() } == [NEXUS_IQ, SAST]
     }
 
-    /** Stores a pipeline with its active key, as a pipeline the portal created before the rollback. */
     private long store(long serviceId, String type) {
         long id = pipeline(serviceId, type)
         jdbc.update("""INSERT INTO DSO_PIPELINE_KEY (PIPELINE_ID, KEY_VALUE, STATUS, ISSUED_AT)
@@ -74,7 +73,6 @@ class NexusIqPipelineMigrationSpec extends MigrationSpecification {
         insert('DSO_PIPELINE', [SERVICE_ID: serviceId, PIPELINE_TYPE: type, AGENT_LABELS: 'linux-agent'])
     }
 
-    /** The entities map the current schema, which only the master changelog reaches past 026. */
     private void upgradeToCurrentSchema() {
         liquibase.close()
         liquibase = changelog('db/changelog/db.changelog-master.yaml')

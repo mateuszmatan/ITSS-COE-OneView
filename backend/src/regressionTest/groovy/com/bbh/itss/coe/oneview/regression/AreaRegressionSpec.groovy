@@ -8,10 +8,6 @@ import static com.bbh.itss.coe.oneview.support.ApiJson.pipeline
 import static com.bbh.itss.coe.oneview.support.ApiJson.product
 import static com.bbh.itss.coe.oneview.support.ApiJson.service
 
-/**
- * The areas QM Metric Tool and Agile Assessment &amp; Adoption are kept per application (a product of the catalog)
- * and every change to them is in the action history under its business service and application.
- */
 class AreaRegressionSpec extends OneViewSpecification {
 
     static final List<String> DIMENSIONS = ['TEAM', 'PLANNING', 'ENGINEERING', 'PRODUCT', 'IMPROVEMENT']

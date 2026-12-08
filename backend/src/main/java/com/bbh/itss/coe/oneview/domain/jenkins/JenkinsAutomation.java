@@ -7,7 +7,6 @@ import java.time.Instant;
 import static com.bbh.itss.coe.oneview.domain.shared.Versions.requireReadAt;
 import static java.util.Objects.requireNonNull;
 
-/** The stored settings of the Jenkins automation with the version they were read at. */
 public record JenkinsAutomation(JenkinsAutomationSettings settings, long version, Instant updatedAt) {
 
     public static final JenkinsAutomation NOT_SET = new JenkinsAutomation(JenkinsAutomationSettings.NONE, 0, null);

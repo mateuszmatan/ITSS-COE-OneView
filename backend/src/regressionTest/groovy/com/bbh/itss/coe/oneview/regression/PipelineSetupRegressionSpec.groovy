@@ -11,12 +11,6 @@ import spock.lang.AutoCleanup
 
 import static com.bbh.itss.coe.oneview.support.ApiJson.product
 
-/**
- * What Self-service does outside OneView, end to end with stand-ins for Bitbucket and Jenkins: the generic users
- * an administrator sets up, the read of the sources and the Jenkins job OneView creates. OIS is replaced by a port
- * that gives a fixed secret for the one API key it knows: the certificate OneView signs in to OIS with belongs to
- * its deployment.
- */
 @Import(Ois)
 class PipelineSetupRegressionSpec extends OneViewSpecification {
 
@@ -69,7 +63,6 @@ class PipelineSetupRegressionSpec extends OneViewSpecification {
         saved.json as Map
     }
 
-    /** The repository PAY/payments-api: a Gradle service for OpenShift whose default branch is release. */
     void stubRepository() {
         def repository = '/rest/api/1.0/projects/PAY/repos/payments-api'
         bitbucket.on('GET', "$repository/branches/default", [body: '{"id":"refs/heads/release","displayId":"release"}'])

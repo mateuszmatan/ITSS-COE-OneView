@@ -7,18 +7,15 @@ import lombok.NoArgsConstructor;
 
 import static lombok.AccessLevel.PRIVATE;
 
-/** The config.xml of the Jenkins jobs and folders OneView creates. */
 @NoArgsConstructor(access = PRIVATE)
 final class JenkinsConfigXml {
 
-    /** An empty folder, for the folders of a new job that Jenkins does not have yet. */
     static final String FOLDER = "<?xml version='1.1' encoding='UTF-8'?>\n"
             + "<com.cloudbees.hudson.plugins.folder.Folder>\n<description>Created by ITSS COE OneView</description>\n"
             + "</com.cloudbees.hudson.plugins.folder.Folder>\n";
     private static final String MULTIBRANCH = "org.jenkinsci.plugins.workflow.multibranch.WorkflowMultiBranchProject";
     private static final String OWNER = "<owner class=\"" + MULTIBRANCH + "\" reference=\"../..\"/>";
 
-    /** Writes the config.xml of the job to create. */
     static String write(JenkinsJobSpec job) {
         return job.kind() == JobKind.MULTIBRANCH ? multibranch(job) : pipeline(job);
     }
@@ -98,7 +95,6 @@ final class JenkinsConfigXml {
         return "<" + name + ">" + escape(value) + "</" + name + ">\n";
     }
 
-    /** Escapes text for XML 1.1 and drops the control characters XML cannot carry. */
     static String escape(String value) {
         if (value == null) {
             return "";

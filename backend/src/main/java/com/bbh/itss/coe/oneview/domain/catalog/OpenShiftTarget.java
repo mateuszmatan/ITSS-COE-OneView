@@ -50,7 +50,6 @@ public record OpenShiftTarget(String projectBuild, String buildConfigPath, Strin
                 .require("dockerRepoPush", dockerRepoPush, message).require("nexusAuthFile", nexusAuthFile, message);
     }
 
-    /** Once a QC target is set, the QC deployment needs its project, its templates and the image to pull. */
     public void validateQcDeploy(ValidationProblems problems) {
         if (isEmpty()) {
             return;

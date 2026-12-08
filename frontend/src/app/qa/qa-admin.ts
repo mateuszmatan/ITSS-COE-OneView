@@ -41,7 +41,6 @@ const BBH_FIELDS: readonly Field[] = TARGET_FIELDS.map((field) =>
   }),
 );
 
-/** The QM Metric Tool tab of OneView Admin: the targets of BBH and how every application takes part. */
 @Component({
   selector: 'ov-qa-admin',
   imports: [ReactiveFormsModule, Fields, GRID, OvLoading, LoadError, RelativeTimePipe],
@@ -199,7 +198,6 @@ export class QaAdmin implements HasUnsavedChanges {
           data: {
             application,
             bbhTargets: this.defaults.value().targets,
-            // The list shows what someone else saved even when the window is then closed unsaved.
             reloaded: (current) => this.show(current),
           },
         },
@@ -215,7 +213,6 @@ export class QaAdmin implements HasUnsavedChanges {
       });
   }
 
-  /** Shows an application in the list as the portal has it now. */
   private show(changed: QualityApplication): void {
     this.applications.update((list) =>
       list?.map((entry) => (entry.productId === changed.productId ? changed : entry)),

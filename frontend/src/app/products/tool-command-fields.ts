@@ -21,10 +21,6 @@ const SCRIPTED_TEST: Partial<Record<BuildTool, string>> = {
   IOS: 'xcodebuild test -scheme MyApp -destination "platform=iOS Simulator,name=iPhone 15"',
 };
 
-/**
- * The fields of a command of npm, pip or iOS: one command line for the build and the unit tests, and the flags of the
- * SonarScanner. The parts the library does not read for these tools are left out.
- */
 function scriptedFields(tool: BuildTool, path: string): Field[] {
   const name = SCRIPTED_NAMES[tool];
   const parts = path
@@ -60,10 +56,8 @@ function scriptedFields(tool: BuildTool, path: string): Field[] {
   return fields.filter((field) => parts.includes(field.key));
 }
 
-/** The three places of a Liquibase step of a Gradle, Android, Maven or .NET service, by the start of their keys. */
 export type StepPath = 'build' | 'tests.unitTests' | 'asoc';
 
-/** The name the library gives a Liquibase step without a label of its own, followed by its commands. */
 const STEP_NAMES: Record<StepPath, string> = {
   build: 'Liquibase',
   'tests.unitTests': 'Liquibase test',
@@ -78,12 +72,6 @@ const STEP_COMMANDS: Record<StepPath, string> = {
   asoc: 'The commands the step passes to liquibase after the SAST compile of a Gradle, Android or Maven service, for example validate or updateSQL. Left empty while Flags are set, it runs validate. With the whole step left empty, the scan runs the Liquibase step of the build, if the service has one.',
 };
 
-/**
- * The fields of the Liquibase step that the library runs after the build, after the unit tests or after the AppScan
- * compile of a Gradle, Android, Maven or .NET service: the liquibase command with its flags and commands, under
- * build.liquibase, tests.unitTests.liquibase or asoc.liquibase. The step runs no Maven, so it has no Maven home, and
- * its labels name Liquibase, so that they differ from those of the command of the build tool next to them.
- */
 export function liquibaseStepFields(path: StepPath): Field[] {
   const key = `${path}.liquibase`;
   return [
@@ -119,7 +107,6 @@ export function liquibaseStepFields(path: StepPath): Field[] {
   ];
 }
 
-/** The fields of a Gradle or Maven command whose devsecops_config.yaml keys start with path. */
 export function commandFields(
   tool: BuildTool,
   path: string,
@@ -136,7 +123,6 @@ export function commandFields(
   const msbuild = tool === 'MSBUILD';
   const unitTests = path === 'tests.unitTests';
   const sonar = path === 'tools.sonar';
-  /** The library runs the automatic .NET unit tests only when the service writes a value under tests.unitTests. */
   const dotnetSkip =
     ' The Unit tests stage runs them only when the service sets a value under tests.unitTests, such as Test results, a Directory or Flags under Advanced settings, or a Liquibase step after the unit tests; with none set, it skips the unit tests.';
   const toolName = dotnet ? 'dotnet' : liquibase ? 'liquibase' : maven ? 'maven' : 'gradle';
@@ -183,7 +169,6 @@ export function commandFields(
         : maven
           ? 'The goals the step passes to Maven: the mvn of the Maven home, otherwise ./mvnw when the repository has it, otherwise the mvn of the agent.'
           : 'The tasks the step passes to the Gradle wrapper (./gradlew) of the repository.';
-  /** The library adds the flags of a .NET step to its automatic commands only, never to given .NET commands. */
   const dotnetFlagsHelp = sonar
     ? `Added to the begin step of the SonarScanner for .NET, such as /d:sonar.exclusions=**/Migrations/**. While neither the SonarQube nor the build .NET commands are given, the library also adds them to the build of the analysis (${msbuild ? 'MSBuild.exe' : 'MSBuild.exe or dotnet build'}), in place of the Flags of the build; to pass /d: properties to the begin step only, write the build of the analysis in the .NET commands of SonarQube.`
     : unitTests
@@ -278,7 +263,6 @@ export class ToolCommandFields {
   readonly mavenExample = input('');
   readonly liquibaseExample = input('updateSQL');
   readonly part = input<'all' | 'tasks' | 'options' | 'flags'>('all');
-  /** Whether the group is the Liquibase step after the command of the path, rather than that command. */
   readonly step = input(false);
 
   protected fields(): Field[] {

@@ -754,9 +754,7 @@ class ServiceSettingsSpec extends Specification {
         section << ['build', 'deployment', 'AppScan']
     }
 
-    /** The deployment keys that a Liquibase service with database changes leaves out. */
     static final List<String> DEPLOYMENT = ['deployTarget', 'appName', 'baseArtifactName', 'deploy']
-    /** What main (a725366) renders for billingDb(VM), keys in order. */
     static final Map BILLING_DB_VM = [
             buildTool       : 'liquibase', sourceDir: 'db',
             build           : [buildPath: 'db/changelog/*.xml',
@@ -785,7 +783,6 @@ class ServiceSettingsSpec extends Specification {
                                                                         incrementalVersion: false]]]]],
                                     rd : [host: 'rd.host']]]]
 
-    /** The Liquibase service billing-db with every setting main renders for it, deployed to a VM or to OpenShift. */
     static ServiceSettings billingDb(DeployTarget target, DatabaseSettings database = null) {
         settings(build: new BuildSettings(LIQUIBASE, 'db', null, false, 'db/changelog/*.xml',
                 command(['updateSQL'], ['--changelog-file=db/changelog/db.changelog-master.xml'])),

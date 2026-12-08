@@ -27,11 +27,6 @@ import java.util.stream.Stream;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.time.Duration.ofSeconds;
 
-/**
- * Reads the sources of a repository over the REST API of Bitbucket, as the generic user. Every request is a GET that
- * changes nothing; the secret of the login travels only in the Authorization header and is never logged. What
- * Bitbucket does not answer is a failure with its reason: nothing is ever assumed about a repository.
- */
 @Component
 @Slf4j
 public class BitbucketHttpRepositoryAdapter implements BitbucketRepositoryPort {
@@ -39,7 +34,6 @@ public class BitbucketHttpRepositoryAdapter implements BitbucketRepositoryPort {
     static final String NOT_A_REPOSITORY = "must be the address of the repository in Bitbucket, as the browser"
             + " shows it (https://bitbucket/projects/KEY/repos/name) or as Git clones it over http"
             + " (https://bitbucket/scm/key/name.git)";
-    /** The files whose contents tell the stack of a repository and how its pipeline starts. */
     static final List<String> SOURCE_FILES = List.of("Jenkinsfile", "pom.xml", "build.gradle",
             "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "gradle/wrapper/gradle-wrapper.properties",
             "package.json", "frontend/package.json", "client/package.json", "ui/package.json", "web/package.json",
@@ -96,7 +90,6 @@ public class BitbucketHttpRepositoryAdapter implements BitbucketRepositoryPort {
         };
     }
 
-    /** Lists every file of the branch, at most 5000, and reads the files that tell the stack and the pipeline. */
     private RepositorySources readFromServer(RepositoryAddress repository, String branch, GenericLogin login) {
         String api = repository.baseUrl() + "/rest/api/1.0/projects/{project}/repos/{slug}";
         String read = branch != null ? branch
@@ -124,7 +117,6 @@ public class BitbucketHttpRepositoryAdapter implements BitbucketRepositoryPort {
         return new RepositorySources(read, new MapRepoFileTree(files, folders(files), contents));
     }
 
-    /** Lists the root of the branch and reads the files that tell the stack and the pipeline. */
     private RepositorySources readFromCloud(RepositoryAddress repository, String branch, GenericLogin login) {
         String api = "https://api.bitbucket.org/2.0/repositories/{workspace}/{slug}";
         String read = branch != null ? branch
@@ -183,7 +175,6 @@ public class BitbucketHttpRepositoryAdapter implements BitbucketRepositoryPort {
         return folders;
     }
 
-    /** A directory of the machine OneView runs on, read like a repository; only for demonstrations and tests. */
     private static MapRepoFileTree fromLocalDirectory(Path directory) {
         Set<String> files = new HashSet<>();
         Set<String> folders = new HashSet<>();

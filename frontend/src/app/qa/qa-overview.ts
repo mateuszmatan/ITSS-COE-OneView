@@ -67,7 +67,6 @@ export class QaOverviewPage {
   private readonly all = computed(() =>
     this.applications.hasValue() ? this.applications.value() : [],
   );
-  /** The applications of the chosen business service or the chosen application, or every one. */
   protected readonly scoped = computed(() =>
     this.all().filter((application) =>
       this.context.includes(application.departmentId, application.productId),
@@ -155,7 +154,6 @@ export class QaOverviewPage {
     { key: 'dashboard', header: 'Grafana', width: 110 },
   ]);
 
-  /** Shows one application alone, as if it had been chosen above. */
   protected open(application: QualityApplication): void {
     this.context.choose(application.departmentId, application.productId);
   }

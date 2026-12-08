@@ -41,7 +41,6 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     private static final List<Class<? extends RuntimeException>> TOLD_AS_IS = List.of(NoSuchElementException.class,
             IllegalStateException.class, UncheckedIOException.class, InvalidRequestException.class);
 
-    /** The reason the API gives for a failed change, also recorded in the Action History: never the portal's internals. */
     static String reason(RuntimeException e) {
         if (e instanceof OptimisticLockingFailureException) {
             return STALE_VERSION;
