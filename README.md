@@ -24,9 +24,9 @@ This README is for developers. The people who use the portal read the
 | `frontend/` | the Angular GUI with the BBH Design System v6 (`@v6/v6-themes`, `@v6/v6-table`, `@v6/v6-icons`) |
 | `deploy/openshift/` | Kustomize manifests with `rd`, `qc` and `prod` overlays, and [how to run the image](deploy/openshift/README.md) |
 | `examples/` | Jenkinsfiles, REST calls and a rendered configuration, see [examples/README.md](examples/README.md) |
-| `docs/` | the user and administrator guide in Markdown and the HTML page the build renders from it; `CODE_REFERENCE.md`, which says what the classes, methods, functions, types and scripts of the code are for; the two user guides `USER_GUIDE_PORTAL` and `USER_GUIDE_WITHOUT_PORTAL`, which are the same files in the portal and in both branches of the library (`tools/render-user-guides.sh` renders their pages) |
+| `docs/` | the user and administrator guide in Markdown and the HTML page the build renders from it; `CODE_REFERENCE.md`, which says what the classes, methods, functions, types and scripts of the code are for; the two user guides `USER_GUIDE_PORTAL` and `USER_GUIDE_WITHOUT_PORTAL` and the integration guide `INTEGRATION_GUIDE` with its diagrams in `diagrams/`, which are the same files in the portal and in both branches of the library (`tools/render-user-guides.sh` renders their pages, `tools/integration-diagrams.py` draws the diagrams) |
 | `ci/` | the CI build of OneView, see [Continuous integration](#continuous-integration-ci) |
-| `tools/` | the scripts the three sources share: the rendering of the user guides and `check-shared-files.sh`, which compares the shared files with both branches of the library |
+| `tools/` | the scripts the three sources share: the rendering of the user guides and of the integration guide, `integration-diagrams.py`, which writes the diagrams of the integration guide, and `check-shared-files.sh`, which compares the shared files with both branches of the library |
 
 ## Build and tests
 
@@ -188,6 +188,11 @@ service may run a Node.js build as stage 0, before its Gradle or Maven build: `b
 enabled, which Flutter refuses, and the Library defaults may give every service a Node.js installation, npm registry and
 `.npmrc` credentials ID under `defaults.build.node`. The Library defaults also name the Gradle and Maven plugin
 repositories of the BBH Nexus under `defaults.pluginRepositories`, which the library uses when a step misses a plugin.
+A C# / .NET or MSBuild service may name the folder or the file of each .NET build tool of its agents (`dotnet`,
+`MSBuild.exe`, `nuget.exe`, the test runners, the coverage tools and the SonarScanner for .NET), rendered as
+`build.dotnet.<tool>Path`, and the Library defaults may name them for every service under `defaults.tools.dotnet`. The
+library uses the path of the service, then the one of the Library defaults, then the tool it finds on the agent, so an
+empty field is the normal case and a path is set only where the agents keep a tool in a folder of their own.
 `goldenFix.versionCatalogs` lists the shared version catalogs GoldenFix raises once for every service of a repository;
 it is the service's own list, outside the inherited GoldenFix policy. A product saved with `agentLabels` runs the pipelines that save creates on those Jenkins agents instead of the
 service template's. A Liquibase service (`buildTool: liquibase`) renders its commands under `build.liquibase`,
@@ -445,6 +450,10 @@ with who, what, when and the result, and shown under Action history.
   built with `devSecOpsStepApi` may leave out. Every pipeline starts without one, so the release gate of such a
   pipeline waits for every step of its type, and renders as before; a request without `optionalSteps` saves a pipeline
   that leaves out no step. A rollback drops the column.
+- Changeset 058 adds ten optional columns `DOTNET_TOOL_...` to `DSO_SERVICE` and to `DSO_GLOBAL_SETTINGS`, in two
+  changesets of one statement each: the paths of the .NET build tools of a service and of the Library defaults. They
+  start empty, so every configuration renders as before and the library goes on finding the tools on the agent; a
+  request without `dotnetTools` saves a service and the Library defaults as before. A rollback drops the columns.
 - The separate flow *Create a pipeline step by step* (`/pipelines/new`) is gone; Self-service does what it did. The
   calls `POST /api/catalog/inspect-repo` and `POST /api/pipeline-setup/jenkins-job` (the read of an existing Jenkins
   job) are removed with it: `POST /api/pipeline-setup/sources` reads the sources, and
@@ -466,11 +475,10 @@ management is [docs/MANAGEMENT_OVERVIEW.md](docs/MANAGEMENT_OVERVIEW.md).
 - A new Liquibase service gets the build command `updateSQL` without flags, which fails unless flags or a
   `liquibase.properties` name the changelog and a URL, and a Nexus IQ application without a scan pattern, which the
   save refuses until a pattern is typed or the application is removed.
-- The .NET settings that choose the mode, the solution, the configuration and platform, the paths of the tools, the
-  test runner and the coverage tool (`build.dotnet.mode`, `useDotnetCli`, `solution`, `configuration`, `platform`,
-  `msbuildPath`, `nugetPath`, `msbuildTarget`, `useMsbuildRestore`, `tests.unitTests.dotnet.runner`, `coverageTool`,
-  `tools.sonar.useGenericScanner`, `sonarScannerMsbuildPath` and others), which the library reads, have no field; an
-  import notes them as not imported. A service that needs one of the build, unit test or AppScan settings writes its
-  whole commands instead; the SonarQube .NET commands replace only the build between the begin and end steps of the
-  SonarScanner for .NET, so `tools.sonar.useGenericScanner` and `sonarScannerMsbuildPath` have no workaround in the
-  portal yet (TODO 3.8).
+- The .NET settings that choose the mode, the solution, the configuration and platform, the test runner and the
+  coverage tool (`build.dotnet.mode`, `useDotnetCli`, `solution`, `configuration`, `platform`, `msbuildTarget`,
+  `useMsbuildRestore`, `tests.unitTests.dotnet.runner`, `coverageTool`, `tools.sonar.useGenericScanner` and others),
+  which the library reads, have no field; an import notes them as not imported. A service that needs one of the build,
+  unit test or AppScan settings writes its whole commands instead; the SonarQube .NET commands replace only the build
+  between the begin and end steps of the SonarScanner for .NET, so `tools.sonar.useGenericScanner` has no workaround in
+  the portal yet (TODO 3.8). The paths of the build tools have fields.

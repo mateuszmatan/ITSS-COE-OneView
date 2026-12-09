@@ -6,6 +6,7 @@ import {
   SHELL_SAFE_URL_ERROR,
 } from '@common/shared/form-controls';
 import { DEFAULT_BUILD_TOOLS, VM_OPENSHIFT } from '../shared/build-options';
+import { dotnetToolFields } from '../shared/dotnet-tool-fields';
 import { SettingsSectionId } from './settings-form-model';
 
 interface SettingsBlock {
@@ -690,6 +691,16 @@ export const SETTINGS_PAGE: SettingsSection[] = [
         ],
       },
     ],
+  },
+  {
+    id: 'dotnetTools',
+    label: '.NET build tools',
+    note:
+      'Where the agents hold the tools of every C# / .NET and MSBuild service, for agents whose ' +
+      'tools are not on PATH or in the usual folders. A path is the folder of the tool or its file. ' +
+      'A tool left empty is found on the agent. A service sets a path of its own under Build, ' +
+      'Advanced settings.',
+    fields: dotnetToolFields('tools.dotnet'),
   },
   {
     id: 'goldenFix',

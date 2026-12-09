@@ -41,7 +41,7 @@ public record ServiceSettings(BuildSettings build, NodeBuildSettings nodeBuild, 
                               List<String> versionCatalogs, VersionCatalogRepo versionCatalogRepo,
                               @With(PRIVATE) MetricsSettings metrics, FlutterSettings flutter,
                               @With(PRIVATE) DatabaseSettings database,
-                              Map<DatabaseTarget, DatabaseTargetSettings> databaseTargets) {
+                              Map<DatabaseTarget, DatabaseTargetSettings> databaseTargets, DotnetTools dotnetTools) {
 
     public ServiceSettings {
         requireNonNull(build, "a service needs its build settings");
@@ -74,6 +74,7 @@ public record ServiceSettings(BuildSettings build, NodeBuildSettings nodeBuild, 
             }
         });
         databaseTargets = withoutEmpty(DatabaseTarget.class, databases, DatabaseTargetSettings::isEmpty);
+        dotnetTools = getIfNull(dotnetTools, DotnetTools.NONE);
     }
 
     public ServiceSettings withDefaultMetricsProject(String productCode, String serviceName) {
@@ -96,6 +97,9 @@ public record ServiceSettings(BuildSettings build, NodeBuildSettings nodeBuild, 
         BuildTool tool = build.tool();
         boolean deploys = !changesDatabase();
         build.writeTo(config);
+        if (BuildTool.dotnet(tool)) {
+            dotnetTools.writeTo(config, DotnetTools.OF_THE_SERVICE);
+        }
         nodeBuild.writeTo(config, tool);
         if (deploys) {
             deployment.writeTo(config);

@@ -503,6 +503,23 @@ export interface DatabaseTargetSettings {
   timeoutMinutes: number | null;
 }
 
+export const DOTNET_TOOLS = [
+  'dotnet',
+  'msbuild',
+  'nuget',
+  'vstest',
+  'mstest',
+  'nunit',
+  'xunit',
+  'opencover',
+  'dotcover',
+  'sonarScanner',
+] as const;
+
+export type DotnetTool = (typeof DOTNET_TOOLS)[number];
+
+export type DotnetTools = Record<DotnetTool, string | null>;
+
 export interface ServiceSettings {
   build: BuildSettings;
   nodeBuild: NodeBuildSettings;
@@ -528,6 +545,7 @@ export interface ServiceSettings {
   flutter: FlutterSettings | null;
   database?: DatabaseSettings | null;
   databaseTargets?: Partial<Record<DatabaseTarget, DatabaseTargetSettings>>;
+  dotnetTools?: DotnetTools | null;
 }
 
 export function changesDatabase(
@@ -780,6 +798,7 @@ export interface GlobalSettingsValues {
   serviceDefaults: ServiceDefaults;
   goldenFix: GlobalGoldenFixPolicy;
   database?: DatabaseDefaults | null;
+  dotnetTools?: DotnetTools | null;
 }
 
 export interface GlobalSettings extends GlobalSettingsValues {

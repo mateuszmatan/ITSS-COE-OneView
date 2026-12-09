@@ -412,6 +412,7 @@ A service that is only Angular or Node.js, only Python, an Android app, an iOS a
 - On a Linux or macOS agent the SAST scan compiles an Android service with Gradle, as its build: the compile command (`asoc.gradle`), else the Gradle tasks of the build (`build.gradle`), and then the [Liquibase step after the compile](#a-liquibase-step-in-a-gradle-android-maven-or-net-service). An npm, pip, iOS or Flutter service has no compile step: while "Compile before preparing the IRX" is ticked, as it is by default, the console says `[SAST] <service>: build tool <tool> - the scan has no compile step, the IRX is prepared from the sources`, and the scan prepares the IRX from the sources. In SAST scanning on a Linux or macOS agent the box still decides the Node.js build of a pip or iOS service with "Build the frontend with Node.js first": it runs only while the box is ticked ([chapter 6](#what-the-pipelines-do)).
 - When the build tool of a service changes between Gradle, Maven or Android and npm, pip or iOS, the form empties the unit test command, because tasks are no command line. The library then runs its default for the new build tool.
 - C# / .NET and MSBuild need no JDK path and write the same keys: the .NET rows of [Command fields](#command-fields) under `build.dotnet`, `tests.unitTests.dotnet`, `tools.sonar.dotnet` and `asoc.dotnet`, and the NuGet feeds under `delivery.nuget` (see [NuGet packages](#nuget-packages)). The library reads the `dotnet` keys for `buildTool: msbuild` as well, as long as the service has no `build.msbuild` block, which the portal never writes. A change between the two build tools keeps the commands.
+- ".NET build tools" (`build.dotnet`), in the Advanced settings of Build, say where the agent holds the tools of a C# / .NET or MSBuild service. Leave them empty unless a build stops because a tool is not found: see [.NET build tools of a service](#net-build-tools-of-a-service).
 - Choose MSBuild for classic .NET Framework 4.x code, such as projects with a `packages.config` or without an `Sdk` attribute, that must build with NuGet.exe and MSBuild.exe on a Windows agent: the library then builds in its MSBuild mode also for SDK-style projects and on a Linux agent, where it needs the `nuget` and `msbuild` commands. Choose C# / .NET to let the library pick the dotnet CLI, MSBuild or both from the projects and the agent.
 - An Android service can run a Liquibase step after its build, after its unit tests and after its SAST compile, as a Gradle or Maven service can, and a C# / .NET or MSBuild service after its build and after its unit tests; npm, pip and iOS services run none. See [A Liquibase step in a Gradle, Android, Maven or .NET service](#a-liquibase-step-in-a-gradle-android-maven-or-net-service).
 - "Import config" reads `buildTool` under the names the library reads: `python`, `poetry` and `pipenv` as pip; `node`, `nodejs`, `yarn`, `pnpm`, `angular`, `react` and `vue` as npm; `xcode`, `swift` and `cocoapods` as iOS; `csharp`, `c#`, `.net`, `net`, `dotnet-cli`, `fsharp`, `vbnet`, `cake` and `nuke` as C# / .NET; `vs`, `visualstudio` and `netfx` as MSBuild; `mvn` as Maven; `gradlew` as Gradle; `dart` as Flutter. Several build commands of a pip or iOS project become one line joined with `&&`. Of two keys that hold the same setting, the one the library reads first is imported and the other is noted as not imported.
@@ -494,6 +495,33 @@ Follow these rules in every repository:
 - **Give every folder to exactly one AppScan scope.** Set the Source folder of the Liquibase service to its folder, and add that folder to "Excluded folders" (`excludedDirs`) of the Java service. AppScan compares an excluded folder with every path as a part of it: `db` would also leave out `src/main/java/com/bbh/orders/db/`. Give the database folder a distinctive name with a hyphen, such as `orders-db`. A Java package name cannot contain a hyphen.
 - **Keep Spring Boot away from a changelog that the pipelines deploy.** A Spring Boot application with `liquibase-core` on its classpath runs the changelog itself when it starts, with its own database user, and then competes with the pipelines in RD and QC. Set `spring.liquibase.enabled=false` in the application, or keep the changelog out of its jar.
 - **Use Linux or macOS agents for database changes.** A service with database changes does not run on Windows agents. The portal does not check the operating system behind an agent label, so give every pipeline of the service the labels of Linux or macOS agents. The services of a combined Jenkinsfile share their agents.
+
+### .NET build tools of a service
+
+The build, the unit tests, the SonarQube analysis, the SAST compile and the NuGet delivery of a C# / .NET or MSBuild service run tools of the Jenkins agent. The library finds them itself: on `PATH`, in the usual folders of the .NET SDK and, on a Windows agent, in the Visual Studio installations and Build Tools. The fields ".NET build tools" are for an agent that keeps a tool somewhere else.
+
+| Field | Key | The file it names on a Windows agent |
+|-------|-----|--------------------------------------|
+| .NET SDK | `build.dotnet.dotnetPath` | `dotnet.exe` |
+| MSBuild | `build.dotnet.msbuildPath` | `MSBuild.exe` |
+| NuGet | `build.dotnet.nugetPath` | `nuget.exe` |
+| VSTest | `build.dotnet.vstestPath` | `vstest.console.exe` |
+| MSTest | `build.dotnet.mstestPath` | `MSTest.exe` |
+| NUnit console | `build.dotnet.nunitPath` | `nunit3-console.exe` |
+| xUnit console | `build.dotnet.xunitPath` | `xunit.console.exe` |
+| OpenCover | `build.dotnet.opencoverPath` | `OpenCover.Console.exe` |
+| dotCover | `build.dotnet.dotcoverPath` | `dotCover.exe` |
+| SonarScanner for .NET Framework | `build.dotnet.sonarScannerPath` | `SonarScanner.MSBuild.exe` |
+
+- **Folder or file.** A path is the folder that holds the tool, such as `C:\Program Files\dotnet` or `/usr/lib64/dotnet`, or the file itself. It is absolute and may start with a variable of the agent, such as `%ProgramFiles%\dotnet` or `$HOME/.dotnet`. Quotes are not part of it.
+- **The order.** The library uses the path of the service, then the path of the [Library defaults](#net-build-tool-defaults), then the tool it finds on the agent. A field left empty shows the Library default as its hint, or "left empty: found on the agent".
+- **A path that is not on the agent does not stop the build.** The console names it, `[WARN] build.dotnet.msbuildPath '<path>' was not found on this agent. Falling back to ...`, and the next place is tried. The build fails only when the tool is in none of them.
+- **A path that equals the default** is used, and the console says that it can be removed from the service: `[INFO] build.dotnet.msbuildPath '<path>' equals tools.dotnet of the library defaults and can be removed from the service.`
+- **An agent without `nuget.exe`.** The MSBuild build restores the packages itself (`/restore /p:RestorePackagesConfig=true`), and the NuGet delivery pushes with `dotnet nuget push`. Set "NuGet" only when the solution needs `nuget.exe`.
+- **Unit tests.** A C# / .NET or MSBuild service runs its unit tests also while every unit test field is empty: the library picks the runner of its build mode.
+- **Import.** "Import config" reads the ten paths from `build.dotnet`, and where a file sets a path only for one stage, from `tests.unitTests.dotnet`, `tools.sonar.dotnet` and `tools.sonar.sonarScannerMsbuildPath`; the `msbuild` blocks are read as for the other .NET keys.
+
+The integration guide of the library, `docs/INTEGRATION_GUIDE.md` in this repository, has the whole lookup and the lines of the console in its chapter on C# and .NET services.
 
 ### A Liquibase step in a Gradle, Android, Maven or .NET service
 
@@ -1247,7 +1275,7 @@ The template has no Liquibase fields. A new Liquibase service starts with the bu
 
 ## 13. Library defaults
 
-Admin, Library defaults holds the values every pipeline shares. A service that leaves a field empty takes the value from here. These values change only when a tool moves; the DevSecOps team then enters the new value. The page has eight sections.
+Admin, Library defaults holds the values every pipeline shares. A service that leaves a field empty takes the value from here. These values change only when a tool moves; the DevSecOps team then enters the new value. The page has nine sections.
 
 | Section | What it holds |
 |---------|---------------|
@@ -1258,6 +1286,7 @@ Admin, Library defaults holds the values every pipeline shares. A service that l
 | Release gate | Which scans the release gate checks, whether it requires the coverage, and its result file |
 | Service defaults | The build tool (Gradle, Maven, Flutter, C# / .NET, MSBuild, npm, pip, Android or iOS), deployment target and source folder a new service starts with; the test jobs at the same time; the Node.js build defaults; the Gradle and Maven plugin repositories of the BBH Nexus; the release of the safe artifact (the release repository, its Maven server ID and its Gradle credentials) |
 | Liquibase database changes | Liquibase, the Oracle JDBC driver and utPLSQL-cli, the allowed databases and the Nexus repositories of the database packages |
+| .NET build tools | Where the agents hold the build tools of C# / .NET and MSBuild services: the .NET SDK, MSBuild, NuGet, the test runners, the coverage tools and the SonarScanner for .NET Framework |
 | GoldenFix defaults | Whether GoldenFix runs by default and the GoldenFix policy |
 
 A Jenkinsfile without a key does not read this page. The values written under `defaults` reach it through the copy the DevSecOps library keeps of them, which the DevSecOps team updates from "Shared settings sent to Jenkins (devsecops_config.yaml format)" before each library release. That copy leaves out `staticAnalysis.parallel` and `dynamicAnalysis.parallel`, so such a Jenkinsfile does not follow the boxes "Run unit tests, Nexus IQ, SAST and SonarQube at the same time" and "Run the regression, smoke and performance tests and DAST at the same time": it runs those stages at the same time, the default of the library, unless a service of its `devsecops_config.yaml` or the Jenkins environment says otherwise. The per-service servers and the Deployment defaults reach it in devsecops_config.yaml, once the file is downloaded and committed again. The values written to `platform`, such as the AppScan on Cloud URL of the scans, the scan client downloads, the proxy, the OIS host, the Nexus snapshot repository and the iOS build agent, never reach it: the library takes them from the environment of the Jenkins agent or uses its own.
@@ -1295,6 +1324,10 @@ The BBH seed sets no release repository, so stage 12 stays not required until th
 ### Liquibase database change defaults
 
 The section "Liquibase database changes" gives every Liquibase service with database changes the locations of Liquibase, the Oracle JDBC driver and utPLSQL-cli, the databases its pipelines may deploy to and the Nexus repositories of its package. The portal writes these values under `defaults.tools.liquibase`, `defaults.tools.oracleJdbc`, `defaults.tools.utplsql` and `defaults.database`, and only while they are set, so the settings of every other service stay as they were. The allowed databases apply to every service; a service cannot set its own. A service may name its own Nexus repositories. The BBH seed leaves the section empty, so set the allowed databases and the repositories before the first service with database changes is saved. [Chapter 7](#library-defaults-for-database-changes) describes each field, the licences, the checksums and the allowed databases.
+
+### .NET build tool defaults
+
+The section ".NET build tools" names, for every C# / .NET and MSBuild service, where the agents hold the .NET SDK, MSBuild, NuGet, the test runners (VSTest, MSTest, NUnit console, xUnit console), the coverage tools (OpenCover, dotCover) and the SonarScanner for .NET Framework. A path is the folder of the tool or its file, as for a service (see [.NET build tools of a service](#net-build-tools-of-a-service)). The portal writes the paths under `defaults.tools.dotnet`, and only while they are set, so the settings of every other service stay as they were. A service may set a path of its own, which wins. A path that is not on an agent does not stop the build: the console names it and the library uses the tool it finds on the agent. The BBH seed leaves the section empty, because the library finds the tools of an agent with a standard installation itself; fill a field when the agents of BBH keep a tool in a folder of their own.
 
 ### Stages at the same time
 
@@ -1792,6 +1825,16 @@ This chapter lists every field that writes to `devsecops_config.yaml`. The colum
 | npm registry (Advanced) | `build.node.registry` | |
 | .npmrc credentials ID (Advanced) | `build.node.npmrcCredentialsId` | |
 | Node.js environment variables (Advanced) | `build.node.env` | a map of `NAME: value` |
+| .NET SDK (Advanced, C# / .NET and MSBuild) | `build.dotnet.dotnetPath` | the folder of `dotnet` on the agent, or the file; written only while it is set |
+| MSBuild (Advanced, C# / .NET and MSBuild) | `build.dotnet.msbuildPath` | the folder of `MSBuild.exe` on the agent, or the file; written only while it is set |
+| NuGet (Advanced, C# / .NET and MSBuild) | `build.dotnet.nugetPath` | the folder of `nuget.exe` on the agent, or the file; written only while it is set |
+| VSTest (Advanced, C# / .NET and MSBuild) | `build.dotnet.vstestPath` | the folder of `vstest.console.exe` on the agent, or the file; written only while it is set |
+| MSTest (Advanced, C# / .NET and MSBuild) | `build.dotnet.mstestPath` | the folder of `MSTest.exe` on the agent, or the file; written only while it is set |
+| NUnit console (Advanced, C# / .NET and MSBuild) | `build.dotnet.nunitPath` | the folder of `nunit3-console.exe` on the agent, or the file; written only while it is set |
+| xUnit console (Advanced, C# / .NET and MSBuild) | `build.dotnet.xunitPath` | the folder of `xunit.console.exe` on the agent, or the file; written only while it is set |
+| OpenCover (Advanced, C# / .NET and MSBuild) | `build.dotnet.opencoverPath` | the folder of `OpenCover.Console.exe` on the agent, or the file; written only while it is set |
+| dotCover (Advanced, C# / .NET and MSBuild) | `build.dotnet.dotcoverPath` | the folder of `dotCover.exe` on the agent, or the file; written only while it is set |
+| SonarScanner for .NET Framework (Advanced, C# / .NET and MSBuild) | `build.dotnet.sonarScannerPath` | the folder of `SonarScanner.MSBuild.exe` on the agent, or the file; written only while it is set |
 | Liquibase step after the build (Advanced) | `build.liquibase` | Gradle, Android, Maven, C# / .NET and MSBuild; the Liquibase fields of the next table, without a Maven home |
 
 The Gradle, Maven, Liquibase or .NET command of the build has the command fields of the next table.
@@ -2285,10 +2328,20 @@ The values of Tools and servers are written to `platform`, and the per-service v
 | Snapshot repository URL | `database.package.snapshotRepository.url` | `defaults.database.package.snapshotRepository.url` |
 | Release repository ID | `database.package.releaseRepository.id` | `defaults.database.package.releaseRepository.id` |
 | Release repository URL | `database.package.releaseRepository.url` | `defaults.database.package.releaseRepository.url` |
+| .NET SDK | `tools.dotnet.dotnetPath` | `defaults.tools.dotnet.dotnetPath` |
+| MSBuild | `tools.dotnet.msbuildPath` | `defaults.tools.dotnet.msbuildPath` |
+| NuGet | `tools.dotnet.nugetPath` | `defaults.tools.dotnet.nugetPath` |
+| VSTest | `tools.dotnet.vstestPath` | `defaults.tools.dotnet.vstestPath` |
+| MSTest | `tools.dotnet.mstestPath` | `defaults.tools.dotnet.mstestPath` |
+| NUnit console | `tools.dotnet.nunitPath` | `defaults.tools.dotnet.nunitPath` |
+| xUnit console | `tools.dotnet.xunitPath` | `defaults.tools.dotnet.xunitPath` |
+| OpenCover | `tools.dotnet.opencoverPath` | `defaults.tools.dotnet.opencoverPath` |
+| dotCover | `tools.dotnet.dotcoverPath` | `defaults.tools.dotnet.dotcoverPath` |
+| SonarScanner for .NET Framework | `tools.dotnet.sonarScannerPath` | `defaults.tools.dotnet.sonarScannerPath` |
 | GoldenFix runs by default | `goldenFix.enabled` | `defaults.goldenFix.enabled` |
 | The GoldenFix policy fields | as in the GoldenFix table above | under `defaults.goldenFix` |
 
-The values of Liquibase database changes are written only while they are set.
+The values of Liquibase database changes and of the .NET build tools are written only while they are set.
 
 The Portal monitoring block sets the portal itself and is not written to `devsecops_config.yaml`:
 
@@ -2431,6 +2484,10 @@ The text next to the button names the missing fields, for example "Complete thes
 ### A service shows "Needs attention"
 
 A field of the service has a problem. Open the service and look for the red marks in the list of sections. Saving opens the first section with a problem.
+
+### "must be the absolute folder of the tool or its file, such as C:\Program Files\dotnet, %ProgramFiles%\dotnet or /usr/lib64/dotnet, without quotes"
+
+A field of ".NET build tools", of a service or of the Library defaults, holds a relative path, a name without a folder or a path in quotes. Give the whole path from the drive, from `/` or from a variable of the agent such as `%ProgramFiles%`, without quotes also when it holds spaces, or empty the field: the library then finds the tool on the agent.
 
 ### "give the Node.js installation or its home on the agent, not both"
 

@@ -69,6 +69,7 @@ import { OvHelp } from '@common/ui/help';
 import { TOGGLES } from '@common/ui/toggle-group';
 import { BUILD_TOOLS, TOOL_HINTS, TOOL_LABELS } from '../shared/build-options';
 import { RepositoryKey } from '../shared/database-rules';
+import { dotnetToolFields } from '../shared/dotnet-tool-fields';
 import { AdvancedSettings } from './advanced-settings';
 import { GoldenFixFields } from './golden-fix-fields';
 import { MissingField } from './missing-fields';
@@ -711,6 +712,7 @@ export class ServiceFields {
           'npmrcCredentialsId',
           'environment',
         ),
+        ...Object.values(c.dotnetTools.controls),
       ],
       unitTests: [
         ...of(c.unitTests, 'rootDir', 'reportOutDir', 'allowEmptyResults'),
@@ -841,6 +843,7 @@ export class ServiceFields {
       [form, [...GENERAL, ...VERSION_CATALOGS]],
       [c.build, [...this.buildTool(), ...this.buildFields(), ...this.buildOptions()]],
       [c.nodeBuild, [...this.nodeSwitch(), ...this.nodeFields(), ...this.nodeOptions()]],
+      [c.dotnetTools, this.dotnetToolFields()],
       [c.unitTests, [...this.unitTestFields(), ...UNIT_TEST_OPTIONS]],
       [c.deployment, [...this.deploymentFields(), ...this.deploymentOptions()]],
       [
@@ -964,6 +967,11 @@ export class ServiceFields {
     }
     if (this.scripted()) {
       return 'Source folder';
+    }
+    if (this.dotnet()) {
+      return this.buildsNode()
+        ? 'Source folder, build command, Liquibase step, .NET build tools and Node.js options'
+        : 'Source folder, build command options, Liquibase step and .NET build tools';
     }
     if (this.liquibaseStep()) {
       return this.buildsNode()
@@ -1208,6 +1216,14 @@ export class ServiceFields {
         help: 'A NodeJS installation under Manage Jenkins, Tools, which needs the NodeJS plugin. Its node and npm run the commands.',
       }),
     ];
+  }
+
+  protected dotnetToolFields(): Field[] {
+    return dotnetToolFields(
+      'build.dotnet',
+      this.defaults()?.dotnetTools,
+      this.form().controls.dotnetTools.getRawValue(),
+    );
   }
 
   protected nodeOptions(): Field[] {

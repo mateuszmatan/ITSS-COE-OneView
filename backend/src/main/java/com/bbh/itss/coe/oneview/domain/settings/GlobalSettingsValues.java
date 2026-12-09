@@ -1,5 +1,6 @@
 package com.bbh.itss.coe.oneview.domain.settings;
 
+import com.bbh.itss.coe.oneview.domain.catalog.DotnetTools;
 import com.bbh.itss.coe.oneview.domain.catalog.GoldenFixPolicy;
 import com.bbh.itss.coe.oneview.domain.shared.ConfigTree;
 import com.bbh.itss.coe.oneview.domain.shared.ValidationProblems;
@@ -24,7 +25,7 @@ import static org.apache.commons.lang3.ObjectUtils.getIfNull;
 public record GlobalSettingsValues(@With PlatformSettings platform, DeploymentDefaults deployment,
                                    Map<Scanner, SeverityLimits> limits, ScanSettings scans,
                                    ReleaseGateSettings releaseGate, ServiceDefaults serviceDefaults,
-                                   GoldenFixPolicy goldenFix, DatabaseDefaults database) {
+                                   GoldenFixPolicy goldenFix, DatabaseDefaults database, DotnetTools dotnetTools) {
 
     public GlobalSettingsValues {
         Map<Scanner, SeverityLimits> ordered = new EnumMap<>(Scanner.class);
@@ -36,6 +37,7 @@ public record GlobalSettingsValues(@With PlatformSettings platform, DeploymentDe
         limits = unmodifiableMap(ordered);
         goldenFix = goldenFix == null ? null : goldenFix.enabledByDefault();
         database = getIfNull(database, DatabaseDefaults.NONE);
+        dotnetTools = getIfNull(dotnetTools, DotnetTools.NONE);
     }
 
     public static GlobalSettingsValues bbhDefaults() {
@@ -76,7 +78,7 @@ public record GlobalSettingsValues(@With PlatformSettings platform, DeploymentDe
                 .excludeDirs(List.of()).verifyMaxAttempts(3).verifyTimeoutMinutes(20)
                 .commitAuthorName("DevSecOps GoldenFix").commitAuthorEmail("devsecops-goldenfix@noreply.local").build();
         return new GlobalSettingsValues(platform, deployment, limits, scans, releaseGate, serviceDefaults, goldenFix,
-                DatabaseDefaults.NONE);
+                DatabaseDefaults.NONE, DotnetTools.NONE);
     }
 
     public void validate(ValidationProblems problems) {
@@ -106,6 +108,7 @@ public record GlobalSettingsValues(@With PlatformSettings platform, DeploymentDe
         releaseGate.writeTo(defaults);
         goldenFix.writeTo(defaults);
         database.writeTo(defaults);
+        dotnetTools.writeTo(defaults, DotnetTools.OF_THE_LIBRARY);
         return defaults.toMap(List.of("buildTool", "deployTarget", "sourceDir", "build", "coverage", "tools",
                 "sast", "sca", "dast", "staticAnalysis", "dynamicAnalysis", "tests", "pluginRepositories", "delivery",
                 "releaseGate", "goldenFix", "database"));

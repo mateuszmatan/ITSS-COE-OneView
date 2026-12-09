@@ -1,6 +1,7 @@
 package com.bbh.itss.coe.oneview.domain.settings
 
 import com.bbh.itss.coe.oneview.domain.catalog.BuildTool
+import com.bbh.itss.coe.oneview.domain.catalog.DotnetTools
 import com.bbh.itss.coe.oneview.domain.catalog.GoldenFixPolicy
 import com.bbh.itss.coe.oneview.domain.shared.InvalidRequestException.FieldProblem
 import com.bbh.itss.coe.oneview.domain.shared.ValidationProblems
@@ -196,6 +197,22 @@ class GlobalSettingsValuesSpec extends Specification {
         defaults.dast.subMap(['maxCritical', 'maxHigh', 'maxMedium']) == [maxCritical: 0, maxHigh: 2, maxMedium: 20]
         !defaults.sast.containsKey('maxCritical')
         !defaults.containsKey('sca')
+    }
+
+    def "the .NET build tools of the Library defaults are left out while none is set, and are written under tools.dotnet"() {
+        given:
+        def tools = DotnetTools.builder().dotnet('C:\\Program Files\\dotnet').msbuild('C:\\BuildTools\\MSBuild\\Current\\Bin').build()
+
+        when:
+        def defaults = copy(BBH, dotnetTools: tools).defaultsConfig()
+
+        then:
+        BBH.dotnetTools() == DotnetTools.NONE
+        copy(BBH, dotnetTools: null).dotnetTools() == DotnetTools.NONE
+        !(BBH.defaultsConfig().tools as Map).containsKey('dotnet')
+        (defaults.tools as Map).keySet() as List == ['sonar', 'nexusIq', 'dotnet']
+        defaults.tools.dotnet == [dotnetPath: 'C:\\Program Files\\dotnet', msbuildPath: 'C:\\BuildTools\\MSBuild\\Current\\Bin']
+        defaults.findAll { it.key != 'tools' } == BBH.defaultsConfig().findAll { it.key != 'tools' }
     }
 
     def "the Library defaults (Liquibase database changes) are left out while none is set, and come last with their tools"() {

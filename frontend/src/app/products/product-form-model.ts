@@ -13,10 +13,13 @@ import {
   BitbucketType,
   BuildTool,
   DATABASE_TARGETS,
+  DOTNET_TOOLS,
   DatabaseSettings,
   DatabaseTarget,
   DatabaseTargetSettings,
   DeployTarget,
+  DotnetTool,
+  DotnetTools,
   FlutterPlatform,
   FlutterSettings,
   GlobalGoldenFixPolicy,
@@ -156,6 +159,8 @@ export const REMEDIATION_TYPE = /^[a-z-]{1,100}$/;
 export const GOLDEN_FIX_ECOSYSTEMS = ['maven', 'npm', 'pypi', 'pub', 'nuget'];
 export const RELATIVE_FOLDER = /^(?![/\\])(?![A-Za-z]:)(?!.*\.\.)[^'"\p{Cc}]*$/u;
 export const ABSOLUTE_FOLDER = /^((\/|[A-Za-z]:[/\\]|\\\\)[^'"\p{Cc}]*)?$/u;
+export const TOOL_PATH =
+  /^((\/|[A-Za-z]:[/\\]|\\\\|%[A-Za-z_][A-Za-z0-9_()]*%|\$\{?[A-Za-z_][A-Za-z0-9_]*\}?)[^'"\p{Cc}]*)?$/u;
 export const REPOSITORY_PATH = /^(?!\/)(?!(.*\/)?\.\.(\/|$))[A-Za-z0-9._/*+@:=,~-]*$/;
 export const REPOSITORY_FILE = /^(?!.*\/$).*$/;
 
@@ -803,6 +808,17 @@ export function createDatabaseForm(d?: Partial<DatabaseSettings> | null) {
   });
 }
 
+export function createDotnetToolsForm(tools?: Partial<DotnetTools> | null) {
+  return new FormGroup(
+    Object.fromEntries(
+      DOTNET_TOOLS.map((tool) => [
+        tool,
+        text(tools?.[tool], Validators.pattern(TOOL_PATH), max(500)),
+      ]),
+    ) as Record<DotnetTool, FormControl<string>>,
+  );
+}
+
 export function createDatabaseTargetForm(t?: Partial<DatabaseTargetSettings> | null) {
   const form = new FormGroup({
     url: text(t?.url, max(1000), (control) => {
@@ -1323,6 +1339,7 @@ export function createServiceForm(s?: Partial<ServiceRequest>, defaults?: Servic
       RD: createDatabaseTargetForm(s?.databaseTargets?.RD),
       QC: createDatabaseTargetForm(s?.databaseTargets?.QC),
     }),
+    dotnetTools: createDotnetToolsForm(s?.dotnetTools),
   });
 
   const { build, nodeBuild, deployment, appScan, unitTests, sonar, scm, flutter } = form.controls;
@@ -1675,6 +1692,7 @@ function syncApplicability(form: ServiceForm): void {
   const sql = tool === 'SQL';
   const npm = tool === 'NPM';
   setEnabled(form.controls.build.controls.command, !flutter && !sql && !npm);
+  setEnabled(form.controls.dotnetTools, dotnetTool(tool));
   if (flutter) {
     form.controls.build.controls.autoSetup.setValue(false);
   }
@@ -2134,6 +2152,7 @@ export function toServiceRequest(form: ServiceForm): ServiceRequest {
         liveValues<DatabaseTargetSettings>(c.databaseTargets.controls[target]),
       ),
     }),
+    ...(dotnetTool(tool) && inUse(v.dotnetTools) && { dotnetTools: sent(v.dotnetTools) }),
   };
 }
 
@@ -2261,7 +2280,7 @@ const section = (
 export const SERVICE_SECTIONS: ServiceSection[] = [
   section('general', 'General', 'badge', ['name', 'description']),
   section('scm', 'Bitbucket', 'merge', ['scm']),
-  section('build', 'Build', 'build', ['build', 'nodeBuild']),
+  section('build', 'Build', 'build', ['build', 'nodeBuild', 'dotnetTools']),
   section('database', 'Database changes', 'storage', ['database', 'databaseTargets'], onLiquibase),
   section('unitTests', 'Unit tests and coverage', 'fact_check', ['unitTests']),
   section('testJobs', 'Test jobs', 'science', ['tests', 'testJobs']),

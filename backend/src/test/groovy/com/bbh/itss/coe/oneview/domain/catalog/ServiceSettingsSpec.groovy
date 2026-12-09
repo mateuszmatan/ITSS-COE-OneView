@@ -36,6 +36,8 @@ import static com.bbh.itss.coe.oneview.support.Fixtures.settings
 class ServiceSettingsSpec extends Specification {
 
     static final String REPO = 'https://bitbucket.bbh.com/scm/ta/cert.git'
+    static final Map TOOL_PATHS = [dotnetPath: 'C:\\Program Files\\dotnet', vstestPath: 'C:\\BuildTools\\TestPlatform',
+                                   sonarScannerPath: 'C:\\tools\\sonar-scanner-msbuild']
     static final SshTarget RD_HOST = SshTarget.builder().host('rd.host').build()
     static final OpenShiftTarget RD_PROJECT = OpenShiftTarget.builder().projectBuild('cert-build')
             .projectDeployment('cert-rd').build()
@@ -50,7 +52,24 @@ class ServiceSettingsSpec extends Specification {
                         NONE, NexusDeliverySettings.NONE, UrbanCodeSettings.DEFAULTS, [], [:], [:], appScan(),
                         SonarSettings.NONE, NexusIqSettings.NONE,
                         null, ScmSettings.NONE, INHERITED, null, VersionCatalogRepo.NONE, MetricsSettings.DEFAULTS,
-                        FlutterSettings.NONE, DatabaseSettings.NONE, [:])
+                        FlutterSettings.NONE, DatabaseSettings.NONE, [:], DotnetTools.NONE)
+    }
+
+    def "only a C# / .NET or MSBuild service writes the paths of its .NET tools, next to its build commands under build.dotnet"() {
+        given:
+        def tools = DotnetTools.builder().dotnet('C:\\Program Files\\dotnet').vstest('C:\\BuildTools\\TestPlatform')
+                .sonarScanner('C:\\tools\\sonar-scanner-msbuild').build()
+
+        expect:
+        written(settings(build: build(tool: tool, javaPath: null, command: command), dotnetTools: tools)).build?.dotnet == expected
+        settings(build: build(tool: tool, javaPath: null, command: command)).dotnetTools() == DotnetTools.NONE
+
+        where:
+        tool              | command                                   || expected
+        BuildTool.DOTNET  | NONE                                      || TOOL_PATHS
+        BuildTool.MSBUILD | ToolCommand.of(['msbuild Orders.sln'], []) || [commands: ['msbuild Orders.sln']] + TOOL_PATHS
+        GRADLE            | ToolCommand.of(['build'], [])             || null
+        MAVEN             | ToolCommand.of(['verify'], [])            || null
     }
 
     def "deployment targets that set nothing, or have no region, are dropped and the rest kept in region order"() {

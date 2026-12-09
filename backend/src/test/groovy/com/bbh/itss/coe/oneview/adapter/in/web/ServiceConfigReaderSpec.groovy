@@ -706,6 +706,50 @@ class ServiceConfigReaderSpec extends Specification {
         'gradle'  | [gradle: 'build']                       || ['gradle']
     }
 
+    def "the tool paths of a #tool service are read from its build, unit test and SonarQube blocks and rendered under build.dotnet"() {
+        when:
+        def service = imported(new Yaml().dump([
+                buildTool: tool,
+                build    : [(block): [dotnetPath: 'C:\\Program Files\\dotnet', msbuildPath: 'C:\\BuildTools\\MSBuild\\Current\\Bin',
+                                      nugetPath : 'C:\\tools\\nuget', vstestPath: 'C:\\old\\TestPlatform']],
+                tests    : [unitTests: [(block): [vstestPath: 'C:\\BuildTools\\TestPlatform', opencoverPath: 'C:\\tools\\opencover',
+                                                  dotnetPath: 'D:\\dotnet']]],
+                tools    : [sonar: [sonarScannerMsbuildPath: 'C:\\tools\\sonar-scanner-msbuild',
+                                    dotnet                 : [scannerPath: 'D:\\scanner']]]]), 'orders').services()[0]
+        def project = rendered(service).projects['orders']
+
+        then:
+        service.service().dotnetTools() == new ServiceDto.DotnetToolsDto('C:\\Program Files\\dotnet',
+                'C:\\BuildTools\\MSBuild\\Current\\Bin', 'C:\\tools\\nuget', 'C:\\BuildTools\\TestPlatform', null, null, null,
+                'C:\\tools\\opencover', null, 'C:\\tools\\sonar-scanner-msbuild')
+        service.notes() as Set == [
+                problem("build.${block}.vstestPath".toString(), "not imported: tests.unitTests.${block}.vstestPath wins over it".toString()),
+                problem("tests.unitTests.${block}.dotnetPath".toString(), "not imported: build.${block}.dotnetPath wins over it".toString()),
+                problem('tools.sonar.dotnet.scannerPath', 'not imported: tools.sonar.sonarScannerMsbuildPath wins over it')] as Set
+        project.build.dotnet == [dotnetPath   : 'C:\\Program Files\\dotnet', msbuildPath: 'C:\\BuildTools\\MSBuild\\Current\\Bin',
+                                 nugetPath    : 'C:\\tools\\nuget', vstestPath: 'C:\\BuildTools\\TestPlatform',
+                                 opencoverPath: 'C:\\tools\\opencover', sonarScannerPath: 'C:\\tools\\sonar-scanner-msbuild']
+        !(project.tests as Map)?.containsKey('unitTests')
+        !(project.tools.sonar as Map).containsKey('sonarScannerMsbuildPath')
+
+        where:
+        tool      | block
+        'dotnet'  | 'dotnet'
+        'msbuild' | 'msbuild'
+    }
+
+    def "the tool paths of a .NET block are not read for a #tool service"() {
+        when:
+        def service = imported(new Yaml().dump([buildTool: tool, tools: [sonar: [sonarScannerMsbuildPath: 'C:\\tools\\scanner']]])).services()[0]
+
+        then:
+        service.service().dotnetTools() == new ServiceDto.DotnetToolsDto(null, null, null, null, null, null, null, null, null, null)
+        service.notes()*.field().contains('tools.sonar.sonarScannerMsbuildPath')
+
+        where:
+        tool << ['gradle', 'maven']
+    }
+
     def "the .NET blocks of a #tool service are left out with a note"() {
         when:
         def service = imported(new Yaml().dump([buildTool: tool, build: [msbuild: [commands: ['msbuild Orders.sln']],

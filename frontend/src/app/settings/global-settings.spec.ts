@@ -68,6 +68,7 @@ describe('GlobalSettingsPage', () => {
       'Release gate',
       'Service defaults',
       'Liquibase database changes',
+      '.NET build tools',
       'GoldenFix defaults',
     ]);
     expect(

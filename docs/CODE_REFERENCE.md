@@ -55,6 +55,10 @@ A map of an imported config file, read by dotted keys. A blank value, or one equ
 - `noteUnread()`: Notes every value nobody read and the portal would not write anyway: secrets as such, the rest as given.
 - `valueAt()`: The value at a dotted key; a number picks an entry of a list.
 
+### `backend/src/main/java/com/bbh/itss/coe/oneview/adapter/in/web/InputFormats.java`
+
+- `TOOL_PATH`: The path of a .NET build tool on an agent, empty or absolute: from `/`, a drive, a network share or a variable of the agent (%ProgramFiles%, $HOME, ${HOME}), without quotes and control characters. The library decides on the agent whether it is the folder of the tool or its file.
+
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/adapter/in/web/JenkinsAutomationController.java`
 
 The settings with which OneView creates Jenkins jobs as a generic user. The OIS API key is never sent back.
@@ -93,6 +97,7 @@ Reads a devsecops_config.yaml or config.yaml, a rendered product or pipeline con
 
 - `TOOL_NAMES`: The other names the library accepts for a build tool (BuildUtils.normalizeToolName).
 - `LIQUIBASE_SONAR_PROPERTIES`: The keys of tools.sonar.liquibase that the library adds to the SonarQube flags of a Gradle or Maven analysis.
+- `DOTNET_TOOLS`: The .NET build tools whose path the import reads, by the start of their key (`<name>Path`).
 - `BLOCK_TOOLS`: The tools of the command blocks, such as build.gradle, that the import reads or leaves out with a note.
 - `COMMAND_KEYS`: The command keys of a Liquibase or .NET block in the order the library reads them; the first one set wins.
 - `inherited()`: The values the portal writes into the project anyway, among them the package named after the project.
@@ -458,6 +463,13 @@ A database the pipelines deploy the changes of a Liquibase service to; the user 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/catalog/DeploymentSettings.java`
 
 - `deliversToNexus()`: Whether the snapshot stage delivers this service to Nexus from the given deploy target.
+
+### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/catalog/DotnetTools.java`
+
+Where the agents hold the .NET build tools: the folder of each tool or its file, for one service or, in the Library defaults, for every service. An empty path means the library finds the tool on the agent.
+
+- `OF_THE_SERVICE`, `OF_THE_LIBRARY`: The blocks the paths are written to: build.dotnet of a service, tools.dotnet of the Library defaults.
+- `writeTo()`: Writes every path that is set as `<tool>Path` under the block; the library reads the path of the service first, then the one of the Library defaults, then looks on the agent.
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/catalog/FlutterSettings.java`
 
@@ -1078,7 +1090,7 @@ A rendered config as the DSOEnhanced library reads it.
 - `STEP_NAMES`: The name the library gives a Liquibase step without a label of its own, followed by its commands.
 - `liquibaseStepFields()`: The fields of the Liquibase step that the library runs after the build, after the unit tests or after the AppScan compile of a Gradle, Android, Maven or .NET service: the liquibase command with its flags and commands, under build.liquibase, tests.unitTests.liquibase or asoc.liquibase. The step runs no Maven, so it has no Maven home, and its labels name Liquibase, so that they differ from those of the command of the build tool next to them.
 - `commandFields()`: The fields of a Gradle or Maven command whose devsecops_config.yaml keys start with path.
-- `dotnetSkip`: The library runs the automatic .NET unit tests only when the service writes a value under tests.unitTests.
+- `dotnetRun`: The library runs the unit tests of every C# / .NET service, also of one that writes no value under tests.unitTests: it sets the runner of the build mode itself.
 - `dotnetFlagsHelp`: The library adds the flags of a .NET step to its automatic commands only, never to given .NET commands.
 - `step`: Whether the group is the Liquibase step after the command of the path, rather than that command.
 
@@ -1251,6 +1263,12 @@ A rendered config as the DSOEnhanced library reads it.
 - `selectsTest()`: Whether a Liquibase run with this context filter deploys the changesets marked context:test, by the algorithm the DevSecOps library specifies: a filter that cannot be parsed counts as selecting them.
 - `split()`: Splits as Java does: a text without the separator stays whole, otherwise the empty parts at the end go.
 - `deliveryNeeds()`: What a pipeline of the type needs while the package is delivered to Nexus.
+
+### `frontend/src/app/shared/dotnet-tool-fields.ts`
+
+- `TOOLS`: The ten .NET build tools with a path field: the label, the key the library reads, the file a path names on a Windows agent, an example folder and what the library runs the tool for.
+- `DOTNET_TOOL_PATH_ERROR`: The message of a path that is not absolute or holds quotes, as the backend words it (InputFormats.TOOL_PATH).
+- `dotnetToolFields()`: The path fields of the .NET build tools, for a service (build.dotnet, with the Library default as hint) or for the Library defaults (tools.dotnet).
 
 ### `frontend/src/app/shared/service-template.ts`
 
@@ -1433,11 +1451,23 @@ Exit status: 0 the key is printed, 1 the pipeline has no active key, 2 the servi
 
 ### `tools/check-shared-files.sh`
 
-Checks that the files the three sources share are the same: DSOEnhanced on the branch DSOEnhancedWithoutPortal, DSOEnhanced on main and ITSS COE OneView. The same file is in the three sources. It compares this repository with each folder given, and never changes a file. In the three sources: TODO.md, docs/MANAGEMENT_OVERVIEW.md, the four docs/USER_GUIDE_\* files, tools/render-user-guides.sh, tools/render_doc.py, tools/requirements-docs.txt and this file. Between the two library branches: ci/ and the scripts of the tests that ci/ runs. Between main and OneView: the three database configurations of the OneView tests. With python3 and the markdown version of tools/requirements-docs.txt it also renders the user guides of this repository again and compares them with their pages. Usage: tools/check-shared-files.sh [--junit FILE] \<folder> [\<folder>...]
+Checks that the files the three sources share are the same: DSOEnhanced on the branch DSOEnhancedWithoutPortal, DSOEnhanced on main and ITSS COE OneView. The same file is in the three sources. It compares this repository with each folder given, and never changes a file. In the three sources: TODO.md, docs/MANAGEMENT_OVERVIEW.md, the four docs/USER_GUIDE_\* files, docs/INTEGRATION_GUIDE.md with its page and the eight diagrams of docs/diagrams, tools/integration-diagrams.py, tools/render-user-guides.sh, tools/render_doc.py, tools/requirements-docs.txt and this file. Between the two library branches: ci/ and the scripts of the tests that ci/ runs. Between main and OneView: the three database configurations of the OneView tests. With python3 and the markdown version of tools/requirements-docs.txt it also renders the user guides of this repository again and compares them with their pages. Usage: tools/check-shared-files.sh [--junit FILE] \<folder> [\<folder>...]
+
+### `tools/integration-diagrams.py`
+
+Writes the eight diagrams of the integration guide as SVG files into the folder given: the overview, one for each of the five pipelines and one for a pipeline of a team's own design with the portal and without it. The same file is in the three sources, and docs/diagrams holds what it writes. Usage: python3 tools/integration-diagrams.py <output folder>
+
+- `KINDS`, `LEGEND`: The colours of a box by its kind (a required call, a call that runs when configured or allowed, a stage of the team, the release gate, a place of the artifact, who starts the pipeline, a result) and the legend under every diagram.
+- `MONITOR` to `JOB`: The boxes the diagrams share: the kind, the title of the stage, the step that runs it (`devSecOpsSteps` or `devSecOpsStepApi`) and the tag under it, such as "required by the gate".
+- `STATIC`, `DYNAMIC`: The two groups whose stages run one after another or at the same time, with the setting that decides it.
+- `wrap()`, `wrap_call()`: Break a text, or the name of a call, into lines that fit a box, by the mean width of a character.
+- `Diagram`: One diagram as a list of SVG parts: `flow()` lays rows of boxes out and joins them with arrows, `places()` and `results()` add the rows of where the artifact is and of what the pipeline leaves behind, `code()` prints a Jenkinsfile, and `render()` returns the file.
+- `security()`, `sast()`, `nexusiq()`, `extended()`, `full()`, `own()`, `overview()`: One diagram each; `own(True)` is a pipeline of a team's own design with the portal, `own(False)` without it.
+- `DIAGRAMS`: The file name of every diagram and the function that builds it.
 
 ### `tools/render-user-guides.sh`
 
-Renders the two user guides of docs/ from their Markdown source to HTML. The Markdown files are the single source; the same two files and their pages are kept identical in both branches of the library and in ITSS COE OneView. Needs python3 with the "markdown" module (pip install markdown). Usage: tools/render-user-guides.sh [output folder]   (default: docs)
+Renders the two user guides and the integration guide of docs/ from their Markdown source to HTML. The Markdown files are the single source; the same three files and their pages are kept identical in both branches of the library and in ITSS COE OneView. Needs python3 with the "markdown" module (pip install markdown). Usage: tools/render-user-guides.sh [output folder]   (default: docs)
 
 ### `tools/render_doc.py`
 

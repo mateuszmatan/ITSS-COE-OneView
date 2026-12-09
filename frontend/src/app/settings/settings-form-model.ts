@@ -13,6 +13,7 @@ import {
 } from '../core/models';
 import {
   NEXUS_COORDINATE,
+  createDotnetToolsForm,
   createGlobalGoldenFixForm,
   inUse,
   packageRepositories,
@@ -218,6 +219,7 @@ export function createSettingsForm(settings?: GlobalSettingsValues | null) {
       releaseCredentialsId: text(settings?.serviceDefaults.releaseCredentialsId, max(200)),
     }),
     database: createDatabaseDefaultsForm(settings?.database),
+    dotnetTools: createDotnetToolsForm(settings?.dotnetTools),
     goldenFix: createGlobalGoldenFixForm(settings?.goldenFix),
   });
 }
@@ -256,6 +258,7 @@ export function toSettingsRequest(
     ...(inUse(v.database) && {
       database: { ...sent(v.database), allowedTargets: lines(v.database.allowedTargets) },
     }),
+    ...(inUse(v.dotnetTools) && { dotnetTools: sent(v.dotnetTools) }),
   };
 }
 
