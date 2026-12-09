@@ -40,8 +40,14 @@ class GlobalSettingsRegressionSpec extends OneViewSpecification {
             limits == [SAST    : [maxCritical: 0, maxHigh: 0, maxMedium: 0], SCA: [maxCritical: 0, maxHigh: 0, maxMedium: 0],
                        NEXUS_IQ: [maxCritical: 0, maxHigh: 0, maxMedium: 0], DAST: [maxCritical: 0, maxHigh: 0, maxMedium: 0]]
             scans.coverageMinLine == 60
-            scans.parallelStaticAnalysis == true
-            scans.parallelDynamicAnalysis == true
+            scans.parallelStaticAnalysis == false
+            scans.parallelDynamicAnalysis == false
+            platform.oisLookupEnabled == true
+            platform.oisCertificate == 'PROXY_ASOCJenk'
+            platform.oisLookupByAccountName == true
+            platform.oisCaBundle == null
+            platform.oisInsecure == false
+            platform.oisCredentials == null
             releaseGate.scanners == ['SAST', 'SCA', 'NEXUS_IQ', 'DAST']
             serviceDefaults == [buildTool           : 'GRADLE', deployTarget: 'VM', sourceDir: '.', testsMaxParallel: 20,
                                 nodeInstallationName: null, npmRegistry: null, npmrcCredentialsId: null,
@@ -64,10 +70,12 @@ class GlobalSettingsRegressionSpec extends OneViewSpecification {
 
         when:
         def changed = api.put('/api/settings', original + [
-                platform: original.platform + [jenkinsUrl: 'https://jenkins.bbh.com/', sonarServerUrl: 'https://sonar.bbh.com'],
+                platform: original.platform + [jenkinsUrl: 'https://jenkins.bbh.com/', sonarServerUrl: 'https://sonar.bbh.com',
+                                               oisLookupByAccountName: false,
+                                               oisCredentials: ' sonar-token  apiKey=a2a-key-of-sonar \n\nnexusiqP account=svc-nexusiq\ninfluxdb-token off'],
                 limits  : original.limits + [SAST: [maxCritical: 0, maxHigh: 2, maxMedium: 10]],
-                scans   : original.scans + [coverageMinLine: 80, parallelStaticAnalysis: false,
-                                            parallelDynamicAnalysis: false],
+                scans   : original.scans + [coverageMinLine: 80, parallelStaticAnalysis: true,
+                                            parallelDynamicAnalysis: true],
                 serviceDefaults: original.serviceDefaults + [nodeInstallationName: 'NodeJS-20',
                                                              npmrcCredentialsId: 'npmrc-file',
                                                              pluginRepositoriesEnabled: false,
@@ -77,6 +85,7 @@ class GlobalSettingsRegressionSpec extends OneViewSpecification {
         changed.status == 200
         changed.json.version == original.version + 1
         changed.json.platform.jenkinsUrl == 'https://jenkins.bbh.com/'
+        changed.json.platform.oisCredentials == 'sonar-token apiKey=a2a-key-of-sonar\nnexusiqP account=svc-nexusiq\ninfluxdb-token off'
         changed.json.limits.SAST == [maxCritical: 0, maxHigh: 2, maxMedium: 10]
         api.get('/api/settings').json == changed.json
 
@@ -85,8 +94,11 @@ class GlobalSettingsRegressionSpec extends OneViewSpecification {
         config.platform.jenkinsUrl == 'https://jenkins.bbh.com/'
         config.defaults.sast.maxHigh == 2
         config.defaults.coverage.minLine == 80
-        config.defaults.staticAnalysis == [parallel: false]
-        config.defaults.dynamicAnalysis == [parallel: false]
+        config.defaults.staticAnalysis == [parallel: true]
+        config.defaults.dynamicAnalysis == [parallel: true]
+        config.platform.ois == [lookupByAccountName: false,
+                                credentials        : ['sonar-token'   : 'a2a-key-of-sonar', nexusiqP: [account: 'svc-nexusiq'],
+                                                      'influxdb-token': false]]
         config.defaults.build == [node: [installationName: 'NodeJS-20', npmrcCredentialsId: 'npmrc-file']]
         config.defaults.pluginRepositories == [enabled: false,
                                                maven  : 'https://tools.bbh.com/nexus/repository/maven-public/']

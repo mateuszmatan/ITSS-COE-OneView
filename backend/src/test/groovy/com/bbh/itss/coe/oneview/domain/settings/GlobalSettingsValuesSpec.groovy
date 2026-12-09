@@ -31,7 +31,7 @@ class GlobalSettingsValuesSpec extends Specification {
         BBH.deployment() == new DeploymentDefaults('deploy.bbh.com', 'tomcat-app-process', 'rdltaapps1.testbbh.com',
                 'qcltaapps1.testbbh.com', 'taadmin', 'scripts/deployment/zero-downtime-deployment.sh',
                 'scripts/deployment/version.properties')
-        BBH.scans() == new ScanSettings(60, 120, 50, 30, 60, 60, 30, 30, true, 5, true, true)
+        BBH.scans() == new ScanSettings(60, 120, 50, 30, 60, 60, 30, 30, true, 5, false, false)
         BBH.releaseGate() == new ReleaseGateSettings([SAST, SCA, NEXUS_IQ, DAST], true, 'release-gate.json')
         BBH.serviceDefaults() == new ServiceDefaults(GRADLE, VM, '.', 20, null, null, null, true,
                 'https://tools.bbh.com/nexus/repository/gradle-plugins/', 'https://tools.bbh.com/nexus/repository/maven-public/',
@@ -144,8 +144,8 @@ class GlobalSettingsValuesSpec extends Specification {
         defaults.sast == [prepareTimeoutMin: 120, pollTimeoutMin: 50, pollIntervalSec: 30] + zero
         defaults.sca == zero
         defaults.dast == [pollTimeoutMin: 60, pollIntervalSec: 60, reportTimeoutMin: 30, reportIntervalSec: 30] + zero
-        defaults.staticAnalysis == [parallel: true]
-        defaults.dynamicAnalysis == [parallel: true]
+        defaults.staticAnalysis == [parallel: false]
+        defaults.dynamicAnalysis == [parallel: false]
         defaults.pluginRepositories == [enabled: true, gradle: 'https://tools.bbh.com/nexus/repository/gradle-plugins/',
                                         maven  : 'https://tools.bbh.com/nexus/repository/maven-public/']
         defaults.releaseGate == [scanners: ['sast', 'sca', 'niq', 'dast'], requireCoverage: true,

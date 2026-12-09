@@ -91,8 +91,67 @@ export const SETTINGS_PAGE: SettingsSection[] = [
             help: 'The account the pipelines sign in to the proxy with. Its password is fetched at run time from the OIS host.',
           }),
           mono('oisHost', 'OIS host', 'platform.oisHost', 6, {
-            help: 'The host name of the Safeguard appliance the pipelines fetch the proxy password from. Left empty, the library uses qcoisapi.bbh.com.',
+            help: 'The host name of the Safeguard appliance the pipelines fetch the proxy password and the credentials of the tools from. Left empty, the library uses qcoisapi.bbh.com.',
             error: HOST_ERROR,
+          }),
+        ],
+      },
+      {
+        heading: 'Credentials from OIS',
+        note:
+          'The pipelines look every credential they hand to a tool up in OIS first: the AppScan key, the SonarQube tokens, ' +
+          'the Nexus IQ and Nexus users, the Bitbucket user, the InfluxDB token and the database users. A credential OIS ' +
+          'does not return is read from the Jenkins credentials, as before. Nothing has to be set here for that.',
+        fields: [
+          check(
+            'oisLookupEnabled',
+            'Look the credentials up in OIS first',
+            'platform.ois.enabled',
+            12,
+            {
+              help:
+                'Ticked, which is the default, a pipeline asks OIS for each credential before it reads the Jenkins ' +
+                'credential of the same ID, and its console names where each credential came from. Unticked, every ' +
+                'credential is read from the Jenkins credentials only. The lookup runs on Linux agents; a build on a ' +
+                'Windows agent reads the Jenkins credentials.',
+            },
+          ),
+          mono('oisCertificate', 'A2A certificate', 'platform.ois.certificate', 6, {
+            placeholder: 'PROXY_ASOCJenk',
+            hint: 'The base name of the certificate files of the library',
+            help: 'The pipelines sign in to OIS with the certificate files <name>.cert.pem, <name>.key.pem and <name>.keypsw of the library (resources/a2a-certs). Left empty, PROXY_ASOCJenk.',
+            error: 'Use letters, digits, dots, underscores and hyphens',
+          }),
+          mono('oisCaBundle', 'CA file for OIS', 'platform.ois.caBundle', 6, {
+            placeholder: '/etc/ssl/certs/bbh-ca.pem',
+            help: 'The path of a CA file on the agents, for the request that lists the accounts of the certificate. Left empty, the trust store of the agent is used.',
+            error: 'Give the path of a file, without a single quote',
+          }),
+          check(
+            'oisLookupByAccountName',
+            'Find an account by the name of the credentials ID',
+            'platform.ois.lookupByAccountName',
+            12,
+            {
+              help:
+                'Ticked, which is the default, a credential without a line below is looked up among the accounts the ' +
+                'certificate may retrieve: the account named like the credentials ID is taken. Unticked, only the ' +
+                'credentials listed below are read from OIS.',
+            },
+          ),
+          check('oisInsecure', 'Do not check the certificate of OIS', 'platform.ois.insecure', 12, {
+            help: 'Ticked, the request that lists the accounts does not check the certificate of OIS. Leave it unticked and name a CA file instead, unless the DevSecOps team says otherwise.',
+          }),
+          area('oisCredentials', 'Credentials in OIS', 'platform.ois.credentials', 12, {
+            mono: true,
+            placeholder:
+              'sonar-token apiKey=<A2A key>\nnexusiqP account=svc_nexusiq username=svc_nexusiq\ninfluxdb-token off',
+            help:
+              'One Jenkins credentials ID per line, followed by apiKey=<the A2A key of its account in OIS>, ' +
+              'account=<the name of the account, when it is not the credentials ID> and username=<the user name handed to ' +
+              'the tool>, in any order and each optional; or by the word off, which leaves that credential to Jenkins. ' +
+              'OIS returns a password and no user name, so a user and password credential with an apiKey needs a ' +
+              'username. An A2A key is not a password: it names the account and works only with the certificate.',
           }),
         ],
       },
@@ -407,7 +466,7 @@ export const SETTINGS_PAGE: SettingsSection[] = [
       },
       {
         heading: 'Speed',
-        note: 'Which stages the pipelines run at the same time.',
+        note: 'The pipelines run their stages one after another. Tick a box to run a group of stages at the same time in every job with a key.',
         fields: [
           {
             key: 'parallelStaticAnalysis',
@@ -422,12 +481,14 @@ export const SETTINGS_PAGE: SettingsSection[] = [
               'tests have written the coverage. On a Windows agent the unit tests, Nexus IQ and SonarQube ' +
               'also take turns on the workspace, as a .NET build there locks the files Nexus IQ scans. The ' +
               'findings, the release gate and the metrics stay the same; the report shows how long the ' +
-              'stages took one after another and in parallel. Unticked, the four stages run one after ' +
-              'another, as before. The Jenkins environment variable DSO_STATIC_ANALYSIS_PARALLEL, when set ' +
-              'to true or false, overrides this box; false in the node properties of an agent keeps that ' +
-              'agent one after another. A Jenkinsfile without a key does not follow this box: it runs the ' +
-              'stages at the same time unless DSO_STATIC_ANALYSIS_PARALLEL is false or a service of the run ' +
-              'sets staticAnalysis.parallel: false in devsecops_config.yaml.',
+              'stages took one after another and in parallel, and Jenkins shows each of the four as a block ' +
+              'of its own. Unticked, which is the default, the four stages run one after another. One build ' +
+              'runs them at the same time when its build parameter RUN_IN_PARALLEL is ticked. The Jenkins ' +
+              'environment variable DSO_STATIC_ANALYSIS_PARALLEL, when set to true or false, overrides this ' +
+              'box and the parameter; false in the node properties of an agent keeps that agent one after ' +
+              'another. A Jenkinsfile without a key does not follow this box: it runs the stages one after ' +
+              'another unless the parameter is ticked, the variable is true or a service of the run sets ' +
+              'staticAnalysis.parallel: true in devsecops_config.yaml.',
           },
           {
             key: 'parallelDynamicAnalysis',
@@ -439,11 +500,13 @@ export const SETTINGS_PAGE: SettingsSection[] = [
               'Ticked, the full and extended pipelines run the regression, smoke and performance tests and ' +
               'DAST at the same time, as parallel branches of the Jenkins stage Dynamic analysis. Each test ' +
               'stage keeps its own limit of jobs at the same time, and the results and the release gate ' +
-              'stay the same. Unticked, they run one after another, as before. The Jenkins environment ' +
-              'variable DSO_DYNAMIC_ANALYSIS_PARALLEL, when set to true or false, overrides this box. A ' +
-              'Jenkinsfile without a key does not follow this box: it runs them at the same time unless ' +
-              'DSO_DYNAMIC_ANALYSIS_PARALLEL is false or a service of the run sets ' +
-              'dynamicAnalysis.parallel: false in devsecops_config.yaml.',
+              'stay the same; Jenkins shows each of the four as a block of its own. Unticked, which is the ' +
+              'default, they run one after another. One build runs them at the same time when its build ' +
+              'parameter RUN_IN_PARALLEL is ticked. The Jenkins environment variable ' +
+              'DSO_DYNAMIC_ANALYSIS_PARALLEL, when set to true or false, overrides this box and the ' +
+              'parameter. A Jenkinsfile without a key does not follow this box: it runs them one after ' +
+              'another unless the parameter is ticked, the variable is true or a service of the run sets ' +
+              'dynamicAnalysis.parallel: true in devsecops_config.yaml.',
           },
         ],
       },

@@ -593,6 +593,12 @@ export function globalSettings(overrides: Partial<GlobalSettings> = {}): GlobalS
       grafana2Name: null,
       grafana2DashboardUrl: null,
       grafana2SecurityDashboardUrl: null,
+      oisLookupEnabled: true,
+      oisCertificate: 'PROXY_ASOCJenk',
+      oisLookupByAccountName: true,
+      oisCaBundle: null,
+      oisInsecure: false,
+      oisCredentials: null,
     },
     deployment: {
       urbanCodeSiteName: 'deploy.bbh.com',
@@ -620,8 +626,8 @@ export function globalSettings(overrides: Partial<GlobalSettings> = {}): GlobalS
       dastReportIntervalSeconds: 30,
       sonarWaitForQualityGate: true,
       sonarQualityGateTimeoutMinutes: 5,
-      parallelStaticAnalysis: true,
-      parallelDynamicAnalysis: true,
+      parallelStaticAnalysis: false,
+      parallelDynamicAnalysis: false,
     },
     releaseGate: {
       scanners: ['SAST', 'SCA', 'NEXUS_IQ', 'DAST'],

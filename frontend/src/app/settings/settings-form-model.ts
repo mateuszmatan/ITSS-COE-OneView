@@ -103,6 +103,11 @@ function createLimitsForm(limits?: SeverityLimits) {
   });
 }
 
+export const OIS_CERTIFICATE = 'PROXY_ASOCJenk';
+export const OIS_CREDENTIAL_LINE = /^\S+(?:\s+off|(?:\s+(?:apiKey|account|username)=\S+){1,3})$/;
+export const OIS_CREDENTIAL_MESSAGE =
+  'Write each line as <credentials ID> apiKey=<A2A key> account=<name> username=<user> with any of the three, or as <credentials ID> off';
+
 export function createSettingsForm(settings?: GlobalSettingsValues | null) {
   const p = settings?.platform;
   const d = settings?.deployment;
@@ -120,6 +125,20 @@ export function createSettingsForm(settings?: GlobalSettingsValues | null) {
       proxyPort: integer(p?.proxyPort, 1, 65535, filled),
       proxyUser: text(p?.proxyUser, filled, max(100)),
       oisHost: host(p?.oisHost),
+      oisLookupEnabled: flag(p?.oisLookupEnabled, true),
+      oisCertificate: text(
+        p?.oisCertificate ?? OIS_CERTIFICATE,
+        Validators.pattern(/^[A-Za-z0-9._-]*$/),
+        max(100),
+      ),
+      oisLookupByAccountName: flag(p?.oisLookupByAccountName, true),
+      oisCaBundle: text(p?.oisCaBundle, Validators.pattern(/^[^'\r\n]*$/), max(500)),
+      oisInsecure: flag(p?.oisInsecure, false),
+      oisCredentials: text(
+        p?.oisCredentials,
+        eachItem(lines, OIS_CREDENTIAL_LINE, OIS_CREDENTIAL_MESSAGE),
+        fitsColumn(lines, '\n', 4000),
+      ),
       sonarServerUrl: url(p?.sonarServerUrl, 500, filled),
       sonarInstallationName: text(p?.sonarInstallationName, filled, max(200)),
       nexusIqServerUrl: url(p?.nexusIqServerUrl, 500, filled),
@@ -170,8 +189,8 @@ export function createSettingsForm(settings?: GlobalSettingsValues | null) {
       dastReportIntervalSeconds: seconds(s?.dastReportIntervalSeconds),
       sonarWaitForQualityGate: flag(s?.sonarWaitForQualityGate, true),
       sonarQualityGateTimeoutMinutes: minutes(s?.sonarQualityGateTimeoutMinutes),
-      parallelStaticAnalysis: flag(s?.parallelStaticAnalysis, true),
-      parallelDynamicAnalysis: flag(s?.parallelDynamicAnalysis, true),
+      parallelStaticAnalysis: flag(s?.parallelStaticAnalysis, false),
+      parallelDynamicAnalysis: flag(s?.parallelDynamicAnalysis, false),
     }),
     releaseGate: new FormGroup({
       scanners: new FormControl<Scanner[]>(settings?.releaseGate.scanners ?? [...SCANNERS], {

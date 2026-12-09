@@ -11,6 +11,7 @@ import {
 } from '../shared/database-rules';
 import { applyFieldProblems, controlAt } from '@common/shared/form-controls';
 import {
+  OIS_CREDENTIAL_MESSAGE,
   createSettingsForm,
   firstInvalidSection,
   patchSettings,
@@ -50,8 +51,14 @@ describe('createSettingsForm', () => {
       releaseRepositoryId: '',
       releaseCredentialsId: '',
     });
-    expect(value.scans.parallelStaticAnalysis).toBe(true);
-    expect(value.scans.parallelDynamicAnalysis).toBe(true);
+    expect(value.scans.parallelStaticAnalysis).toBe(false);
+    expect(value.scans.parallelDynamicAnalysis).toBe(false);
+    expect(value.platform.oisLookupEnabled).toBe(true);
+    expect(value.platform.oisCertificate).toBe('PROXY_ASOCJenk');
+    expect(value.platform.oisLookupByAccountName).toBe(true);
+    expect(value.platform.oisCaBundle).toBe('');
+    expect(value.platform.oisInsecure).toBe(false);
+    expect(value.platform.oisCredentials).toBe('');
   });
 
   it('requires the tool servers, the AppScan proxy, the deployment defaults and every limit', () => {
@@ -89,6 +96,36 @@ describe('createSettingsForm', () => {
     expect(limits.controls.SAST.controls.maxCritical.hasError('min')).toBe(true);
     expect(scans.controls.coverageMinLine.hasError('integer')).toBe(true);
     expect(scans.controls.sastPollIntervalSeconds.hasError('max')).toBe(true);
+  });
+
+  it('reads the credentials in OIS one per line with an A2A key, an account, a user name or off', () => {
+    const { oisCredentials, oisCertificate, oisCaBundle } =
+      createSettingsForm(globalSettings()).controls.platform.controls;
+
+    oisCredentials.setValue(
+      'sonar-token apiKey=a2a-key-of-sonar\n\nnexusiqP  account=svc-nexusiq username=svc-nexusiq\ninfluxdb-token off',
+    );
+    expect(oisCredentials.valid).toBe(true);
+
+    oisCredentials.setValue('sonar-token apiKey=a2a-key-of-sonar\nnexusiqP key=abc');
+    expect(oisCredentials.errors).toEqual({
+      item: { value: 'nexusiqP key=abc', message: OIS_CREDENTIAL_MESSAGE },
+    });
+
+    for (const line of ['sonar-token', 'sonar-token off apiKey=abc', 'sonar-token apiKey=']) {
+      oisCredentials.setValue(line);
+      expect(oisCredentials.hasError('item')).toBe(true);
+    }
+
+    oisCredentials.setValue(
+      Array.from({ length: 200 }, (_, i) => `credential-${i} account=svc-${i}`).join('\n'),
+    );
+    expect(oisCredentials.errors).toEqual({ columnLength: { max: 4000 } });
+
+    oisCertificate.setValue('PROXY ASOCJenk');
+    oisCaBundle.setValue("/etc/pki/ca'.pem");
+    expect(oisCertificate.hasError('pattern')).toBe(true);
+    expect(oisCaBundle.hasError('pattern')).toBe(true);
   });
 
   it('needs a coverage minimum of at least 1 and at least one scanner in the release gate', () => {
@@ -131,26 +168,55 @@ describe('toSettingsRequest', () => {
     });
   });
 
-  it('keeps the stages at the same time unticked once they were stored unticked', () => {
+  it('keeps the stages at the same time ticked once they were stored ticked', () => {
     const settings = globalSettings();
     const form = createSettingsForm({
       ...settings,
-      scans: { ...settings.scans, parallelStaticAnalysis: false, parallelDynamicAnalysis: false },
+      scans: { ...settings.scans, parallelStaticAnalysis: true, parallelDynamicAnalysis: true },
     });
 
-    expect(form.controls.scans.controls.parallelStaticAnalysis.value).toBe(false);
-    expect(form.controls.scans.controls.parallelDynamicAnalysis.value).toBe(false);
-    expect(toSettingsRequest(form, 4).scans.parallelStaticAnalysis).toBe(false);
-    expect(toSettingsRequest(form, 4).scans.parallelDynamicAnalysis).toBe(false);
+    expect(form.controls.scans.controls.parallelStaticAnalysis.value).toBe(true);
+    expect(form.controls.scans.controls.parallelDynamicAnalysis.value).toBe(true);
+    expect(toSettingsRequest(form, 4).scans.parallelStaticAnalysis).toBe(true);
+    expect(toSettingsRequest(form, 4).scans.parallelDynamicAnalysis).toBe(true);
   });
 
-  it('ticks the tests and DAST at the same time for settings stored before the box existed', () => {
+  it('leaves the stages at the same time unticked for settings stored before the boxes existed', () => {
     const settings = globalSettings();
     const older: Partial<typeof settings.scans> = { ...settings.scans };
+    delete older.parallelStaticAnalysis;
     delete older.parallelDynamicAnalysis;
     const form = createSettingsForm({ ...settings, scans: older as typeof settings.scans });
 
-    expect(form.controls.scans.controls.parallelDynamicAnalysis.value).toBe(true);
+    expect(form.controls.scans.controls.parallelStaticAnalysis.value).toBe(false);
+    expect(form.controls.scans.controls.parallelDynamicAnalysis.value).toBe(false);
+  });
+
+  it('sends the lookup of the credentials in OIS with its switches, files and lines', () => {
+    const settings = globalSettings();
+    const form = createSettingsForm({
+      ...settings,
+      platform: {
+        ...settings.platform,
+        oisLookupEnabled: false,
+        oisCertificate: 'PROXY_OneView',
+        oisLookupByAccountName: false,
+        oisCaBundle: '/etc/pki/tls/certs/bbh-ca.pem',
+        oisInsecure: true,
+        oisCredentials: 'sonar-token apiKey=a2a-key-of-sonar\ninfluxdb-token off',
+      },
+    });
+
+    expect(form.valid).toBe(true);
+    expect(toSettingsRequest(form, 4).platform).toEqual({
+      ...settings.platform,
+      oisLookupEnabled: false,
+      oisCertificate: 'PROXY_OneView',
+      oisLookupByAccountName: false,
+      oisCaBundle: '/etc/pki/tls/certs/bbh-ca.pem',
+      oisInsecure: true,
+      oisCredentials: 'sonar-token apiKey=a2a-key-of-sonar\ninfluxdb-token off',
+    });
   });
 
   it('always sends release-gate.json as the release gate file, the only name the library reads', () => {

@@ -12,6 +12,11 @@ final class InputFormats {
             + " or backticks";
     static final String HOST = "^[A-Za-z0-9.-]*$";
     static final String HOST_MESSAGE = "must be a host name";
+    static final String OIS_CERTIFICATE = "^[A-Za-z0-9._-]*$";
+    static final String OIS_CERTIFICATE_MESSAGE = "must be the base name of the certificate files: letters, digits,"
+            + " dots, underscores and hyphens";
+    static final String OIS_CA_BUNDLE = "^[^'\\r\\n]*$";
+    static final String OIS_CA_BUNDLE_MESSAGE = "must be the path of a file, without a single quote or a line break";
     static final String SHELL_SAFE = "^[A-Za-z0-9._/*+@:=,~-]*$";
     static final String SHELL_SAFE_MESSAGE = "may contain letters, digits and . _ / * + @ : = , ~ - only:"
             + " the library puts it unquoted into a shell command";

@@ -65,8 +65,8 @@ public record GlobalSettingsValues(@With PlatformSettings platform, DeploymentDe
         ScanSettings scans = ScanSettings.builder().coverageMinLine(60).sastPrepareTimeoutMinutes(120)
                 .sastPollTimeoutMinutes(50).sastPollIntervalSeconds(30).dastPollTimeoutMinutes(60)
                 .dastPollIntervalSeconds(60).dastReportTimeoutMinutes(30).dastReportIntervalSeconds(30)
-                .sonarWaitForQualityGate(true).sonarQualityGateTimeoutMinutes(5).parallelStaticAnalysis(true)
-                .parallelDynamicAnalysis(true).build();
+                .sonarWaitForQualityGate(true).sonarQualityGateTimeoutMinutes(5).parallelStaticAnalysis(false)
+                .parallelDynamicAnalysis(false).build();
         ReleaseGateSettings releaseGate = new ReleaseGateSettings(List.of(Scanner.values()), true, STATE_FILE);
         ServiceDefaults serviceDefaults = new ServiceDefaults(GRADLE, VM, DEFAULT_SOURCE_DIR, 20, null, null, null, true,
                 ServiceDefaults.BBH_GRADLE_PLUGINS, ServiceDefaults.BBH_MAVEN_PLUGINS, true, null, null, null);
@@ -85,6 +85,7 @@ public record GlobalSettingsValues(@With PlatformSettings platform, DeploymentDe
                 problems.add("limits." + scanner.name(), "set the limits of every scanner");
             }
         }
+        platform.validate(problems.at("platform"));
         scans.validate(problems.at("scans"));
         releaseGate.validate(problems.at("releaseGate"));
         goldenFix.validateComplete(problems.at("goldenFix"));

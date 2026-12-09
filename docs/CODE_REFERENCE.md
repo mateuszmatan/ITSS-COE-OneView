@@ -627,6 +627,22 @@ The tools, the allowed databases and the Nexus repositories of every Liquibase s
 
 - `change()`: The InfluxDB token is never shown, so a change without one keeps the stored token, but only for the same InfluxDB: a new or cleared URL needs its own token, so the stored one is never sent anywhere else.
 
+### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/settings/PlatformSettings.java`
+
+The tools and servers every pipeline uses, and how the pipelines look their credentials up in OIS before they read the Jenkins credentials. The lookup is on, with the certificate of the library and the search by account name, unless stored otherwise, which are the defaults of the library.
+
+- `OIS_CERTIFICATE`: The A2A certificate of the library, used when none is named.
+- `OIS_CREDENTIALS_MAX_BYTES`: What the column of the credentials in OIS holds.
+- `validate()`: Refuses the credentials in OIS when a line cannot be read, a credentials ID has two lines or the lines take more than the column holds. Only the first such line is reported, with what is wrong with it.
+- `oisConfig()`: `platform.ois` of the settings sent to Jenkins. Only what differs from the defaults of the library is written, so settings that never touched the lookup write nothing and render as before.
+- `oisCredentialLines()`: The lines of the credentials in OIS without the blank ones, each with single spaces between its words; this is also the form in which they are stored.
+- `oisCredentialProblem()`: What is wrong with a line, or null: a line is a credentials ID followed by off, or by one to three of apiKey=, account= and username=, each at most once.
+- `oisCredential()`: A line as the library reads it: the A2A key alone as a string, off as false, and otherwise a map with apiKey, account and username in that order.
+
+### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/settings/ScanSettings.java`
+
+The line coverage, the waiting times of the scans and the two switches of the stages at the same time. Both switches are off unless stored as on, because the library runs its stages one after another by default.
+
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/settings/ServiceDefaults.java`
 
 - `BBH_GRADLE_PLUGINS`: The Gradle plugin repository of the BBH Nexus, the one of the library defaults.
@@ -1215,6 +1231,7 @@ A rendered config as the DSOEnhanced library reads it.
 
 ### `frontend/src/app/settings/settings-form-model.ts`
 
+- `OIS_CREDENTIAL_LINE`: A line of the credentials in OIS: a credentials ID followed by off, or by one to three of apiKey=, account= and username=. The backend also refuses a part given twice and a credentials ID with two lines.
 - `createDatabaseDefaultsForm()`: The tools, allowed databases and package repositories of every Liquibase service with database changes.
 
 ### `frontend/src/app/shared/area-plan.ts`

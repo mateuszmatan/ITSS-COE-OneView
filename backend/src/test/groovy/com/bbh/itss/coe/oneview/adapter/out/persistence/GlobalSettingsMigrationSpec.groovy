@@ -31,6 +31,8 @@ class GlobalSettingsMigrationSpec extends MigrationSpecification {
     static final String RELEASE = 'CK_DSO_GLOBAL_RELEASE'
     static final List<String> RELEASE_COLUMNS = ['DELIVERY_RELEASE_ENABLED', 'DELIVERY_RELEASE_REPOSITORY_URL',
                                                  'DELIVERY_RELEASE_REPOSITORY_ID', 'DELIVERY_RELEASE_CREDENTIALS_ID']
+    static final List<String> OIS_COLUMNS = ['OIS_LOOKUP_ENABLED', 'OIS_CERTIFICATE', 'OIS_LOOKUP_BY_ACCOUNT_NAME',
+                                             'OIS_CA_BUNDLE', 'OIS_INSECURE', 'OIS_CREDENTIALS']
     static final List<String> CHECKS = ['CK_DSO_GLOBAL_BUILD_TOOL', 'CK_DSO_GLOBAL_DEPLOY_TARGET', 'CK_DSO_GLOBAL_FLAGS',
                                         PARALLEL_SCANS, PARALLEL_TESTS, PLUGIN_REPOS, RELEASE,
                                         'CK_DSO_GLOBAL_SETTINGS_ROW']
@@ -107,7 +109,7 @@ class GlobalSettingsMigrationSpec extends MigrationSpecification {
         settings.load().get().values() == GlobalSettings.bbhDefaults().values()
     }
 
-    def "033 switches the order on for saved settings, refuses other values, and its rollback removes the column"() {
+    def "033 adds the switch of the static stages at the same time, which 059 leaves off for saved settings, refuses other values, and its rollback removes the column"() {
         given:
         jdbc.execute('DROP ALL OBJECTS')
         liquibase.update('')
@@ -124,7 +126,7 @@ class GlobalSettingsMigrationSpec extends MigrationSpecification {
         liquibase.update('')
 
         then:
-        settings.load().get().values().scans().parallelStaticAnalysis()
+        !settings.load().get().values().scans().parallelStaticAnalysis()
         !nullable('DSO_GLOBAL_SETTINGS', 'PARALLEL_STATIC_ANALYSIS')
         checks() == CHECKS
 
@@ -135,7 +137,7 @@ class GlobalSettingsMigrationSpec extends MigrationSpecification {
         thrown(DataIntegrityViolationException)
     }
 
-    def "042 switches the tests and DAST at the same time on for saved settings, refuses other values, and its rollback removes the column"() {
+    def "042 adds the switch of the tests and DAST at the same time, which 059 leaves off for saved settings, refuses other values, and its rollback removes the column"() {
         given:
         jdbc.execute('DROP ALL OBJECTS')
         liquibase.update('')
@@ -152,7 +154,7 @@ class GlobalSettingsMigrationSpec extends MigrationSpecification {
         liquibase.update('')
 
         then:
-        settings.load().get().values().scans().parallelDynamicAnalysis()
+        !settings.load().get().values().scans().parallelDynamicAnalysis()
         !nullable('DSO_GLOBAL_SETTINGS', 'PARALLEL_DYNAMIC_ANALYSIS')
         checks() == CHECKS
 
@@ -229,6 +231,55 @@ class GlobalSettingsMigrationSpec extends MigrationSpecification {
 
         then:
         thrown(DataIntegrityViolationException)
+    }
+
+    def "059 runs the stages one after another for saved settings and adds the lookup of the credentials in OIS with its defaults, and its rollback removes the columns"() {
+        given:
+        jdbc.execute('DROP ALL OBJECTS')
+        liquibase.update('')
+        settings.save(GlobalSettings.bbhDefaults())
+
+        when:
+        rollBackSince('059-')
+        jdbc.update('UPDATE DSO_GLOBAL_SETTINGS SET PARALLEL_STATIC_ANALYSIS = 1, PARALLEL_DYNAMIC_ANALYSIS = 1')
+
+        then:
+        OIS_COLUMNS.every { !(it in columns('DSO_GLOBAL_SETTINGS')) }
+        'OIS_HOST' in columns('DSO_GLOBAL_SETTINGS')
+        checks() == CHECKS
+
+        when:
+        liquibase.update('')
+        def stored = settings.load().get()
+        def platform = stored.values().platform()
+
+        then:
+        !stored.values().scans().parallelStaticAnalysis()
+        !stored.values().scans().parallelDynamicAnalysis()
+        columns('DSO_GLOBAL_SETTINGS').containsAll(OIS_COLUMNS)
+        OIS_COLUMNS.every { nullable('DSO_GLOBAL_SETTINGS', it) }
+        platform.oisLookupEnabled() && platform.oisLookupByAccountName() && !platform.oisInsecure()
+        platform.oisCertificate() == 'PROXY_ASOCJenk'
+        platform.oisCaBundle() == null && platform.oisCredentials() == null
+        !platform.toConfig().containsKey('ois')
+        checks() == CHECKS
+
+        when:
+        def saved = settings.save(stored.change(stored.version(), copy(stored.values(),
+                platform: copy(platform, oisLookupByAccountName: false, oisCertificate: 'A2A_DevSecOps',
+                        oisCaBundle: '/etc/ssl/certs/bbh-ca.pem', oisInsecure: true,
+                        oisCredentials: 'sonar-token apiKey=KEY1\ninfluxdb-token off'),
+                scans: copy(stored.values().scans(), parallelStaticAnalysis: true))))
+        def read = settings.load().get().values()
+
+        then:
+        saved.values() == read
+        read.scans().parallelStaticAnalysis() && !read.scans().parallelDynamicAnalysis()
+        read.platform().toConfig().ois == [certificate: 'A2A_DevSecOps', lookupByAccountName: false,
+                                           caBundle   : '/etc/ssl/certs/bbh-ca.pem', insecure: true,
+                                           credentials: ['sonar-token': 'KEY1', 'influxdb-token': false]]
+        jdbc.queryForObject('SELECT OIS_CREDENTIALS FROM DSO_GLOBAL_SETTINGS', String) ==
+                'sonar-token apiKey=KEY1\ninfluxdb-token off'
     }
 
     def "037 adds the Library defaults (Liquibase database changes), empty for saved settings, and its rollback removes the columns"() {

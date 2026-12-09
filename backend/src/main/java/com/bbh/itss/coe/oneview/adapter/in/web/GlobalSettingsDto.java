@@ -32,6 +32,10 @@ import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.DELIVERY_URL;
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.DELIVERY_URL_MESSAGE;
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.HOST;
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.HOST_MESSAGE;
+import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.OIS_CA_BUNDLE;
+import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.OIS_CA_BUNDLE_MESSAGE;
+import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.OIS_CERTIFICATE;
+import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.OIS_CERTIFICATE_MESSAGE;
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.PLUGIN_REPOSITORY;
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.PLUGIN_REPOSITORY_MESSAGE;
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.SHELL_SAFE;
@@ -111,7 +115,13 @@ public record GlobalSettingsDto(
             @Size(max = 1000) @Pattern(regexp = URL, message = URL_MESSAGE) String grafanaSecurityDashboardUrl,
             @Size(max = 100) String grafana2Name,
             @Size(max = 1000) @Pattern(regexp = URL, message = URL_MESSAGE) String grafana2DashboardUrl,
-            @Size(max = 1000) @Pattern(regexp = URL, message = URL_MESSAGE) String grafana2SecurityDashboardUrl)
+            @Size(max = 1000) @Pattern(regexp = URL, message = URL_MESSAGE) String grafana2SecurityDashboardUrl,
+            Boolean oisLookupEnabled,
+            @Size(max = 100) @Pattern(regexp = OIS_CERTIFICATE, message = OIS_CERTIFICATE_MESSAGE) String oisCertificate,
+            Boolean oisLookupByAccountName,
+            @Size(max = 500) @Pattern(regexp = OIS_CA_BUNDLE, message = OIS_CA_BUNDLE_MESSAGE) String oisCaBundle,
+            Boolean oisInsecure,
+            @Size(max = 4000) String oisCredentials)
             implements Mirrors<PlatformSettings> {
     }
 

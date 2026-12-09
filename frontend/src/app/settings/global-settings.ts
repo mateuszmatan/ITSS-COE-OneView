@@ -201,7 +201,7 @@ export class GlobalSettingsPage implements OnInit, HasUnsavedChanges {
               'of its own service, built from the saved Library defaults. A Jenkinsfile without a key ' +
               'receives only the defaults part, from the copy kept in the DevSecOps library; it never ' +
               'receives the platform part. That copy leaves out staticAnalysis.parallel and dynamicAnalysis.parallel, ' +
-              'which are true by default.' +
+              'which are false by default.' +
               (this.form.dirty ? ' Your unsaved changes are not included.' : ''),
             code,
             fileName: 'devsecops-global.yaml',

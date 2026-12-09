@@ -149,18 +149,18 @@ class GlobalSettingsSpec extends OvSpecification {
         ownErrors().findAll { !it.contains('503') }.isEmpty()
     }
 
-    def "unticking the stages at the same time is saved and reaches the settings sent to Jenkins"() {
+    def "the stages run one after another until their boxes are ticked, and the tick is saved and reaches the settings sent to Jenkins"() {
         given:
         api.get('/api/settings/config') {
             yaml(fixtureText('settings-config.yaml')
-                    .replace('staticAnalysis:\n    parallel: true', "staticAnalysis:\n    parallel: ${stored.scans.parallelStaticAnalysis}")
-                    .replace('dynamicAnalysis:\n    parallel: true', "dynamicAnalysis:\n    parallel: ${stored.scans.parallelDynamicAnalysis}"))
+                    .replace('staticAnalysis:\n    parallel: false', "staticAnalysis:\n    parallel: ${stored.scans.parallelStaticAnalysis}")
+                    .replace('dynamicAnalysis:\n    parallel: false', "dynamicAnalysis:\n    parallel: ${stored.scans.parallelDynamicAnalysis}"))
         }
         open('/admin/settings')
         def box = page.getByRole(CHECKBOX, new Page.GetByRoleOptions().setName('Run unit tests, Nexus IQ, SAST and SonarQube at the same time'))
         def testsBox = page.getByRole(CHECKBOX, new Page.GetByRoleOptions().setName('Run the regression, smoke and performance tests and DAST at the same time'))
-        assertThat(box).isChecked()
-        assertThat(testsBox).isChecked()
+        assertThat(box).not().isChecked()
+        assertThat(testsBox).not().isChecked()
 
         when:
         button(SHOW_CONFIG, true).click()
@@ -171,13 +171,13 @@ class GlobalSettingsSpec extends OvSpecification {
 
         when:
         dialogButton('Close').click()
-        box.uncheck()
-        testsBox.uncheck()
+        box.check()
+        testsBox.check()
         button('Save settings', true).click()
 
         then:
         def body = awaitRequest('PUT', '/api/settings').json() as Map
-        body.scans == (fixture('settings.json') as Map).scans + [parallelStaticAnalysis: false, parallelDynamicAnalysis: false]
+        body.scans == (fixture('settings.json') as Map).scans + [parallelStaticAnalysis: true, parallelDynamicAnalysis: true]
         body.findAll { it.key != 'scans' } == (fixture('settings.json') as Map).findAll { !(it.key in ['scans', 'updatedAt']) }
         assertThat(saved()).containsText('(version 2)')
 
@@ -185,9 +185,51 @@ class GlobalSettingsSpec extends OvSpecification {
         button(SHOW_CONFIG, true).click()
 
         then:
-        assertThat(dialog().locator('pre.code-block')).containsText('parallel: false')
+        assertThat(dialog().locator('pre.code-block')).containsText('parallel: true')
         dialog().locator('pre.code-block').textContent() ==
-                fixtureText('settings-config.yaml').replace('parallel: true', 'parallel: false')
+                fixtureText('settings-config.yaml').replace('parallel: false', 'parallel: true')
+        ownErrors().isEmpty()
+    }
+
+    def "the credentials from OIS are looked up first by default, and the block saves its switches, files and the list of credentials"() {
+        given:
+        open('/admin/settings')
+        def block = holding(page.locator('.form-block'), "h3:text-is('Credentials from OIS')")
+        def lookup = block.getByRole(CHECKBOX, new Locator.GetByRoleOptions().setName('Look the credentials up in OIS first'))
+        def byName = block.getByRole(CHECKBOX, new Locator.GetByRoleOptions().setName('Find an account by the name of the credentials ID'))
+        def insecure = block.getByRole(CHECKBOX, new Locator.GetByRoleOptions().setName('Do not check the certificate of OIS'))
+
+        expect:
+        assertThat(lookup).isChecked()
+        assertThat(byName).isChecked()
+        assertThat(insecure).not().isChecked()
+        assertThat(field('A2A certificate')).hasValue('PROXY_ASOCJenk')
+        assertThat(field('CA file for OIS')).hasValue('')
+        assertThat(field('Credentials in OIS')).hasValue('')
+
+        when:
+        field('Credentials in OIS').fill('sonar-token key=abc')
+        button('Save settings', true).click()
+
+        then:
+        assertThat(errorOf(block, 'Credentials in OIS')).hasText(
+                'Write each line as <credentials ID> apiKey=<A2A key> account=<name> username=<user> with any of the three, or as <credentials ID> off: sonar-token key=abc')
+        assertThat(page.locator('.save-bar .save-error')).hasText('Some fields need your attention.')
+
+        when:
+        field('Credentials in OIS').fill('sonar-token apiKey=a2a-key-of-sonar\nnexusiqP account=svc-nexusiq username=svc-nexusiq\ninfluxdb-token off')
+        field('A2A certificate').fill('PROXY_OneView')
+        field('CA file for OIS').fill('/etc/pki/tls/certs/bbh-ca.pem')
+        byName.uncheck()
+        button('Save settings', true).click()
+
+        then:
+        def body = awaitRequest('PUT', '/api/settings').json() as Map
+        body.platform == (fixture('settings.json') as Map).platform + [
+                oisCertificate: 'PROXY_OneView', oisCaBundle: '/etc/pki/tls/certs/bbh-ca.pem', oisLookupByAccountName: false,
+                oisCredentials: 'sonar-token apiKey=a2a-key-of-sonar\nnexusiqP account=svc-nexusiq username=svc-nexusiq\ninfluxdb-token off']
+        body.findAll { it.key != 'platform' } == (fixture('settings.json') as Map).findAll { !(it.key in ['platform', 'updatedAt']) }
+        assertThat(saved()).containsText('(version 2)')
         ownErrors().isEmpty()
     }
 

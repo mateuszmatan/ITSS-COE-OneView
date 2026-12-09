@@ -59,9 +59,14 @@ class SettingsSectionsSpec extends Specification {
                  dast    : [pollTimeoutMin: 45, pollIntervalSec: 55, reportTimeoutMin: 65, reportIntervalSec: 75],
                  staticAnalysis: [parallel: false],
                  dynamicAnalysis: [parallel: false]]
-        written { new ScanSettings(80, 10, 20, 15, 45, 55, 65, 75, false, 9, null, false).writeTo(it) }.keySet() ==
-                ['coverage', 'tools', 'sast', 'dast', 'dynamicAnalysis'] as Set
-        new ScanSettings(80, 10, 20, 15, 45, 55, 65, 75, false, 9, true, null).parallelDynamicAnalysis()
+        written { new ScanSettings(80, 10, 20, 15, 45, 55, 65, 75, false, 9, null, null).writeTo(it) }
+                .subMap(['staticAnalysis', 'dynamicAnalysis']) ==
+                [staticAnalysis: [parallel: false], dynamicAnalysis: [parallel: false]]
+        written { new ScanSettings(80, 10, 20, 15, 45, 55, 65, 75, false, 9, true, true).writeTo(it) }
+                .subMap(['staticAnalysis', 'dynamicAnalysis']) ==
+                [staticAnalysis: [parallel: true], dynamicAnalysis: [parallel: true]]
+        !new ScanSettings(80, 10, 20, 15, 45, 55, 65, 75, false, 9, true, null).parallelDynamicAnalysis()
+        !new ScanSettings(80, 10, 20, 15, 45, 55, 65, 75, false, 9, null, true).parallelStaticAnalysis()
     }
 
     def "the release of the safe artifact writes only what differs from the library defaults"() {

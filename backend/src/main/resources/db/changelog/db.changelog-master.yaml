@@ -92,3 +92,6 @@ databaseChangeLog:
   - include:
       file: oracle/057-pipeline-optional-steps.sql
       relativeToChangelogFile: true
+  - include:
+      file: oracle/059-sequential-by-default-and-ois-credentials.sql
+      relativeToChangelogFile: true

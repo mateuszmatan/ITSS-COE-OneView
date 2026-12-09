@@ -650,6 +650,12 @@ export interface PlatformSettings {
   proxyPort: number | null;
   proxyUser: string | null;
   oisHost: string | null;
+  oisLookupEnabled: boolean;
+  oisCertificate: string;
+  oisLookupByAccountName: boolean;
+  oisCaBundle: string | null;
+  oisInsecure: boolean;
+  oisCredentials: string | null;
   sonarServerUrl: string;
   sonarInstallationName: string;
   nexusIqServerUrl: string;

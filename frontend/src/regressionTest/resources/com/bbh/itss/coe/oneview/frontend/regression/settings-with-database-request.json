@@ -28,7 +28,13 @@
     "grafanaSecurityDashboardUrl": null,
     "grafana2Name": null,
     "grafana2DashboardUrl": null,
-    "grafana2SecurityDashboardUrl": null
+    "grafana2SecurityDashboardUrl": null,
+    "oisLookupEnabled": true,
+    "oisCertificate": "PROXY_ASOCJenk",
+    "oisLookupByAccountName": true,
+    "oisCaBundle": null,
+    "oisInsecure": false,
+    "oisCredentials": null
   },
   "deployment": {
     "urbanCodeSiteName": "deploy.bbh.com",
@@ -72,8 +78,8 @@
     "dastReportIntervalSeconds": 30,
     "sonarWaitForQualityGate": true,
     "sonarQualityGateTimeoutMinutes": 5,
-    "parallelStaticAnalysis": true,
-    "parallelDynamicAnalysis": true
+    "parallelStaticAnalysis": false,
+    "parallelDynamicAnalysis": false
   },
   "releaseGate": {
     "scanners": [

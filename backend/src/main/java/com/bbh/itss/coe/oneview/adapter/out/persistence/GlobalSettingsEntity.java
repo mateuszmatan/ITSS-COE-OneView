@@ -77,7 +77,9 @@ public class GlobalSettingsEntity extends SingletonEntity {
             String grafanaName, String grafanaDashboardUrl, String grafanaSecurityDashboardUrl,
             @Column(name = "GRAFANA2_NAME") String grafana2Name,
             @Column(name = "GRAFANA2_DASHBOARD_URL") String grafana2DashboardUrl,
-            @Column(name = "GRAFANA2_SECURITY_DASHBOARD_URL") String grafana2SecurityDashboardUrl) {
+            @Column(name = "GRAFANA2_SECURITY_DASHBOARD_URL") String grafana2SecurityDashboardUrl,
+            Boolean oisLookupEnabled, String oisCertificate, Boolean oisLookupByAccountName, String oisCaBundle,
+            Boolean oisInsecure, String oisCredentials) {
     }
 
     @Embeddable

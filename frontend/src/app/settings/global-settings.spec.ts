@@ -95,7 +95,7 @@ describe('GlobalSettingsPage', () => {
 
     expect(unexplained(page())).toEqual([]);
     expect(helpOf(fieldOf(page(), 'OIS host')!)).toBe(
-      'The host name of the Safeguard appliance the pipelines fetch the proxy password from. Left empty, the library uses qcoisapi.bbh.com.',
+      'The host name of the Safeguard appliance the pipelines fetch the proxy password and the credentials of the tools from. Left empty, the library uses qcoisapi.bbh.com.',
     );
     expect(
       [...page().querySelectorAll('.limits-row .scanner')].map((scanner) => !!helpOf(scanner)),
@@ -121,7 +121,7 @@ describe('GlobalSettingsPage', () => {
     );
   });
 
-  it('runs the static and the dynamic stages at the same time unless a box under Speed is unticked', async () => {
+  it('runs the static and the dynamic stages one after another unless a box under Speed is ticked', async () => {
     await load();
     const section = page().querySelector('#settings-scans')!;
     const block = [...section.querySelectorAll('.form-block')].find(
@@ -140,18 +140,18 @@ describe('GlobalSettingsPage', () => {
       'How much of the code the unit tests must cover, how long the pipelines wait for each scan before they give up, and which stages run at the same time. The waiting times rarely need to change.',
     );
     expect(text(block.querySelector('header p'))).toBe(
-      'Which stages the pipelines run at the same time.',
+      'The pipelines run their stages one after another. Tick a box to run a group of stages at the same time in every job with a key.',
     );
     expect(text(block)).toContain('staticAnalysis.parallel');
     expect(text(block)).toContain('dynamicAnalysis.parallel');
     expect(helpOf(staticBox.closest('ov-checkbox')!)).toBe(
-      'Ticked, the full and security pipelines run the unit tests, Nexus IQ, SAST and SonarQube at the same time, as parallel branches of the Jenkins stage Static analysis. SAST compiles and queues its scans in a copy of the workspace, and SonarQube starts a service once its unit tests have written the coverage. On a Windows agent the unit tests, Nexus IQ and SonarQube also take turns on the workspace, as a .NET build there locks the files Nexus IQ scans. The findings, the release gate and the metrics stay the same; the report shows how long the stages took one after another and in parallel. Unticked, the four stages run one after another, as before. The Jenkins environment variable DSO_STATIC_ANALYSIS_PARALLEL, when set to true or false, overrides this box; false in the node properties of an agent keeps that agent one after another. A Jenkinsfile without a key does not follow this box: it runs the stages at the same time unless DSO_STATIC_ANALYSIS_PARALLEL is false or a service of the run sets staticAnalysis.parallel: false in devsecops_config.yaml.',
+      'Ticked, the full and security pipelines run the unit tests, Nexus IQ, SAST and SonarQube at the same time, as parallel branches of the Jenkins stage Static analysis. SAST compiles and queues its scans in a copy of the workspace, and SonarQube starts a service once its unit tests have written the coverage. On a Windows agent the unit tests, Nexus IQ and SonarQube also take turns on the workspace, as a .NET build there locks the files Nexus IQ scans. The findings, the release gate and the metrics stay the same; the report shows how long the stages took one after another and in parallel, and Jenkins shows each of the four as a block of its own. Unticked, which is the default, the four stages run one after another. One build runs them at the same time when its build parameter RUN_IN_PARALLEL is ticked. The Jenkins environment variable DSO_STATIC_ANALYSIS_PARALLEL, when set to true or false, overrides this box and the parameter; false in the node properties of an agent keeps that agent one after another. A Jenkinsfile without a key does not follow this box: it runs the stages one after another unless the parameter is ticked, the variable is true or a service of the run sets staticAnalysis.parallel: true in devsecops_config.yaml.',
     );
     expect(helpOf(dynamicBox.closest('ov-checkbox')!)).toBe(
-      'Ticked, the full and extended pipelines run the regression, smoke and performance tests and DAST at the same time, as parallel branches of the Jenkins stage Dynamic analysis. Each test stage keeps its own limit of jobs at the same time, and the results and the release gate stay the same. Unticked, they run one after another, as before. The Jenkins environment variable DSO_DYNAMIC_ANALYSIS_PARALLEL, when set to true or false, overrides this box. A Jenkinsfile without a key does not follow this box: it runs them at the same time unless DSO_DYNAMIC_ANALYSIS_PARALLEL is false or a service of the run sets dynamicAnalysis.parallel: false in devsecops_config.yaml.',
+      'Ticked, the full and extended pipelines run the regression, smoke and performance tests and DAST at the same time, as parallel branches of the Jenkins stage Dynamic analysis. Each test stage keeps its own limit of jobs at the same time, and the results and the release gate stay the same; Jenkins shows each of the four as a block of its own. Unticked, which is the default, they run one after another. One build runs them at the same time when its build parameter RUN_IN_PARALLEL is ticked. The Jenkins environment variable DSO_DYNAMIC_ANALYSIS_PARALLEL, when set to true or false, overrides this box and the parameter. A Jenkinsfile without a key does not follow this box: it runs them one after another unless the parameter is ticked, the variable is true or a service of the run sets dynamicAnalysis.parallel: true in devsecops_config.yaml.',
     );
-    expect(staticBox.checked).toBe(true);
-    expect(dynamicBox.checked).toBe(true);
+    expect(staticBox.checked).toBe(false);
+    expect(dynamicBox.checked).toBe(false);
 
     staticBox.click();
     dynamicBox.click();
@@ -160,8 +160,66 @@ describe('GlobalSettingsPage', () => {
     const request = http.expectOne({ method: 'PUT', url: '/api/settings' });
     expect(request.request.body.scans).toEqual({
       ...globalSettings().scans,
-      parallelStaticAnalysis: false,
-      parallelDynamicAnalysis: false,
+      parallelStaticAnalysis: true,
+      parallelDynamicAnalysis: true,
+    });
+    request.flush(globalSettings());
+    await fixture.whenStable();
+  });
+
+  it('looks the credentials up in OIS first by default and saves the block Credentials from OIS', async () => {
+    await load();
+    const block = [...page().querySelectorAll('.form-block')].find(
+      (candidate) => text(candidate.querySelector('h3')) === 'Credentials from OIS',
+    )!;
+    const hint = (label: string) => text(fieldOf(block, label)?.querySelector('ov-hint'));
+    const type = (label: string, value: string) => {
+      const input = fieldOf(block, label)!.querySelector<HTMLInputElement>('input, textarea')!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+
+    expect(text(block.querySelector('header p'))).toBe(
+      'The pipelines look every credential they hand to a tool up in OIS first: the AppScan key, the SonarQube tokens, the Nexus IQ and Nexus users, the Bitbucket user, the InfluxDB token and the database users. A credential OIS does not return is read from the Jenkins credentials, as before. Nothing has to be set here for that.',
+    );
+    expect(checkboxOf(block, 'Look the credentials up in OIS first').checked).toBe(true);
+    expect(checkboxOf(block, 'Find an account by the name of the credentials ID').checked).toBe(
+      true,
+    );
+    expect(checkboxOf(block, 'Do not check the certificate of OIS').checked).toBe(false);
+    expect(form().controls.platform.controls.oisCertificate.value).toBe('PROXY_ASOCJenk');
+    expect(hint('A2A certificate')).toBe(
+      'The base name of the certificate files of the library · platform.ois.certificate',
+    );
+    expect(hint('CA file for OIS')).toBe('platform.ois.caBundle');
+    expect(hint('Credentials in OIS')).toBe('platform.ois.credentials');
+    for (const code of [
+      'platform.ois.enabled',
+      'platform.ois.lookupByAccountName',
+      'platform.ois.insecure',
+    ]) {
+      expect(text(block)).toContain(code);
+    }
+
+    type('Credentials in OIS', 'sonar-token key=abc');
+    await submit();
+
+    expect(text(fieldOf(block, 'Credentials in OIS')!.querySelector('ov-error'))).toBe(
+      'Write each line as <credentials ID> apiKey=<A2A key> account=<name> username=<user> with any of the three, or as <credentials ID> off: sonar-token key=abc',
+    );
+    http.expectNone({ method: 'PUT', url: '/api/settings' });
+
+    type('Credentials in OIS', 'sonar-token apiKey=a2a-key-of-sonar\ninfluxdb-token off');
+    type('CA file for OIS', '/etc/pki/tls/certs/bbh-ca.pem');
+    checkboxOf(block, 'Find an account by the name of the credentials ID').click();
+    await submit();
+
+    const request = http.expectOne({ method: 'PUT', url: '/api/settings' });
+    expect(request.request.body.platform).toEqual({
+      ...globalSettings().platform,
+      oisLookupByAccountName: false,
+      oisCaBundle: '/etc/pki/tls/certs/bbh-ca.pem',
+      oisCredentials: 'sonar-token apiKey=a2a-key-of-sonar\ninfluxdb-token off',
     });
     request.flush(globalSettings());
     await fixture.whenStable();
@@ -526,7 +584,7 @@ describe('GlobalSettingsPage', () => {
         'The part of the settings every pipeline with a key receives along with the settings of its own ' +
         'service, built from the saved Library defaults. A Jenkinsfile without a key receives only the ' +
         'defaults part, from the copy kept in the DevSecOps library; it never receives the platform part. ' +
-        'That copy leaves out staticAnalysis.parallel and dynamicAnalysis.parallel, which are true by default.',
+        'That copy leaves out staticAnalysis.parallel and dynamicAnalysis.parallel, which are false by default.',
       code: 'platform:\n  jenkinsLibrary: DevSecOpsJenkinsLibrary\n',
       fileName: 'devsecops-global.yaml',
     });

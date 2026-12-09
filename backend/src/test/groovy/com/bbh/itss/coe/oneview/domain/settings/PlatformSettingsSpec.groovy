@@ -1,6 +1,8 @@
 package com.bbh.itss.coe.oneview.domain.settings
 
 import com.bbh.itss.coe.oneview.domain.shared.ConfigTree
+import com.bbh.itss.coe.oneview.domain.shared.InvalidRequestException.FieldProblem
+import com.bbh.itss.coe.oneview.domain.shared.ValidationProblems
 import spock.lang.Specification
 
 import static com.bbh.itss.coe.oneview.domain.settings.GlobalSettingsValues.bbhDefaults
@@ -108,5 +110,73 @@ class PlatformSettingsSpec extends Specification {
                          tools : [sonar  : [serverUrl: 'https://tools.bbh.com/sonar', installationName: 'SonarQube'],
                                   nexusIq: [serverUrl: 'https://tools.bbh.com/IQ', credentialsId: 'nexusiqP']]]
         bare.toMap() == tree.toMap().findAll { it.key != 'influx' }
+    }
+
+    def "the lookup of the credentials in OIS is rendered only where it differs from the defaults of the library"() {
+        expect:
+        !bbh.toConfig().containsKey('ois')
+        bbh.oisLookupEnabled() && bbh.oisLookupByAccountName() && !bbh.oisInsecure()
+        bbh.oisCertificate() == 'PROXY_ASOCJenk' && bbh.oisCaBundle() == null && bbh.oisCredentials() == null
+        copy(bbh, oisLookupEnabled: false, oisCertificate: ' A2A_DevSecOps ', oisLookupByAccountName: false,
+                oisCaBundle: ' /etc/ssl/certs/bbh-ca.pem ', oisInsecure: true).toConfig().ois ==
+                [enabled : false, certificate: 'A2A_DevSecOps', lookupByAccountName: false,
+                 caBundle: '/etc/ssl/certs/bbh-ca.pem', insecure: true]
+        copy(bbh, oisLookupEnabled: null, oisCertificate: ' ', oisLookupByAccountName: null, oisCaBundle: ' ',
+                oisInsecure: null, oisCredentials: ' \n ') == bbh
+        (copy(bbh, oisInsecure: true).toConfig().keySet() as List) ==
+                ['jenkinsLibrary', 'environment', 'oisHost', 'ois', 'nexusSnapshotRepositoryUrl',
+                 'nexusSnapshotRepositoryId', 'iosBuildAgent']
+    }
+
+    def "the credentials in OIS are one line each: an A2A key, an account, a user name, or off"() {
+        given:
+        def listed = copy(bbh, oisCredentials: ' sonar-token   apiKey=KEY1 \n\n' +
+                ' nexusiqP username=svc_nexusiq account=svc_iq apiKey=KEY2\r\n' +
+                'bitbucket-user account=svc_bitbucket\ninflux-token off\n')
+
+        expect:
+        listed.oisCredentials() == 'sonar-token apiKey=KEY1\nnexusiqP username=svc_nexusiq account=svc_iq apiKey=KEY2\n' +
+                'bitbucket-user account=svc_bitbucket\ninflux-token off'
+        listed.toConfig().ois == [credentials: ['sonar-token'   : 'KEY1',
+                                                nexusiqP        : [apiKey: 'KEY2', account: 'svc_iq', username: 'svc_nexusiq'],
+                                                'bitbucket-user': [account: 'svc_bitbucket'],
+                                                'influx-token'  : false]]
+        (listed.toConfig().ois.credentials.keySet() as List) == ['sonar-token', 'nexusiqP', 'bitbucket-user', 'influx-token']
+        problems(listed) == []
+        problems(bbh) == []
+    }
+
+    def "a line of the credentials in OIS that cannot be read is refused and not rendered: #text"() {
+        given:
+        def platform = copy(bbh, oisCredentials: text)
+
+        expect:
+        problems(platform)*.field() == ['oisCredentials']
+        problems(platform)[0].message().contains(reason)
+        rendered == (platform.toConfig().ois?.credentials?.keySet() ?: []) as List
+
+        where:
+        text                                      || reason                                                    | rendered
+        'sonar-token'                             || 'names no A2A key, account or user and is not switched off' | []
+        'sonar-token KEY1'                        || "holds 'KEY1', which is not apiKey=, account= or username=" | []
+        'sonar-token apiKey='                     || "holds 'apiKey=', which is not"                            | []
+        'sonar-token password=secret'             || "holds 'password=secret', which is not"                    | []
+        'sonar-token off apiKey=KEY1'             || "holds 'off', which is not"                                | []
+        'sonar-token apiKey=K1 apiKey=K2'         || 'sets apiKey twice'                                        | []
+        'sonar-token apiKey=K1\nsonar-token off'  || 'is listed twice'                                          | ['sonar-token']
+        'influx-token off\nsonar-token'           || "line 'sonar-token' names no A2A key"                      | ['influx-token']
+    }
+
+    def "the credentials in OIS may take 4000 bytes"() {
+        expect:
+        problems(copy(bbh, oisCredentials: 'sonar-token account=' + 'a' * 3980)) == []
+        problems(copy(bbh, oisCredentials: 'sonar-token account=' + 'a' * 3981))*.message() ==
+                ['is too long: all lines together may take at most 4000 bytes']
+    }
+
+    private static List<FieldProblem> problems(PlatformSettings platform) {
+        def problems = new ValidationProblems()
+        platform.validate(problems)
+        problems.list()
     }
 }

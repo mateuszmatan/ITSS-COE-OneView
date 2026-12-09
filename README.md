@@ -366,7 +366,8 @@ with who, what, when and the result, and shown under Action history.
   named "Run unit tests, Nexus IQ, SAST and SonarQube at the same time" is ticked after the upgrade and the full and
   security pipelines with a key run the Static analysis stage with a library version that knows the key. Untick it to
   keep the stages one after another; a rollback drops the column. A Jenkinsfile without a key does not follow the box:
-  the library's copy of the defaults leaves the key out, and the library runs the stages at the same time by default.
+  the library's copy of the defaults leaves the key out. Since changeset 059 the box is unticked by default, as the
+  library runs the stages one after another by default.
 - Changesets 034, 035 and 036 add the external version catalog repository (`VC_` columns) and the Cypress unit tests
   (`UNIT_TEST_CYPRESS_` columns) to `DSO_SERVICE`, and the table `DSO_PIPELINE_REPORT` of the execution reports.
   Every service starts without a catalog repository and with the Cypress tests off; a rollback drops the columns and
@@ -389,7 +390,8 @@ with who, what, when and the result, and shown under Action history.
 - Changeset 042 adds `PARALLEL_DYNAMIC_ANALYSIS` to `DSO_GLOBAL_SETTINGS` with 1 for the saved settings, so "Run the
   regression, smoke and performance tests and DAST at the same time" is ticked after the upgrade and the full and
   extended pipelines run the Dynamic analysis stage, the default of the library. A settings request without the new
-  field ticks it as well. Untick it to keep the tests and DAST one after another; a rollback drops the column.
+  field ticks it as well. Untick it to keep the tests and DAST one after another; a rollback drops the column. Since
+  changeset 059 the box is unticked by default and a request without the field leaves it unticked.
 - Changeset 043 adds `PLUGIN_REPOSITORIES_ENABLED`, `GRADLE_PLUGIN_REPOSITORY` and `MAVEN_PLUGIN_REPOSITORY` to
   `DSO_GLOBAL_SETTINGS`, with 1 and the Gradle and Maven plugin repositories of the BBH Nexus for the saved settings, so
   "Retry a Gradle or Maven step with these repositories when a plugin is missing" is ticked after the upgrade and the
@@ -445,6 +447,13 @@ with who, what, when and the result, and shown under Action history.
   built with `devSecOpsStepApi` may leave out. Every pipeline starts without one, so the release gate of such a
   pipeline waits for every step of its type, and renders as before; a request without `optionalSteps` saves a pipeline
   that leaves out no step. A rollback drops the column.
+- Changeset 059 sets `PARALLEL_STATIC_ANALYSIS` and `PARALLEL_DYNAMIC_ANALYSIS` of the saved Library defaults to 0,
+  because the pipelines run their stages one after another by default since 2026-12-09 and a tick stored before cannot
+  be told from the default of that time; tick the two boxes of *Speed* again to keep every job in parallel. It also
+  adds to `DSO_GLOBAL_SETTINGS` the columns of the block *Credentials from OIS* (`OIS_LOOKUP_ENABLED`,
+  `OIS_CERTIFICATE`, `OIS_LOOKUP_BY_ACCOUNT_NAME`, `OIS_CA_BUNDLE`, `OIS_INSECURE`, `OIS_CREDENTIALS`). They start
+  empty, which is read as the defaults of the library, so nothing is written to `platform.ois` until a value differs;
+  a request without the new fields saves those defaults. A rollback drops the six columns and leaves both flags at 0.
 - The separate flow *Create a pipeline step by step* (`/pipelines/new`) is gone; Self-service does what it did. The
   calls `POST /api/catalog/inspect-repo` and `POST /api/pipeline-setup/jenkins-job` (the read of an existing Jenkins
   job) are removed with it: `POST /api/pipeline-setup/sources` reads the sources, and

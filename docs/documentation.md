@@ -1260,13 +1260,42 @@ Admin, Library defaults holds the values every pipeline shares. A service that l
 | Liquibase database changes | Liquibase, the Oracle JDBC driver and utPLSQL-cli, the allowed databases and the Nexus repositories of the database packages |
 | GoldenFix defaults | Whether GoldenFix runs by default and the GoldenFix policy |
 
-A Jenkinsfile without a key does not read this page. The values written under `defaults` reach it through the copy the DevSecOps library keeps of them, which the DevSecOps team updates from "Shared settings sent to Jenkins (devsecops_config.yaml format)" before each library release. That copy leaves out `staticAnalysis.parallel` and `dynamicAnalysis.parallel`, so such a Jenkinsfile does not follow the boxes "Run unit tests, Nexus IQ, SAST and SonarQube at the same time" and "Run the regression, smoke and performance tests and DAST at the same time": it runs those stages at the same time, the default of the library, unless a service of its `devsecops_config.yaml` or the Jenkins environment says otherwise. The per-service servers and the Deployment defaults reach it in devsecops_config.yaml, once the file is downloaded and committed again. The values written to `platform`, such as the AppScan on Cloud URL of the scans, the scan client downloads, the proxy, the OIS host, the Nexus snapshot repository and the iOS build agent, never reach it: the library takes them from the environment of the Jenkins agent or uses its own.
+A Jenkinsfile without a key does not read this page. The values written under `defaults` reach it through the copy the DevSecOps library keeps of them, which the DevSecOps team updates from "Shared settings sent to Jenkins (devsecops_config.yaml format)" before each library release. That copy leaves out `staticAnalysis.parallel` and `dynamicAnalysis.parallel`, so such a Jenkinsfile does not follow the boxes "Run unit tests, Nexus IQ, SAST and SonarQube at the same time" and "Run the regression, smoke and performance tests and DAST at the same time": it runs those stages one after another, the default of the library, unless the build parameter `RUN_IN_PARALLEL` is ticked, a service or the `defaults` of its `devsecops_config.yaml` sets `staticAnalysis.parallel: true` or `dynamicAnalysis.parallel: true`, or the Jenkins environment says otherwise. The per-service servers and the Deployment defaults reach it in devsecops_config.yaml, once the file is downloaded and committed again. The values written to `platform`, such as the AppScan on Cloud URL of the scans, the scan client downloads, the proxy, the OIS host, the block "Credentials from OIS", the Nexus snapshot repository and the iOS build agent, never reach it: the library takes them from the environment of the Jenkins agent, from the optional `platform:` section of its own defaults, or uses its own.
 
 ### OIS host and scan client of HCL AppScan
 
-The block "HCL AppScan" in Tools and servers holds the two downloads of the scan client and the OIS host the pipelines fetch the proxy password from. The BBH seed sets SAClientUtil 8.0.1744 from the BBH Nexus and the OIS host `qcoisapi.bbh.com`, the values of the DevSecOps library since the corrections made at BBH on 2026-12-08. BBH changed the OIS host together with the API key of that call, and the library carries the new key.
+The block "HCL AppScan" in Tools and servers holds the two downloads of the scan client and the OIS host the pipelines fetch the proxy password and the credentials of the tools from. The BBH seed sets SAClientUtil 8.0.1744 from the BBH Nexus and the OIS host `qcoisapi.bbh.com`, the values of the DevSecOps library since the corrections made at BBH on 2026-12-08. BBH changed the OIS host together with the API key of that call, and the library carries the new key.
 
 An installation that saved its Library defaults before keeps what it stored, SAClientUtil 8.0.1646 and the OIS host `oisapi.bbh.com`. Every pipeline with a key runs with the stored values, because a value of OneView wins over the one of the library. The DevSecOps team enters the new values once and saves the page. The two downloads are required fields; the OIS host may stay empty, and the library then uses `qcoisapi.bbh.com`.
+
+### Credentials from OIS
+
+Every credential that the DevSecOps library itself hands to a tool is looked up in OIS (One Identity Safeguard) first, on the OIS host of the block "HCL AppScan": the AppScan on Cloud key, the SonarQube tokens of the calls the library makes, the Nexus IQ user of the policy report and of GoldenFix, the Nexus user of the release with Gradle, the Bitbucket user, the InfluxDB token and the database users of Liquibase. Only when OIS does not return a credential, the pipeline reads the Jenkins credential of the same ID, as before. Nothing has to be set for it: the credentials IDs stay where they are, in the services and on this page, and a job whose credentials are in Jenkins only keeps running with one more line in its console. The block "Credentials from OIS" in Tools and servers changes how the lookup works:
+
+| Field | Written as | What it does |
+|---|---|---|
+| Look the credentials up in OIS first | `platform.ois.enabled` | Ticked by default. Unticked, every credential is read from the Jenkins credentials only. |
+| A2A certificate | `platform.ois.certificate` | The base name of the certificate files of the library (`resources/a2a-certs/<name>.cert.pem`, `.key.pem` and `.keypsw`) the pipelines sign in to OIS with. Left empty, `PROXY_ASOCJenk`. Letters, digits, `.`, `_` and `-`, at most 100. |
+| CA file for OIS | `platform.ois.caBundle` | The path of a CA file on the agents for the request that lists the accounts of the certificate. Left empty, the trust store of the agent. |
+| Find an account by the name of the credentials ID | `platform.ois.lookupByAccountName` | Ticked by default: a credential without a line in "Credentials in OIS" is looked up among the accounts the certificate may retrieve, and the account named like the credentials ID is taken. Unticked, only the listed credentials are read from OIS. |
+| Do not check the certificate of OIS | `platform.ois.insecure` | Unticked by default. Ticked, the request that lists the accounts does not check the certificate of OIS; name a CA file instead where possible. |
+| Credentials in OIS | `platform.ois.credentials` | One Jenkins credentials ID per line, see below. |
+
+A line of "Credentials in OIS" is `<credentials ID> apiKey=<A2A key> account=<name> username=<user>` with any of the three, in any order, or `<credentials ID> off`:
+
+```text
+sonar-token apiKey=<A2A key of the account>
+nexusiqP account=svc_nexusiq username=svc_nexusiq
+influxdb-token off
+```
+
+- `apiKey` is the A2A key of the account in OIS; the password is read with it, without the list of the accounts. An A2A key is not a password: it names the account and works only together with the A2A certificate.
+- `account` is the name of the account in OIS when it is not the credentials ID, and `username` the user name handed to the tool. OIS returns a password and no user name, so a user and password credential with an `apiKey` needs a `username`.
+- `off` leaves that credential to Jenkins.
+
+The pipeline tries, for each credentials ID and in this order: the A2A key of its line, the account of that name, the Jenkins credentials. Its console says once per credential where it came from, for example "\[OIS\] sonar-token: read from OIS on qcoisapi.bbh.com (the A2A key of platform.ois.credentials)". A password that OIS returned is used; when the tool refuses it, the step fails and the Jenkins credential is not tried after it, so a wrong password in OIS is seen and not hidden. The Nexus IQ scan and the SonarQube analysis themselves, the checkout of the sources, the OpenShift token, the `.npmrc` file and the remote test jobs keep reading the Jenkins credentials, because Jenkins plugins read those by their ID, and so does every build on a Windows agent, as the lookup runs on Linux agents.
+
+OneView writes only what differs from the defaults of the library, so an installation that never opened the block sends no `platform.ois` and every credential is looked up by its name. A line that cannot be read, a credentials ID listed twice and more than 4000 bytes of lines are refused when the page is saved, with the line named. The lookup has not yet run against the OIS of BBH: until a pilot build on a BBH agent confirms it, a refusal of OIS costs one request per build and the Jenkins credentials are used.
 
 ### Node.js build defaults
 
@@ -1300,10 +1329,21 @@ The section "Liquibase database changes" gives every Liquibase service with data
 
 The pipelines run their stages in this order:
 1. **Build without tests**: the build artifact is compiled first, with the optional Node.js build as step 0.
-2. **Static analysis**: the full and security pipelines run the unit tests, Nexus IQ, SAST and SonarQube at the same time, as parallel branches. SAST compiles and queues its scans in a copy of the workspace, and SonarQube starts a service once the unit tests of the services of its source folder have written their coverage.
-3. **Dynamic analysis**: after the deployment to the lower test region, the full and extended pipelines run the regression, smoke and performance tests and DAST at the same time.
+2. **Static analysis**: the full and security pipelines run the unit tests, Nexus IQ, SAST and SonarQube one after another. On request they run at the same time, as parallel branches: SAST then compiles and queues its scans in a copy of the workspace, and SonarQube starts a service once the unit tests of the services of its source folder have written their coverage.
+3. **Dynamic analysis**: after the deployment to the lower test region, the full and extended pipelines run the regression, smoke and performance tests and DAST one after another, and on request at the same time.
 
-The block "Speed" in Scans and coverage provides two checkboxes, both ticked by default: "Run unit tests, Nexus IQ, SAST and SonarQube at the same time" (`staticAnalysis.parallel`) and "Run the regression, smoke and performance tests and DAST at the same time" (`dynamicAnalysis.parallel`). Unticked, those stages run one after another, as before. A Windows agent runs the static stages at the same time too: SAST in a copy outside the workspace, while the unit tests, Nexus IQ and SonarQube take turns on the workspace, as a .NET build there locks the files Nexus IQ scans. The Jenkins environment variables `DSO_STATIC_ANALYSIS_PARALLEL` and `DSO_DYNAMIC_ANALYSIS_PARALLEL`, when set to `true` or `false`, override the boxes, also in the node properties of one agent. The report of every run shows how long the stages took one after another and in parallel, and ends with the table "Manual Actions vs DevSecOps" and the time the run recovered. A Jenkinsfile without a key runs the stages at the same time unless a service sets `staticAnalysis.parallel: false` or `dynamicAnalysis.parallel: false` in `devsecops_config.yaml`.
+The block "Speed" in Scans and coverage provides two checkboxes, both unticked by default: "Run unit tests, Nexus IQ, SAST and SonarQube at the same time" (`staticAnalysis.parallel`) and "Run the regression, smoke and performance tests and DAST at the same time" (`dynamicAnalysis.parallel`). Unticked, those stages run one after another. Ticked, every job with a key runs the group at the same time; a Windows agent does so too: SAST in a copy outside the workspace, while the unit tests, Nexus IQ and SonarQube take turns on the workspace, as a .NET build there locks the files Nexus IQ scans.
+
+Four things can ask for the parallel run, and the first that is set decides:
+
+1. The Jenkins environment variables `DSO_STATIC_ANALYSIS_PARALLEL` and `DSO_DYNAMIC_ANALYSIS_PARALLEL`, when set to `true` or `false`, also in the node properties of one agent.
+2. `parallel: true` in a call of `devSecOpsStepApi.staticAnalysis` or `devSecOpsStepApi.dynamicAnalysis`, in a pipeline a team designs itself.
+3. The build parameter `RUN_IN_PARALLEL` of the job, ticked for one build. The full, security and extended pipelines of the library declare it, unticked.
+4. The two boxes of this block.
+
+In Jenkins a group that runs at the same time is the stage "Static analysis (in parallel)" or "Dynamic analysis (in parallel)" with one block for each of its branches, so that the view shows which of them runs, which has ended and which has failed; the stages of the other order are shown as skipped. The console says in one line which order the build took and what asked for it, and the report of the run names in its header what ran in parallel with what and marks those stages. The report ends with the table "Manual Actions vs DevSecOps" and the time the run recovered. A Jenkinsfile without a key runs the stages one after another unless the parameter is ticked, a variable is `true` or its `devsecops_config.yaml` sets `staticAnalysis.parallel: true` or `dynamicAnalysis.parallel: true`.
+
+Until 2026-12-09 both boxes were ticked by default. A stored tick cannot be told from that default, so the update of that day unticks both once ([changeset 059](#upgrade-note-changeset-059)); tick them again to keep every job in parallel.
 
 ### Which values follow later changes
 
@@ -2224,6 +2264,12 @@ The values of Tools and servers are written to `platform`, and the per-service v
 | Proxy port | `PROXY_PORT` | `platform.environment.PROXY_PORT` |
 | Proxy user | `PROXY_USER` | `platform.environment.PROXY_USER` |
 | OIS host | `platform.oisHost` | left empty, the library uses `qcoisapi.bbh.com` |
+| Look the credentials up in OIS first | `platform.ois.enabled` | written only when unticked, as `false` |
+| A2A certificate | `platform.ois.certificate` | written only when it is not `PROXY_ASOCJenk` |
+| CA file for OIS | `platform.ois.caBundle` | written only when filled in |
+| Find an account by the name of the credentials ID | `platform.ois.lookupByAccountName` | written only when unticked, as `false` |
+| Do not check the certificate of OIS | `platform.ois.insecure` | written only when ticked, as `true` |
+| Credentials in OIS | `platform.ois.credentials` | a map by credentials ID: the A2A key, a map of `apiKey`, `account` and `username`, or `false` for `off` |
 | SonarQube server URL | `tools.sonar.serverUrl` | per project |
 | SonarQube installation | `tools.sonar.installationName` | per project |
 | Nexus IQ server URL | `tools.nexusIq.serverUrl` | per project |
@@ -2251,8 +2297,8 @@ The values of Tools and servers are written to `platform`, and the per-service v
 | DAST: check for the report every | `dast.reportIntervalSec` | `defaults.dast.reportIntervalSec` |
 | Wait for the quality gate | `tools.sonar.qualityGate.waitForQualityGate` | `defaults.tools.sonar.qualityGate.waitForQualityGate` |
 | Longest wait (minutes) for the quality gate | `tools.sonar.qualityGate.timeoutMinutes` | `defaults.tools.sonar.qualityGate.timeoutMinutes` |
-| Run unit tests, Nexus IQ, SAST and SonarQube at the same time | `staticAnalysis.parallel` | `defaults.staticAnalysis.parallel`; ticked by default |
-| Run the regression, smoke and performance tests and DAST at the same time | `dynamicAnalysis.parallel` | `defaults.dynamicAnalysis.parallel`; ticked by default |
+| Run unit tests, Nexus IQ, SAST and SonarQube at the same time | `staticAnalysis.parallel` | `defaults.staticAnalysis.parallel`; unticked by default |
+| Run the regression, smoke and performance tests and DAST at the same time | `dynamicAnalysis.parallel` | `defaults.dynamicAnalysis.parallel`; unticked by default |
 | Release gate scans | `releaseGate.scanners` | written as `sast`, `sca`, `niq` and `dast` |
 | Also require the minimum line coverage | `releaseGate.requireCoverage` | `defaults.releaseGate.requireCoverage` |
 | Result file | `releaseGate.stateFile` | `defaults.releaseGate.stateFile`, fixed |
@@ -2352,7 +2398,7 @@ Every service starts with the Node.js build off and no catalogs, so every config
 
 ### Upgrade note: changeset 033
 
-Changeset `033-parallel-static-analysis` adds `PARALLEL_STATIC_ANALYSIS` (0 or 1, 1 by default) to `DSO_GLOBAL_SETTINGS`, with the check `CK_DSO_GLOBAL_PARALLEL_SCANS`. The saved settings get 1, so the box now named "Run unit tests, Nexus IQ, SAST and SonarQube at the same time" is ticked after the upgrade and the settings sent to Jenkins hold `defaults.staticAnalysis.parallel: true`. A library version without this order ignores the key. Untick the box before the next runs to keep the stages one after another. A rollback drops the column.
+Changeset `033-parallel-static-analysis` adds `PARALLEL_STATIC_ANALYSIS` (0 or 1, 1 by default) to `DSO_GLOBAL_SETTINGS`, with the check `CK_DSO_GLOBAL_PARALLEL_SCANS`. The saved settings get 1, so the box now named "Run unit tests, Nexus IQ, SAST and SonarQube at the same time" is ticked after the upgrade and the settings sent to Jenkins hold `defaults.staticAnalysis.parallel: true`. A library version without this order ignores the key. Untick the box before the next runs to keep the stages one after another. A rollback drops the column. Since [changeset 059](#upgrade-note-changeset-059) the box is unticked by default and the upgrade unticks it once.
 
 ### Upgrade note: changeset 034
 
@@ -2389,7 +2435,7 @@ Changeset 040 (`040-drop-service-appscan-key`) drops `APPSCAN_KEY_ID` and `APPSC
 
 ### Upgrade note: changeset 042
 
-Changeset `042-parallel-dynamic-analysis` adds `PARALLEL_DYNAMIC_ANALYSIS` (0 or 1, 1 by default) to `DSO_GLOBAL_SETTINGS`, with the check `CK_DSO_GLOBAL_PARALLEL_TESTS`. The saved settings get 1, so "Run the regression, smoke and performance tests and DAST at the same time" is ticked after the upgrade and the settings sent to Jenkins hold `defaults.dynamicAnalysis.parallel: true`, the default of the library. A request to `PUT /api/settings` without `scans.parallelDynamicAnalysis`, such as one of an older client, ticks the box. A library version without the Dynamic analysis stage ignores the key. Untick the box to keep the tests and DAST one after another. A rollback drops the column.
+Changeset `042-parallel-dynamic-analysis` adds `PARALLEL_DYNAMIC_ANALYSIS` (0 or 1, 1 by default) to `DSO_GLOBAL_SETTINGS`, with the check `CK_DSO_GLOBAL_PARALLEL_TESTS`. The saved settings get 1, so "Run the regression, smoke and performance tests and DAST at the same time" is ticked after the upgrade and the settings sent to Jenkins hold `defaults.dynamicAnalysis.parallel: true`, the default of the library. A request to `PUT /api/settings` without `scans.parallelDynamicAnalysis`, such as one of an older client, ticks the box. A library version without the Dynamic analysis stage ignores the key. Untick the box to keep the tests and DAST one after another. A rollback drops the column. Since [changeset 059](#upgrade-note-changeset-059) the box is unticked by default, the upgrade unticks it once, and a request without the field leaves it unticked.
 
 ### Upgrade note: changeset 043
 
@@ -2422,7 +2468,28 @@ The API of the services changes with it, and every request that worked before ke
 - `build.liquibase`, `unitTests.liquibase` and `appScan.liquibaseCompileCommand` are new, each a command with the fields of the other commands (`tasks`, `flags`, `directory`, `mavenHome`, `environment`, `label`, `returnStdout`). A request without them saves a service without steps, and `mavenHome` must stay empty.
 - The SonarScanner version moves from `flutter.sonarScannerVersion` to `sonar.sonarScannerVersion`. A request may still send it in the old place for a Flutter service: it fills `sonar.sonarScannerVersion` while that is empty, and a version in the new place wins. The old field of another build tool is ignored, because the portal never rendered it for one. A response of a Flutter service holds the version under `sonar` and, for the clients of the earlier API, under `flutter` as well, so that such a client, such as a OneView page opened before the upgrade, keeps the version when it saves the service; the old field of every other service is empty. To remove the version, a request leaves both places empty. A wrong version is reported at `sonar.sonarScannerVersion`, also when the request sent it in the old place.
 
+### Upgrade note: changeset 059
+
+Changeset `059-sequential-by-default-and-ois-credentials` does two things to `DSO_GLOBAL_SETTINGS`.
+
+- It sets `PARALLEL_STATIC_ANALYSIS` and `PARALLEL_DYNAMIC_ANALYSIS` of the saved settings to 0. The pipelines run their stages one after another by default since 2026-12-09, and a tick stored before cannot be told from the default of that time, so both boxes of the block "Speed" are unticked after the upgrade and the settings sent to Jenkins hold `defaults.staticAnalysis.parallel: false` and `defaults.dynamicAnalysis.parallel: false`. Tick the boxes again to keep every job with a key in parallel; one build runs in parallel with its build parameter `RUN_IN_PARALLEL`.
+- It adds the columns of the block "Credentials from OIS": `OIS_LOOKUP_ENABLED`, `OIS_LOOKUP_BY_ACCOUNT_NAME` and `OIS_INSECURE` (0 or 1), `OIS_CERTIFICATE`, `OIS_CA_BUNDLE` and `OIS_CREDENTIALS`. They start empty, which OneView reads as the defaults of the library: the lookup on, the certificate `PROXY_ASOCJenk`, the search by account name on, no CA file, the certificate of OIS checked and no listed credential. Nothing is written to `platform.ois` until a value differs from those defaults.
+
+The API of the Library defaults gets `platform.oisLookupEnabled`, `platform.oisCertificate`, `platform.oisLookupByAccountName`, `platform.oisCaBundle`, `platform.oisInsecure` and `platform.oisCredentials`; a request without them saves the defaults. A rollback drops the six columns with what they hold and leaves both flags at 0.
+
 ## 24. Troubleshooting
+
+### "line '<line>' ...: write <credentials ID> apiKey=<A2A key> account=<name> username=<user> with any of the three, or <credentials ID> off"
+
+A line of "Credentials in OIS" in the Library defaults cannot be read. A line starts with the Jenkins credentials ID, followed either by the word `off` or by one to three of `apiKey=<A2A key>`, `account=<name>` and `username=<user>`, each at most once and separated by spaces. The same message with "is listed twice" names a credentials ID that has two lines: keep one.
+
+### The stages run one after another although they ran at the same time before
+
+Since 2026-12-09 the pipelines run the unit tests, Nexus IQ, SAST and SonarQube, and the regression, smoke and performance tests and DAST, one after another by default, and the update of OneView of that day unticked both boxes of the block "Speed" in the Library defaults once. Tick the boxes to run every job with a key in parallel again, or tick the build parameter `RUN_IN_PARALLEL` of one build. The console of the build names the order it took and what asked for it in a line that starts with `[STATIC]` or `[DYNAMIC]`.
+
+### The console says "[OIS] <credentials ID>: ... the Jenkins credentials are used"
+
+OIS did not return that credential, and the pipeline read the Jenkins credential of the same ID, as before. The line names the reason: no A2A key and no account of that name among those the certificate may retrieve, a line with `off`, a Windows agent, or the lookup switched off. To read the credential from OIS, give its account the name of the credentials ID, or add a line to "Credentials in OIS" of the Library defaults with its A2A key or the name of its account.
 
 ### "Add service" stays disabled
 

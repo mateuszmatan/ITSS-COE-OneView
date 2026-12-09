@@ -59,9 +59,9 @@ defaults:
     maxHigh: 0
     maxMedium: 0
   staticAnalysis:
-    parallel: true
+    parallel: false
   dynamicAnalysis:
-    parallel: true
+    parallel: false
   tests:
     maxParallel: 20
   pluginRepositories:

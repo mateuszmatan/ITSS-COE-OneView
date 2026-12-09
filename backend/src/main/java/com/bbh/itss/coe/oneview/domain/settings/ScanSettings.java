@@ -13,8 +13,11 @@ public record ScanSettings(Integer coverageMinLine, Integer sastPrepareTimeoutMi
                            Boolean parallelDynamicAnalysis) {
 
     public ScanSettings {
+        if (parallelStaticAnalysis == null) {
+            parallelStaticAnalysis = false;
+        }
         if (parallelDynamicAnalysis == null) {
-            parallelDynamicAnalysis = true;
+            parallelDynamicAnalysis = false;
         }
     }
 
