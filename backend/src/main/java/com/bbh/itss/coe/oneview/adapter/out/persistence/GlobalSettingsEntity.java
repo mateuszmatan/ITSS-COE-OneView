@@ -1,6 +1,7 @@
 package com.bbh.itss.coe.oneview.adapter.out.persistence;
 
 import com.bbh.itss.coe.oneview.adapter.RecordMapper;
+import com.bbh.itss.coe.oneview.adapter.out.persistence.ServiceEntity.DotnetToolsEmbeddable;
 import com.bbh.itss.coe.oneview.adapter.out.persistence.ServiceEntity.GoldenFixPolicyEmbeddable;
 import com.bbh.itss.coe.oneview.domain.catalog.BuildTool;
 import com.bbh.itss.coe.oneview.domain.catalog.DeployTarget;
@@ -62,7 +63,8 @@ public class GlobalSettingsEntity extends SingletonEntity {
             @EmbeddedColumnNaming("RELEASE_GATE_%s") ReleaseGateSettingsEmbeddable releaseGate,
             ServiceDefaultsEmbeddable serviceDefaults,
             @EmbeddedColumnNaming("GOLDEN_FIX_%s") GoldenFixPolicyEmbeddable goldenFix,
-            @EmbeddedColumnNaming("DB_%s") DatabaseDefaultsEmbeddable database) {
+            @EmbeddedColumnNaming("DB_%s") DatabaseDefaultsEmbeddable database,
+            @EmbeddedColumnNaming("DOTNET_TOOL_%s") DotnetToolsEmbeddable dotnetTools) {
     }
 
     @Embeddable

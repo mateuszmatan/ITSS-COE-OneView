@@ -26,5 +26,8 @@ databaseChangeLog:
       file: oracle/049-release-delivery.sql
       relativeToChangelogFile: true
   - include:
+      file: oracle/058-dotnet-tools.sql
+      relativeToChangelogFile: true
+  - include:
       file: oracle/059-sequential-by-default-and-ois-credentials.sql
       relativeToChangelogFile: true

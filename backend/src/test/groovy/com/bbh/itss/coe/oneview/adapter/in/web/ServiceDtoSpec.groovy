@@ -35,6 +35,7 @@ import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.RELATIVE_FOLD
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.REPOSITORY_FILE_MESSAGE
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.REPOSITORY_PATH_MESSAGE
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.SHELL_SAFE_MESSAGE
+import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.TOOL_PATH_MESSAGE
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.URL_MESSAGE
 import static com.bbh.itss.coe.oneview.domain.catalog.BuildTool.MAVEN
 import static com.bbh.itss.coe.oneview.domain.catalog.DatabaseFormats.CHANGELOG_PATH_MESSAGE
@@ -151,6 +152,8 @@ class ServiceDtoSpec extends Specification {
         'a test job without time'     | [testJobs: [[stage: 'SMOKE', job: 'j', timeoutMinutes: 0]]]   || 'testJobs[0].timeoutMinutes'                    | 'must be greater than or equal to 1'
         'an SSH host with a space'    | [sshTargets: [RD: [host: 'rd host']]]                         || 'sshTargets[RD].host'                            | SHELL_SAFE_MESSAGE
         'a build path with a command' | [build: buildJson(buildPath: 'target/*.jar;rm')]              || 'build.buildPath'                                | SHELL_SAFE_MESSAGE
+        'a .NET tool without a folder' | [dotnetTools: [msbuild: 'MSBuild.exe']]                      || 'dotnetTools.msbuild'                            | TOOL_PATH_MESSAGE
+        'a .NET tool path in quotes'  | [dotnetTools: [dotnet: '"C:\\Program Files\\dotnet"']]         || 'dotnetTools.dotnet'                             | TOOL_PATH_MESSAGE
         'a Dockerfile with a space'   | [openShiftTargets: [RD: [dockerFilePath: 'my Dockerfile']]]   || 'openShiftTargets[RD].dockerFilePath'            | SHELL_SAFE_MESSAGE
         'a component without a name'  | [urbanCodeApplications: [[applicationName: 'C', components: [[:]]]]] || 'urbanCodeApplications[0].components[0].componentName' | 'must not be blank'
         'a DAST URL without http'     | [appScan: [applicationId: APP_ID, dastTargetUrl: 'ftp://x']]  || 'appScan.dastTargetUrl'                          | URL_MESSAGE
@@ -392,6 +395,22 @@ class ServiceDtoSpec extends Specification {
         expect:
         validator.validate(request(toJson(serviceJson(appScan: [applicationId: APP_ID,
                 clientPath: '\\SAClientUtil\\bin\\appscan.bat'])))).isEmpty()
+    }
+
+    def "the path of a .NET tool may be #description"() {
+        expect:
+        validator.validate(request(toJson(serviceJson(dotnetTools: [msbuild: path])))).isEmpty()
+
+        where:
+        description                              | path
+        'a folder on a Windows agent'            | 'C:\\Program Files\\Microsoft Visual Studio\\2022\\BuildTools\\MSBuild\\Current\\Bin'
+        'the file of the tool'                   | 'C:\\BuildTools\\MSBuild\\Current\\Bin\\MSBuild.exe'
+        'a folder on a Linux agent'              | '/usr/lib64/dotnet'
+        'a network share'                        | '\\\\build-tools\\msbuild\\bin'
+        'a folder under a Windows variable'      | '%ProgramFiles(x86)%\\Microsoft Visual Studio\\2019\\BuildTools\\MSBuild\\Current\\Bin'
+        'a folder under a variable of the agent' | '$DOTNET_ROOT/sdk'
+        'a folder under a variable in braces'    | '${TOOLS_HOME}/msbuild'
+        'left empty'                             | ''
     }
 
     static final Map DATABASE = databaseJson().database as Map

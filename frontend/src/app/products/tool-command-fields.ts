@@ -123,8 +123,8 @@ export function commandFields(
   const msbuild = tool === 'MSBUILD';
   const unitTests = path === 'tests.unitTests';
   const sonar = path === 'tools.sonar';
-  const dotnetSkip =
-    ' The Unit tests stage runs them only when the service sets a value under tests.unitTests, such as Test results, a Directory or Flags under Advanced settings, or a Liquibase step after the unit tests; with none set, it skips the unit tests.';
+  const dotnetRun =
+    ' The Unit tests stage runs them for every C# / .NET service, also for one that sets no value under tests.unitTests.';
   const toolName = dotnet ? 'dotnet' : liquibase ? 'liquibase' : maven ? 'maven' : 'gradle';
   const key = `${path}.${toolName}`;
   const taskKey = liquibase || dotnet ? 'commands' : maven ? 'goals' : 'tasks';
@@ -147,7 +147,7 @@ export function commandFields(
   const taskHelp = msbuild
     ? unitTests
       ? 'Optional full commands that replace the automatic MSBuild unit tests. Left empty, the library runs the test assemblies with vstest.console.exe (dotnet test for SDK-style projects without them).' +
-        dotnetSkip
+        dotnetRun
       : sonar
         ? 'Optional full commands that replace the build of the analysis. Left empty, the library wraps the .NET commands of the build in SonarScanner.MSBuild.exe begin and end, or, when those are empty too, its MSBuild build: NuGet.exe restore, then MSBuild.exe /t:Rebuild /p:Configuration=Release.'
         : path === 'asoc'
@@ -156,7 +156,7 @@ export function commandFields(
     : dotnet
       ? unitTests
         ? 'Optional full commands that replace the automatic .NET unit tests. Left empty, the library runs the tests of the mode it detects from the repository (dotnet test, vstest.console.exe or both, Cake or NUKE) with coverage.' +
-          dotnetSkip
+          dotnetRun
         : 'Optional full commands that replace the automatic .NET step. Left empty, the library detects the mode from the repository (dotnet SDK CLI, classic MSBuild + NuGet, hybrid, Cake or NUKE) and runs restore and build, or the SonarScanner for .NET begin/build/end.'
       : liquibase
         ? path === 'tools.sonar'

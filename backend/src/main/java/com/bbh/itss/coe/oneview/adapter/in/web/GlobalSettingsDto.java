@@ -76,7 +76,8 @@ public record GlobalSettingsDto(
         @NotNull @Valid ReleaseGateSettingsDto releaseGate,
         @NotNull @Valid ServiceDefaultsDto serviceDefaults,
         @NotNull @Valid ServiceDto.GoldenFixPolicyDto goldenFix,
-        @Valid DatabaseDefaultsDto database) {
+        @Valid DatabaseDefaultsDto database,
+        @Valid ServiceDto.DotnetToolsDto dotnetTools) {
 
     static GlobalSettingsDto from(GlobalSettings settings) {
         return RecordMapper.map(GlobalSettingsDto.class, settings, settings.values());

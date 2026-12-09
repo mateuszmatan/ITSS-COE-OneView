@@ -3,6 +3,7 @@ package com.bbh.itss.coe.oneview.adapter.out.persistence
 import com.bbh.itss.coe.oneview.domain.catalog.DatabaseSettings
 import com.bbh.itss.coe.oneview.domain.catalog.DatabaseTarget
 import com.bbh.itss.coe.oneview.domain.catalog.DatabaseTargetSettings
+import com.bbh.itss.coe.oneview.domain.catalog.DotnetTools
 import com.bbh.itss.coe.oneview.domain.catalog.MetricsSettings
 import com.bbh.itss.coe.oneview.domain.catalog.NexusDeliverySettings
 import com.bbh.itss.coe.oneview.domain.catalog.NodeBuildSettings
@@ -188,6 +189,25 @@ class ProductPersistenceAdapterSpec extends Specification {
                 GOLDEN_FIX_VERSION_CATALOGS FROM DSO_SERVICE WHERE ID = ?''', saved.services()[0].id()) ==
                 [NODE_ENABLED: 0, NODE_INSTALLATION_NAME: 'NodeJS-20', NODE_PATH: '/opt/node-20', NODE_NEXUS_IQ_SCAN: null,
                  GOLDEN_FIX_VERSION_CATALOGS: null]
+    }
+
+    def "the paths of the .NET tools of a service are stored in their columns and read back, and a service without them loads none"() {
+        given:
+        def tools = DotnetTools.builder().msbuild('C:\\BuildTools\\MSBuild\\Current\\Bin').nuget('C:\\tools\\nuget')
+                .sonarScanner('C:\\tools\\sonar-scanner-msbuild').build()
+
+        when:
+        def saved = adapter.save(Product.create(details(), [
+                new ServiceDraft(null, 'orders', null, settings(dotnetTools: tools)),
+                new ServiceDraft(null, 'gui', null, settings())], adapter))
+        entities.clear()
+
+        then:
+        adapter.load(saved.id()).get().services()*.settings()*.dotnetTools() == [tools, DotnetTools.NONE]
+        jdbc.queryForMap('''SELECT DOTNET_TOOL_DOTNET, DOTNET_TOOL_MSBUILD, DOTNET_TOOL_NUGET, DOTNET_TOOL_SONAR_SCANNER
+                FROM DSO_SERVICE WHERE ID = ?''', saved.services()[0].id()) ==
+                [DOTNET_TOOL_DOTNET: null, DOTNET_TOOL_MSBUILD: 'C:\\BuildTools\\MSBuild\\Current\\Bin',
+                 DOTNET_TOOL_NUGET: 'C:\\tools\\nuget', DOTNET_TOOL_SONAR_SCANNER: 'C:\\tools\\sonar-scanner-msbuild']
     }
 
     def "a Liquibase service with every database setting and three databases is stored and read back unchanged"() {

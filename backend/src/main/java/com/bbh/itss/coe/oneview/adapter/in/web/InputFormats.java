@@ -49,6 +49,10 @@ final class InputFormats {
     static final String ABSOLUTE_FOLDER = "^((/|[A-Za-z]:[/\\\\]|\\\\\\\\)[^'\"\\p{Cntrl}]*)?$";
     static final String ABSOLUTE_FOLDER_MESSAGE = "must be an absolute folder such as /opt/node-20 or"
             + " C:\\Program Files\\nodejs, without quotes";
+    static final String TOOL_PATH = "^((/|[A-Za-z]:[/\\\\]|\\\\\\\\|%[A-Za-z_][A-Za-z0-9_()]*%|\\$\\{?[A-Za-z_][A-Za-z0-9_]*}?)"
+            + "[^'\"\\p{Cntrl}]*)?$";
+    static final String TOOL_PATH_MESSAGE = "must be the absolute folder of the tool or its file, such as"
+            + " C:\\Program Files\\dotnet, %ProgramFiles%\\dotnet or /usr/lib64/dotnet, without quotes";
     static final String REPOSITORY_PATH = "^(?!/)(?!(.*/)?\\.\\.(/|$))[A-Za-z0-9._/*+@:=,~-]*$";
     static final String REPOSITORY_PATH_MESSAGE = "must be a path relative to the repository root such as"
             + " gradle/libs.versions.toml, with letters, digits and . _ / * + @ : = , ~ - only and no '..' folder";

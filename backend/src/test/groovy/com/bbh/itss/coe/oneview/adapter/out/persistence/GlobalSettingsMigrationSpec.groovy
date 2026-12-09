@@ -1,5 +1,6 @@
 package com.bbh.itss.coe.oneview.adapter.out.persistence
 
+import com.bbh.itss.coe.oneview.domain.catalog.DotnetTools
 import com.bbh.itss.coe.oneview.domain.settings.DatabaseDefaults
 import com.bbh.itss.coe.oneview.domain.settings.GlobalSettings
 import org.springframework.beans.factory.annotation.Autowired
@@ -308,6 +309,35 @@ class GlobalSettingsMigrationSpec extends MigrationSpecification {
 
         then:
         jdbc.queryForObject('SELECT DEFAULT_BUILD_TOOL FROM DSO_GLOBAL_SETTINGS', String) == 'LIQUIBASE'
+    }
+
+    def "058 adds the paths of the .NET build tools, empty for saved settings, and its rollback removes the columns of the settings and of the services"() {
+        given:
+        jdbc.execute('DROP ALL OBJECTS')
+        liquibase.update('')
+        settings.save(GlobalSettings.bbhDefaults())
+
+        when:
+        rollBackSince('058-')
+
+        then:
+        dotnetToolColumns('DSO_GLOBAL_SETTINGS') == []
+        dotnetToolColumns('DSO_SERVICE') == []
+
+        when:
+        liquibase.update('')
+
+        then:
+        settings.load().get().values().dotnetTools() == DotnetTools.NONE
+        dotnetToolColumns('DSO_GLOBAL_SETTINGS') == ['DOTNET_TOOL_DOTCOVER', 'DOTNET_TOOL_DOTNET', 'DOTNET_TOOL_MSBUILD',
+                                                     'DOTNET_TOOL_MSTEST', 'DOTNET_TOOL_NUGET', 'DOTNET_TOOL_NUNIT',
+                                                     'DOTNET_TOOL_OPENCOVER', 'DOTNET_TOOL_SONAR_SCANNER',
+                                                     'DOTNET_TOOL_VSTEST', 'DOTNET_TOOL_XUNIT']
+        dotnetToolColumns('DSO_SERVICE') == dotnetToolColumns('DSO_GLOBAL_SETTINGS')
+    }
+
+    private List<String> dotnetToolColumns(String table) {
+        columns(table).findAll { it.startsWith('DOTNET_TOOL_') }.sort()
     }
 
     private List<String> serviceReleaseColumns() {

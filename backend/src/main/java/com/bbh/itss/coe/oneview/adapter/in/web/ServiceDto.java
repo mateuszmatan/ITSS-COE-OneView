@@ -10,6 +10,7 @@ import com.bbh.itss.coe.oneview.domain.catalog.BuildTool;
 import com.bbh.itss.coe.oneview.domain.catalog.DatabaseSettings;
 import com.bbh.itss.coe.oneview.domain.catalog.DatabaseTarget;
 import com.bbh.itss.coe.oneview.domain.catalog.DatabaseTargetSettings;
+import com.bbh.itss.coe.oneview.domain.catalog.DotnetTools;
 import com.bbh.itss.coe.oneview.domain.catalog.DeployTarget;
 import com.bbh.itss.coe.oneview.domain.catalog.DeploymentSettings;
 import com.bbh.itss.coe.oneview.domain.catalog.FlutterPlatform;
@@ -80,6 +81,8 @@ import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.REPOSITORY_PA
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.REPOSITORY_PATH_MESSAGE;
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.SHELL_SAFE;
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.SHELL_SAFE_MESSAGE;
+import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.TOOL_PATH;
+import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.TOOL_PATH_MESSAGE;
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.URL;
 import static com.bbh.itss.coe.oneview.adapter.in.web.InputFormats.URL_MESSAGE;
 import static com.bbh.itss.coe.oneview.domain.catalog.DatabaseFormats.ABSOLUTE;
@@ -141,7 +144,8 @@ public record ServiceDto(
         @Valid MetricsSettingsDto metrics,
         @Valid FlutterSettingsDto flutter,
         @Valid DatabaseSettingsDto database,
-        Map<DatabaseTarget, @Valid DatabaseTargetDto> databaseTargets) {
+        Map<DatabaseTarget, @Valid DatabaseTargetDto> databaseTargets,
+        @Valid DotnetToolsDto dotnetTools) {
 
     static final String SCAN_NAME = "^([A-Za-z0-9._-]|\\$\\{GIT_BRANCH\\})*$";
     static final String SCAN_NAME_MESSAGE = "may contain letters, digits, '.', '_', '-' and the placeholder"
@@ -278,6 +282,20 @@ public record ServiceDto(
             @Size(max = 500) @Pattern(regexp = NO_QUOTES, message = NO_QUOTES_MESSAGE) String nugetPackagePattern,
             Boolean useProjectVersion)
             implements Mirrors<NexusDeliverySettings> {
+    }
+
+    public record DotnetToolsDto(
+            @Size(max = 500) @Pattern(regexp = TOOL_PATH, message = TOOL_PATH_MESSAGE) String dotnet,
+            @Size(max = 500) @Pattern(regexp = TOOL_PATH, message = TOOL_PATH_MESSAGE) String msbuild,
+            @Size(max = 500) @Pattern(regexp = TOOL_PATH, message = TOOL_PATH_MESSAGE) String nuget,
+            @Size(max = 500) @Pattern(regexp = TOOL_PATH, message = TOOL_PATH_MESSAGE) String vstest,
+            @Size(max = 500) @Pattern(regexp = TOOL_PATH, message = TOOL_PATH_MESSAGE) String mstest,
+            @Size(max = 500) @Pattern(regexp = TOOL_PATH, message = TOOL_PATH_MESSAGE) String nunit,
+            @Size(max = 500) @Pattern(regexp = TOOL_PATH, message = TOOL_PATH_MESSAGE) String xunit,
+            @Size(max = 500) @Pattern(regexp = TOOL_PATH, message = TOOL_PATH_MESSAGE) String opencover,
+            @Size(max = 500) @Pattern(regexp = TOOL_PATH, message = TOOL_PATH_MESSAGE) String dotcover,
+            @Size(max = 500) @Pattern(regexp = TOOL_PATH, message = TOOL_PATH_MESSAGE) String sonarScanner)
+            implements Mirrors<DotnetTools> {
     }
 
     public record NodeBuildSettingsDto(

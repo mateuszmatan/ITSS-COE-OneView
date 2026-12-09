@@ -14,6 +14,7 @@ import com.bbh.itss.coe.oneview.domain.catalog.MetricsSettings
 import com.bbh.itss.coe.oneview.domain.catalog.NexusDeliverySettings
 import com.bbh.itss.coe.oneview.domain.catalog.NexusIqApplication
 import com.bbh.itss.coe.oneview.domain.catalog.NexusIqSettings
+import com.bbh.itss.coe.oneview.domain.catalog.DotnetTools
 import com.bbh.itss.coe.oneview.domain.catalog.NodeBuildSettings
 import com.bbh.itss.coe.oneview.domain.catalog.OpenShiftTarget
 import com.bbh.itss.coe.oneview.domain.catalog.Product
@@ -142,6 +143,7 @@ final class Fixtures {
                 .metrics(args.metrics as MetricsSettings).flutter(args.flutter as FlutterSettings)
                 .database(args.database as DatabaseSettings)
                 .databaseTargets(args.databaseTargets as Map<DatabaseTarget, DatabaseTargetSettings>)
+                .dotnetTools(args.dotnetTools as DotnetTools)
                 .build()
     }
 

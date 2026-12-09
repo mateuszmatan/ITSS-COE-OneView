@@ -1,7 +1,10 @@
 --liquibase formatted sql
 
---changeset oneview:059-sequential-by-default-and-ois-credentials dbms:oracle,h2
+--changeset oneview:059-sequential-by-default dbms:oracle,h2
 UPDATE DSO_GLOBAL_SETTINGS SET PARALLEL_STATIC_ANALYSIS = 0, PARALLEL_DYNAMIC_ANALYSIS = 0;
+--rollback empty
+
+--changeset oneview:059-ois-credentials dbms:oracle,h2
 ALTER TABLE DSO_GLOBAL_SETTINGS ADD (
     OIS_LOOKUP_ENABLED         NUMBER(1),
     OIS_CERTIFICATE            VARCHAR2(100),

@@ -210,8 +210,13 @@ check "build: a run that changes a committed file fails, with the diff in build/
 git -C "$B" checkout -q -- ci/build.sh
 
 SHARED="TODO.md docs/MANAGEMENT_OVERVIEW.md docs/USER_GUIDE_PORTAL.md docs/USER_GUIDE_PORTAL.html
-docs/USER_GUIDE_WITHOUT_PORTAL.md docs/USER_GUIDE_WITHOUT_PORTAL.html tools/render-user-guides.sh
-tools/render_doc.py tools/requirements-docs.txt tools/check-shared-files.sh"
+docs/USER_GUIDE_WITHOUT_PORTAL.md docs/USER_GUIDE_WITHOUT_PORTAL.html docs/INTEGRATION_GUIDE.md
+docs/INTEGRATION_GUIDE.html tools/render-user-guides.sh tools/render_doc.py tools/requirements-docs.txt
+tools/integration-diagrams.py tools/check-shared-files.sh"
+for diagram in overview security-pipeline extended-pipeline full-pipeline sast-scanning-pipeline nexus-iq-goldenfix-pipeline \
+  own-pipeline-with-portal own-pipeline-without-portal; do
+  SHARED="$SHARED docs/diagrams/integration-$diagram.svg"
+done
 DATABASE="database-product-config.yaml database-gradle-product-config.yaml database-maven-product-config.yaml"
 S="$T/shared"
 copy_ci "$S"
@@ -228,7 +233,7 @@ for file in $DATABASE; do
   cp "$ROOT/backend/src/regressionTest/resources/regression/$file" "$T/main/test/fixtures/database/oneview/$file"
 done
 if bash "$S/tools/render-user-guides.sh" > /dev/null 2>&1; then
-  for page in docs/USER_GUIDE_PORTAL.html docs/USER_GUIDE_WITHOUT_PORTAL.html; do
+  for page in docs/USER_GUIDE_PORTAL.html docs/USER_GUIDE_WITHOUT_PORTAL.html docs/INTEGRATION_GUIDE.html; do
     cp "$S/$page" "$T/wp/$page"
     cp "$S/$page" "$T/main/$page"
   done
@@ -236,7 +241,7 @@ fi
 bash "$S/ci/shared-files.sh" "$T/wp" "$T/main" > "$T/s1.log" 2>&1
 status=$?
 check "shared files: the same files in OneView and both library branches pass, with JUnit" \
-  "$([ $status = 0 ] && has "$T/s1.log" 'SHARED FILES CHECK PASSED' && has "$S/build/ci/junit/shared-files.xml" 'failures="0"' && [ "$(grep -c '<testcase ' "$S/build/ci/junit/shared-files.xml")" -ge 23 ] && echo 0)" "$(cat "$T/s1.log")"
+  "$([ $status = 0 ] && has "$T/s1.log" 'SHARED FILES CHECK PASSED' && has "$S/build/ci/junit/shared-files.xml" 'failures="0"' && [ "$(grep -c '<testcase ' "$S/build/ci/junit/shared-files.xml")" -ge 45 ] && echo 0)" "$(cat "$T/s1.log")"
 echo "a change" >> "$T/main/TODO.md"
 bash "$S/ci/shared-files.sh" "$T/wp" "$T/main" > "$T/s2.log" 2>&1
 status=$?

@@ -277,6 +277,55 @@ describe('toSettingsRequest', () => {
   });
 });
 
+describe('Library defaults of the .NET build tools', () => {
+  const NONE = {
+    dotnet: null,
+    msbuild: null,
+    nuget: null,
+    vstest: null,
+    mstest: null,
+    nunit: null,
+    xunit: null,
+    opencover: null,
+    dotcover: null,
+    sonarScanner: null,
+  };
+
+  it('sends no block while every path is empty, as before', () => {
+    const form = createSettingsForm(globalSettings());
+
+    expect(form.controls.dotnetTools.valid).toBe(true);
+    expect(toSettingsRequest(form, 4)).not.toHaveProperty('dotnetTools');
+  });
+
+  it('sends the block once a path is set, trimmed, and round-trips the stored one', () => {
+    const form = createSettingsForm(globalSettings());
+    form.controls.dotnetTools.patchValue({
+      dotnet: ' C:\\Program Files\\dotnet ',
+      sonarScanner: '%ProgramFiles%\\sonar-scanner-msbuild',
+    });
+
+    const sent = toSettingsRequest(form, 4).dotnetTools;
+
+    expect(sent).toEqual({
+      ...NONE,
+      dotnet: 'C:\\Program Files\\dotnet',
+      sonarScanner: '%ProgramFiles%\\sonar-scanner-msbuild',
+    });
+    expect(
+      toSettingsRequest(createSettingsForm(globalSettings({ dotnetTools: sent })), 4).dotnetTools,
+    ).toEqual(sent);
+  });
+
+  it('refuses a tool name without a folder and names the section', () => {
+    const form = createSettingsForm(globalSettings());
+    form.controls.dotnetTools.controls.msbuild.setValue('MSBuild.exe');
+
+    expect(form.controls.dotnetTools.controls.msbuild.hasError('pattern')).toBe(true);
+    expect(firstInvalidSection(form)).toBe('dotnetTools');
+  });
+});
+
 describe('Library defaults of Liquibase database changes', () => {
   const NONE = {
     liquibaseHome: null,

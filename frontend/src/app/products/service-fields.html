@@ -103,6 +103,17 @@
                   [step]="true"
                 />
               }
+              @if (dotnet()) {
+                <h4 class="sub-heading span-12">.NET build tools <code>build.dotnet</code></h4>
+                <p class="note span-12">
+                  Where the agent holds the .NET tools of this service, for an agent whose tools are
+                  not on PATH or in the usual folders. A path is the folder of the tool or its file.
+                  Left empty, the stage uses the path of the Library defaults, and without one the
+                  tool it finds on the agent. A path that is not on the agent does not stop the
+                  build: the log names it and the next of the three is tried.
+                </p>
+                <ov-fields [group]="f.controls.dotnetTools" [fields]="dotnetToolFields()" />
+              }
               @if (buildsNode()) {
                 <h4 class="sub-heading span-12">Node.js build</h4>
                 <ov-fields [group]="node" [fields]="nodeOptions()" />
@@ -197,9 +208,8 @@
                 tests, for example validate or status. A failure of the step does not stop the
                 pipeline: the stage turns orange and the build unstable. Left empty, no step runs.
                 @if (dotnet()) {
-                  The step is a unit test setting, so the Unit tests stage no longer skips the .NET
-                  unit tests: it runs the .NET commands above, or the automatic tests while they are
-                  empty.
+                  The .NET unit tests run before it: the .NET commands above, or the automatic tests
+                  while they are empty.
                 } @else {
                   The step is a unit test setting, so it needs the test tasks or goals above.
                 }

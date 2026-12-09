@@ -1,5 +1,6 @@
 package com.bbh.itss.coe.oneview.adapter.out.persistence
 
+import com.bbh.itss.coe.oneview.domain.catalog.DotnetTools
 import com.bbh.itss.coe.oneview.domain.settings.DatabaseDefaults
 import com.bbh.itss.coe.oneview.domain.settings.GlobalSettings
 import com.bbh.itss.coe.oneview.domain.settings.SeverityLimits
@@ -101,6 +102,30 @@ class GlobalSettingsPersistenceAdapterSpec extends Specification {
         adapter.load().get().values().database() == DatabaseDefaults.NONE
         jdbc.queryForMap('SELECT DB_LIQUIBASE_HOME, DB_ALLOWED_TARGETS FROM DSO_GLOBAL_SETTINGS') ==
                 [DB_LIQUIBASE_HOME: null, DB_ALLOWED_TARGETS: null]
+    }
+
+    def "the .NET build tools of the Library defaults are stored and read back, and emptied tools load as none"() {
+        given:
+        def tools = DotnetTools.builder().dotnet('C:\\Program Files\\dotnet').sonarScanner('C:\\tools\\sonar-scanner-msbuild').build()
+        def stored = adapter.save(GlobalSettings.bbhDefaults())
+
+        expect:
+        stored.values().dotnetTools() == DotnetTools.NONE
+
+        when:
+        def saved = adapter.save(stored.change(stored.version(), copy(bbh, dotnetTools: tools)))
+
+        then:
+        adapter.load().get().values().dotnetTools() == tools
+        jdbc.queryForMap('SELECT DOTNET_TOOL_DOTNET, DOTNET_TOOL_MSBUILD, DOTNET_TOOL_SONAR_SCANNER FROM DSO_GLOBAL_SETTINGS') ==
+                [DOTNET_TOOL_DOTNET: 'C:\\Program Files\\dotnet', DOTNET_TOOL_MSBUILD: null,
+                 DOTNET_TOOL_SONAR_SCANNER: 'C:\\tools\\sonar-scanner-msbuild']
+
+        when:
+        adapter.save(saved.change(saved.version(), bbh))
+
+        then:
+        adapter.load().get().values().dotnetTools() == DotnetTools.NONE
     }
 
     def "settings read at another version than the stored one are not written"() {

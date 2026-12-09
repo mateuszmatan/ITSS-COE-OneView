@@ -163,7 +163,13 @@ public class ServiceEntity extends AuditedEntity {
             VersionCatalogRepoEmbeddable versionCatalogRepo,
             MetricsSettingsEmbeddable metrics,
             @EmbeddedColumnNaming("FLUTTER_%s") FlutterSettingsEmbeddable flutter,
-            @EmbeddedColumnNaming("DB_%s") DatabaseSettingsEmbeddable database) {
+            @EmbeddedColumnNaming("DB_%s") DatabaseSettingsEmbeddable database,
+            @EmbeddedColumnNaming("DOTNET_TOOL_%s") DotnetToolsEmbeddable dotnetTools) {
+    }
+
+    @Embeddable
+    public record DotnetToolsEmbeddable(String dotnet, String msbuild, String nuget, String vstest, String mstest,
+            String nunit, String xunit, String opencover, String dotcover, String sonarScanner) {
     }
 
     @Embeddable

@@ -408,7 +408,9 @@ describe('ServiceFields', () => {
       expect(helpOf(field('.NET commands'))).toContain(
         'runs the test assemblies with vstest.console.exe',
       );
-      expect(helpOf(field('.NET commands'))).toContain('with none set, it skips the unit tests');
+      expect(helpOf(field('.NET commands'))).toContain(
+        'also for one that sets no value under tests.unitTests',
+      );
 
       await open('SonarQube');
 
@@ -433,7 +435,9 @@ describe('ServiceFields', () => {
 
       await open('Unit tests and coverage');
 
-      expect(helpOf(field('.NET commands'))).toContain('with none set, it skips the unit tests');
+      expect(helpOf(field('.NET commands'))).toContain(
+        'also for one that sets no value under tests.unitTests',
+      );
     });
 
     it('tells a service in a subfolder of its repository where to give that folder', async () => {
@@ -1624,6 +1628,97 @@ describe('ServiceFields', () => {
     });
   });
 
+  describe('.NET build tools', () => {
+    const HEADING = '.NET build tools build.dotnet';
+    const LABELS = [
+      '.NET SDK',
+      'MSBuild',
+      'NuGet',
+      'VSTest',
+      'MSTest',
+      'NUnit console',
+      'xUnit console',
+      'OpenCover',
+      'dotCover',
+      'SonarScanner for .NET Framework',
+    ];
+    const NO_TOOLS = {
+      dotnet: null,
+      msbuild: null,
+      nuget: null,
+      vstest: null,
+      mstest: null,
+      nunit: null,
+      xunit: null,
+      opencover: null,
+      dotcover: null,
+      sonarScanner: null,
+    };
+    const headings = () => [...pane().querySelectorAll('ov-advanced-settings h4')].map(text);
+    const hintOf = (label: string) => text(fieldOf(pane(), label)?.querySelector('ov-hint'));
+
+    it.each<BuildTool>(['DOTNET', 'MSBUILD'])(
+      'offers a %s service the path of every tool under Advanced settings of Build, with its key and the Library default',
+      async (tool) => {
+        await render(
+          service({ build: { ...service().build, tool } }),
+          globalSettings({
+            dotnetTools: { ...NO_TOOLS, msbuild: 'C:\\BuildTools\\MSBuild\\Current\\Bin' },
+          }),
+        );
+        await open('Build');
+
+        expect(headings()).toContain(HEADING);
+        expect(text(pane().querySelector('ov-advanced-settings .panel-description'))).toBe(
+          'Source folder, build command options, Liquibase step and .NET build tools',
+        );
+        for (const label of LABELS) {
+          expect(fieldOf(pane(), label)?.closest('ov-advanced-settings'), label).not.toBeNull();
+          expect(helpOf(fieldOf(pane(), label)!), label).toContain(
+            'on the agent, or the file itself.',
+          );
+        }
+        expect(hintOf('.NET SDK')).toBe('Left empty: found on the agent · build.dotnet.dotnetPath');
+        expect(hintOf('SonarScanner for .NET Framework')).toBe(
+          'Left empty: found on the agent · build.dotnet.sonarScannerPath',
+        );
+        expect(hintOf('MSBuild')).toBe(
+          'Library default: C:\\BuildTools\\MSBuild\\Current\\Bin · build.dotnet.msbuildPath',
+        );
+        expect(inputOf(pane(), 'MSBuild').placeholder).toBe(
+          'C:\\BuildTools\\MSBuild\\Current\\Bin',
+        );
+        expect(inputOf(pane(), '.NET SDK').placeholder).toBe('C:\\Program Files\\dotnet');
+      },
+    );
+
+    it('explains a path that is no folder and names the field among those that need input', async () => {
+      await render(service({ build: { ...service().build, tool: 'MSBUILD' } }));
+      await open('Build');
+
+      form.controls.dotnetTools.controls.msbuild.setValue('MSBuild.exe');
+      form.markAllAsTouched();
+      fixture.componentRef.setInput('submitted', true);
+      await fixture.whenStable();
+
+      expect(text(fieldOf(pane(), 'MSBuild')?.querySelector('ov-error'))).toBe(
+        'The absolute folder of the tool or its file, such as C:\\Program Files\\dotnet, %ProgramFiles%\\dotnet or /usr/lib64/dotnet, without quotes',
+      );
+      expect(
+        fixture.componentInstance.missing().map(({ section, label }) => `${section}: ${label}`),
+      ).toContain('build: MSBuild');
+    });
+
+    it('shows a Gradle service no .NET build tools', async () => {
+      await render();
+      await open('Build');
+
+      expect(headings()).not.toContain(HEADING);
+      expect(fieldOf(pane(), 'MSBuild')).toBeNull();
+      expect(form.controls.dotnetTools.disabled).toBe(true);
+    });
+  });
+
   describe('Liquibase steps', () => {
     const headings = () => [...pane().querySelectorAll('ov-advanced-settings h4')].map(text);
     const steps = () => headings().filter((heading) => heading.startsWith('Liquibase step'));
@@ -1688,7 +1783,7 @@ describe('ServiceFields', () => {
 
       expect(steps()).toEqual(['Liquibase step after the unit tests tests.unitTests.liquibase']);
       expect(notes().join(' ')).toContain(
-        'so the Unit tests stage no longer skips the .NET unit tests: it runs the .NET commands above, or the automatic tests while they are empty.',
+        'The .NET unit tests run before it: the .NET commands above, or the automatic tests while they are empty.',
       );
     });
 

@@ -1105,6 +1105,110 @@ describe('Node.js build', () => {
   });
 });
 
+describe('.NET build tools', () => {
+  const NONE = {
+    dotnet: null,
+    msbuild: null,
+    nuget: null,
+    vstest: null,
+    mstest: null,
+    nunit: null,
+    xunit: null,
+    opencover: null,
+    dotcover: null,
+    sonarScanner: null,
+  };
+  const dotnetService = (tool: BuildTool, overrides: Partial<Service> = {}) =>
+    service({ build: { ...service().build, tool }, ...overrides });
+
+  it.each<BuildTool>(['DOTNET', 'MSBUILD'])(
+    'offers a %s service a path for every tool, all empty and sent as nothing',
+    (tool) => {
+      const form = createServiceForm(dotnetService(tool));
+
+      expect(form.controls.dotnetTools.enabled).toBe(true);
+      expect(form.getRawValue().dotnetTools).toEqual({
+        dotnet: '',
+        msbuild: '',
+        nuget: '',
+        vstest: '',
+        mstest: '',
+        nunit: '',
+        xunit: '',
+        opencover: '',
+        dotcover: '',
+        sonarScanner: '',
+      });
+      expect(toServiceRequest(form)).not.toHaveProperty('dotnetTools');
+    },
+  );
+
+  it('sends the paths that are set, trimmed, and round-trips the stored ones', () => {
+    const form = createServiceForm(dotnetService('MSBUILD'));
+    form.controls.dotnetTools.patchValue({
+      msbuild: ' C:\\BuildTools\\MSBuild\\Current\\Bin ',
+      nuget: 'C:\\tools\\nuget\\nuget.exe',
+    });
+
+    const sent = toServiceRequest(form).dotnetTools;
+
+    expect(sent).toEqual({
+      ...NONE,
+      msbuild: 'C:\\BuildTools\\MSBuild\\Current\\Bin',
+      nuget: 'C:\\tools\\nuget\\nuget.exe',
+    });
+    expect(
+      toServiceRequest(createServiceForm(dotnetService('MSBUILD', { dotnetTools: sent })))
+        .dotnetTools,
+    ).toEqual(sent);
+  });
+
+  it('takes a folder, a file or a path under a variable of the agent and refuses a name or quotes', () => {
+    const tools = createServiceForm(dotnetService('DOTNET')).controls.dotnetTools.controls;
+
+    for (const path of [
+      'C:\\Program Files\\dotnet',
+      'C:\\Program Files\\dotnet\\dotnet.exe',
+      '/usr/lib64/dotnet',
+      '\\\\build-tools\\dotnet',
+      '%ProgramFiles(x86)%\\dotnet',
+      '$DOTNET_ROOT/sdk',
+      '${TOOLS_HOME}/dotnet',
+    ]) {
+      tools.dotnet.setValue(path);
+      expect(tools.dotnet.valid, path).toBe(true);
+    }
+    for (const path of ['dotnet', 'tools\\dotnet', '"C:\\Program Files\\dotnet"', "/opt/it's"]) {
+      tools.dotnet.setValue(path);
+      expect(tools.dotnet.hasError('pattern'), path).toBe(true);
+    }
+    tools.dotnet.setValue(`/opt/${'x'.repeat(500)}`);
+    expect(tools.dotnet.hasError('maxlength')).toBe(true);
+  });
+
+  it('marks the Build section while a path is wrong', () => {
+    const form = createServiceForm(dotnetService('DOTNET'));
+    form.controls.dotnetTools.controls.vstest.setValue('vstest.console.exe');
+
+    expect(firstInvalidSection(form)).toBe('build');
+  });
+
+  it('keeps the paths out of a service of another build tool', () => {
+    const stored = { ...NONE, dotnet: 'C:\\Program Files\\dotnet' };
+    const form = createServiceForm(dotnetService('DOTNET', { dotnetTools: stored }));
+
+    form.controls.build.controls.tool.setValue('GRADLE');
+
+    expect(form.controls.dotnetTools.disabled).toBe(true);
+    expect(toServiceRequest(form)).not.toHaveProperty('dotnetTools');
+
+    form.controls.build.controls.tool.setValue('MSBUILD');
+
+    expect(form.controls.dotnetTools.enabled).toBe(true);
+    expect(toServiceRequest(form).dotnetTools).toEqual(stored);
+  });
+});
+
 describe('relativePath', () => {
   it.each([
     [' ./frontend/ ', 'frontend'],

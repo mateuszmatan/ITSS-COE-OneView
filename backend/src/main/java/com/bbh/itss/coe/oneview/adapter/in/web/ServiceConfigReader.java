@@ -212,6 +212,8 @@ final class ServiceConfigReader {
     private static final String PROJECT_VERSION = "delivery.useProjectVersion";
     private static final String STOP_ON_TEST_FAILURE = "tests.unitTests.failPipelineOnTestFailure";
     private static final List<BuildTool> BLOCK_TOOLS = List.of(GRADLE, MAVEN, LIQUIBASE, DOTNET, MSBUILD);
+    private static final List<String> DOTNET_TOOLS = List.of("dotnet", "msbuild", "nuget", "vstest", "mstest", "nunit",
+            "xunit", "opencover", "dotcover", "sonarScanner");
     private static final String DOTNET_BLOCK = "imported as %s.dotnet: the library reads %s.dotnet for buildTool"
             + " dotnet and msbuild alike";
     private static final List<Block> COMMAND_BLOCKS = List.of(new Block("build", "build.command"),
@@ -361,6 +363,9 @@ final class ServiceConfigReader {
             project.note("build.node.enabled", database ? NODE_WITH_DATABASE : NODE_WITH_FLUTTER);
         }
         readCommands(project, tool, database ? DATABASE_BLOCKS : COMMAND_BLOCKS, request);
+        if (BuildTool.dotnet(tool)) {
+            readDotnetTools(project, request);
+        }
         if (!database) {
             readDelivery(project, target, tool, request);
             request.set("urbanCodeApplications", project.entries("deploy.vm.dod.applications", null, null).stream()
@@ -460,6 +465,22 @@ final class ServiceConfigReader {
         }
         if (BuildTool.scripted(tool)) {
             readScripted(project, tool, request);
+        }
+    }
+
+    private static void readDotnetTools(ConfigInput project, ConfigTree request) {
+        for (String name : DOTNET_TOOLS) {
+            String key = name + "Path";
+            List<String> build = List.of("build.dotnet." + key, "build.msbuild." + key);
+            List<String> tests = List.of("tests.unitTests.dotnet." + key, "tests.unitTests.msbuild." + key);
+            List<List<String>> keys = switch (name) {
+                case "dotnet" -> List.of(build, tests, List.of("tools.sonar.dotnet.dotnetPath"));
+                case "msbuild", "nuget" -> List.of(build);
+                case "sonarScanner" -> List.of(List.of("tools.sonar.sonarScannerMsbuildPath",
+                        "tools.sonar.dotnet.scannerPath", "tools.sonar.dotnet.sonarScannerPath"), build);
+                default -> List.of(tests, build);
+            };
+            readFirst(project, keys.stream().flatMap(List::stream).toList(), "dotnetTools." + name, TEXT, request);
         }
     }
 
