@@ -3,7 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { MonitoringApi } from '../core/api';
 import { PipelineHealth, RunResult, pipelineTypeLabel } from '../core/models';
-import { MONITORING, adminProduct, monitoringPipeline } from '../core/sections';
+import { MONITORING, SELF_SERVICE, adminProduct, monitoringPipeline } from '../core/sections';
 import { BuildLink } from '../shared/build-link';
 import { CountedPipe, RelativeTimePipe, formatDuration } from '@common/shared/formatting';
 import { RUN_LOOK, StatusChip } from '../shared/status-chip';
@@ -56,6 +56,7 @@ export class ProductMonitoringPage {
 
   protected readonly section = MONITORING;
   protected readonly adminProduct = adminProduct;
+  protected readonly selfService = SELF_SERVICE;
   protected readonly monitoringPipeline = monitoringPipeline;
   protected readonly typeLabel = pipelineTypeLabel;
   protected readonly pipelineId = (health: PipelineHealth) => health.pipeline.id;

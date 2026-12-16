@@ -61,8 +61,16 @@
         @if (p.pipelines.length === 0) {
           <div class="empty-state">
             <h3>No pipelines yet</h3>
-            <p>Add pipelines to the services of {{ p.name }} to see their results here.</p>
-            <a class="btn btn-primary" [routerLink]="adminProduct(p.productId)">Add pipelines</a>
+            <p>
+              Add pipelines to the services of {{ p.name }} in {{ selfService.label }} to see their
+              results here.
+            </p>
+            <a
+              class="btn btn-primary"
+              [routerLink]="selfService.path"
+              [queryParams]="{ product: p.productId }"
+              >Add services and pipelines</a
+            >
           </div>
         } @else {
           <ov-grid

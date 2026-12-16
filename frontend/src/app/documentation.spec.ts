@@ -11,9 +11,8 @@ import {
   department,
   globalSettings,
   nodeBuild,
+  pipeline,
   service,
-  servicePipelines,
-  serviceTemplate,
 } from './testing/fixtures';
 import { answerAutomations } from './testing/automations';
 import { GoldenFixFields } from './products/golden-fix-fields';
@@ -189,13 +188,14 @@ describe('docs/documentation.md', () => {
   });
 
   it('names every devsecops_config.yaml key of a product and its pipelines', async () => {
+    const data = { pipeline: pipeline() };
     TestBed.configureTestingModule({
       imports: [ProductEditor, PipelineDialog],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: DIALOG_DATA, useValue: { service: servicePipelines({ pipelines: [] }) } },
+        { provide: DIALOG_DATA, useValue: data },
         { provide: DialogRef, useValue: { close: vi.fn() } },
       ],
     });
@@ -207,26 +207,27 @@ describe('docs/documentation.md', () => {
     } as unknown as DialogRef<unknown>);
     await settle(editor);
     http.expectOne('/api/departments').flush([department()]);
-    http.expectOne('/api/settings').flush(globalSettings());
-    http.expectOne('/api/service-template').flush(serviceTemplate());
     http
       .expectOne((request) => request.url === '/api/products/code-suggestion')
       .flush({ code: 'CERTSCANNER' });
     await settle(editor);
     const codes = chipsIn((editor.nativeElement as HTMLElement).querySelector('.product-fields')!);
 
-    const dialog = TestBed.createComponent(PipelineDialog);
-    http.expectOne('/api/service-template').flush(serviceTemplate());
-    await settle(dialog);
     for (const type of ['FULL', 'SECURITY', 'EXTENDED', 'SAST', 'NEXUS_IQ'] as const) {
-      dialog.componentInstance['form'].controls.type.setValue(type);
+      data.pipeline = pipeline({ type });
+      const dialog = TestBed.createComponent(PipelineDialog);
       await settle(dialog);
       codes.push(...chipsIn(dialog.nativeElement as HTMLElement));
     }
     http.verify();
 
     expect(codes).toEqual(
-      expect.arrayContaining(['pipeline.agentNames', 'pipeline.securityPipeline']),
+      expect.arrayContaining([
+        'pipeline.agentNames',
+        'pipeline.securityPipeline',
+        'jenkins.pipeline.extendedPipeline',
+        'pipeline.optionalSteps',
+      ]),
     );
     expect(undocumented(codes)).toEqual([]);
   });

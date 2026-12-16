@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { FormGroup } from '@angular/forms';
 import { applyFieldProblems, controlAt, revalidateAll } from '@common/shared/form-controls';
-import { BuildTool, PipelineType, Service, ServiceDefaults } from '../core/models';
+import { BuildTool, GlobalSettings, PipelineType, Service, ServiceDefaults } from '../core/models';
 import {
   anotherService,
   command,
@@ -35,8 +35,10 @@ import {
   SAME_NAME,
   SNAPSHOT_AS_RELEASE,
   applyProductProblems,
+  copiedService,
   REMOTE_JENKINS_MESSAGE,
   SERVICE_SECTIONS,
+  ServiceForm,
   createNexusIqApplicationForm,
   createOpenShiftTargetForm,
   createProductForm,
@@ -46,7 +48,6 @@ import {
   createToolCommandForm,
   createUrbanCodeApplicationForm,
   deploysToDv,
-  duplicateService,
   dvApplication,
   firstInvalidSection,
   firstServiceWithProblem,
@@ -92,6 +93,12 @@ const DEFAULTS: ServiceDefaults = {
   releaseRepositoryId: null,
   releaseCredentialsId: null,
 };
+
+function copyOf(source: ServiceForm, settings: GlobalSettings | null): ServiceForm {
+  const copy = createServiceForm(copiedService(toServiceRequest(source)));
+  prefillNewService(copy, settings);
+  return copy;
+}
 
 describe('createServiceForm', () => {
   it('starts a new service with the defaults of the DevSecOps library', () => {
@@ -2088,25 +2095,6 @@ describe('product form', () => {
     expect(toProductRequest(form, 3).departmentId).toBe(5);
   });
 
-  it('sends the Jenkins agents of a new product only, as a list', () => {
-    const form = createProductForm();
-    patchProduct(form, product({ services: [] }));
-
-    expect(form.controls.agentLabels.disabled).toBe(true);
-
-    form.controls.agentLabels.enable();
-    form.controls.agentLabels.setValue(' linux-agent, linux && docker ,');
-
-    expect(form.valid).toBe(true);
-    expect(toProductRequest(form, null).agentLabels).toEqual(['linux-agent', 'linux && docker']);
-
-    form.controls.agentLabels.setValue('a,b');
-    form.controls.agentLabels.setValue('');
-
-    expect(form.controls.agentLabels.valid).toBe(true);
-    expect(toProductRequest(form, null).agentLabels).toEqual([]);
-  });
-
   it('replaces the services of an earlier product when patched again', () => {
     const form = createProductForm();
     patchProduct(form, product({ services: [service(), anotherService({ name: 'api' })] }));
@@ -2119,7 +2107,7 @@ describe('product form', () => {
     expect(form.controls.description.value).toBe('');
   });
 
-  it('duplicates a service as a new one without the values that identify the source', () => {
+  it('copies a service as a new one without the values that identify the source', () => {
     const source = service({
       appScan: { ...service().appScan, scanName: 'CertScanner-GUI-SAST' },
       deployment: {
@@ -2136,11 +2124,11 @@ describe('product form', () => {
       projectBuild: 'cert-build',
       dockerRepoPush: 'nexus/cert/gui',
     });
-    const copy = duplicateService(form, null);
+    const copy = copyOf(form, null);
     const value = copy.getRawValue();
 
     expect(value.id).toBeNull();
-    expect(value.name).toBe('gui-copy');
+    expect(value.name).toBe('');
     expect(value.appScan.scanName).toBe('');
     expect(value.deployment.appName).toBe('');
     expect(value.deployment.artifactName).toBe('gui.jar');
@@ -2164,11 +2152,11 @@ describe('product form', () => {
     );
   });
 
-  it('duplicates a service with database changes without the artifact ID of its package', () => {
+  it('copies a service with database changes without the artifact ID of its package', () => {
     const source = createServiceForm(
       databaseService({ database: databaseSettings({ artifactId: 'orders-db-package' }) }),
     );
-    const copy = duplicateService(source, null);
+    const copy = copyOf(source, null);
 
     expect(copy.controls.database.controls.artifactId.value).toBe('');
     expect(copy.controls.database.controls.changelogFile.value).toBe(
@@ -2177,7 +2165,7 @@ describe('product form', () => {
   });
 
   it('gives a copy the Library defaults for what the source inherits', () => {
-    const copy = duplicateService(createServiceForm(service()), globalSettings());
+    const copy = copyOf(createServiceForm(service()), globalSettings());
 
     expect(copy.controls.sonar.controls.serverUrl.value).toBe('https://tools.bbh.com/sonar');
     expect(toServiceRequest(copy).sonar.serverUrl).toBeNull();

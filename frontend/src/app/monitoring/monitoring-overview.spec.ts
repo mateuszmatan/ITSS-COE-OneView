@@ -247,13 +247,12 @@ describe('MonitoringOverview', () => {
     );
   }, 30_000);
 
-  it('invites adding a product when there is none and reloads on refresh', async () => {
+  it('invites setting up a product in Self-service when there is none and reloads on refresh', async () => {
     await load(monitoringOverview({ products: [] }));
 
     expect(page().querySelector('.empty-state h3')?.textContent).toBe('No products yet');
-    expect(page().querySelector('.empty-state a')?.getAttribute('href')).toBe(
-      '/admin/products/new',
-    );
+    expect(page().querySelector('.empty-state a')?.textContent).toBe('Set up a product');
+    expect(page().querySelector('.empty-state a')?.getAttribute('href')).toBe('/self-service');
 
     page().querySelector<HTMLButtonElement>('.actions button')!.click();
     fixture.detectChanges();

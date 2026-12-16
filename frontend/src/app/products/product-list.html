@@ -38,13 +38,15 @@
       } @else if (level() !== 'bbh') {
         <h3>No products in {{ scopeName() }} yet</h3>
         <p>
-          Add its first product with its services, or choose All business services above to see
-          every product.
+          Add its first product, or choose All business services above to see every product. The
+          services and pipelines of a product are added in {{ selfService.label }}.
         </p>
         <a class="btn btn-primary" [routerLink]="newProduct">Add product</a>
       } @else {
         <h3>No products yet</h3>
-        <p>Add the first product with its services; each new service gets its own pipeline.</p>
+        <p>
+          Add the first product. Its services and pipelines are added in {{ selfService.label }}.
+        </p>
         <a class="btn btn-primary" [routerLink]="newProduct">Add product</a>
       }
     </section>

@@ -75,6 +75,12 @@ describe('ProductMonitoringPage', () => {
     await load(productMonitoring({ pipelines: [], description: null }));
 
     expect(page().querySelector('.empty-state h3')?.textContent).toBe('No pipelines yet');
+    expect(page().querySelector('.empty-state a')?.textContent?.trim()).toBe(
+      'Add services and pipelines',
+    );
+    expect(page().querySelector('.empty-state a')?.getAttribute('href')).toBe(
+      `/self-service?product=${productMonitoring().productId}`,
+    );
     expect(page().querySelector('.page-header p')?.textContent).toBe(
       'Status of the latest run of each pipeline.',
     );

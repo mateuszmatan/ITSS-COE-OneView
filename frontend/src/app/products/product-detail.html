@@ -113,21 +113,6 @@
       </div>
     </header>
 
-    @if (generated().length) {
-      <div class="banner info notice generated" role="status">
-        <span class="notice-text"
-          >{{ generatedNotice() }}
-          @if (sharedRepositories().length) {
-            Copy the keys into the Jenkinsfiles: services whose pipelines share a Jenkins job share
-            one Jenkinsfile, shown below.
-          } @else {
-            Copy each key into the Jenkinsfile of its service.
-          }
-        </span>
-        <button type="button" class="text-link" (click)="dismissGenerated()">Dismiss</button>
-      </div>
-    }
-
     @if (services.error(); as error) {
       <ov-load-error
         what="The services and pipelines"
@@ -139,14 +124,28 @@
         <div class="card empty-state">
           <h3>This product has no services yet</h3>
           <p>
-            Add its services, for example its API or its web front end. Each new service gets a Full
-            pipeline with its own key.
+            Add its services, for example its API or its web front end, in {{ selfService.label }}:
+            by hand, or from a devsecops_config.yaml or config.yaml. Each one gets the pipeline you
+            choose there, with its own key.
           </p>
-          <a class="btn btn-primary" [routerLink]="adminProduct(p.id, 'edit')">Add services</a>
+          <a
+            class="btn btn-primary"
+            [routerLink]="selfService.path"
+            [queryParams]="{ product: p.id }"
+            >Add services and pipelines</a
+          >
         </div>
       } @else {
         <div class="services-intro">
-          <h2>Services and pipelines</h2>
+          <div class="intro-header">
+            <h2>Services and pipelines</h2>
+            <a
+              class="btn btn-outline-primary"
+              [routerLink]="selfService.path"
+              [queryParams]="{ product: p.id }"
+              >Add services and pipelines</a
+            >
+          </div>
           <p class="section-help">
             A service is one deployable part of the product, for example its API or its web front
             end. A pipeline is the automated build, test and security checks Jenkins runs for a
@@ -156,6 +155,10 @@
           <p class="section-help">
             In grey under each pipeline: its Jenkins job, the Jenkins agents (the machines it runs
             on) and its monitoring tags (the names its results are stored under).
+          </p>
+          <p class="section-help">
+            A new service, or another pipeline for these services, is added in
+            {{ selfService.label }}, by hand or from a devsecops_config.yaml or config.yaml.
           </p>
           @for (shared of sharedRepositories(); track shared.pipelines[0].id) {
             <div class="banner info notice shared-repository">
@@ -173,9 +176,6 @@
             <div class="service-heading">
               <div class="service-title row-wrap">
                 <h2>{{ service.serviceName }}</h2>
-                @if (generated().includes(service.serviceName)) {
-                  <span class="tag new">New</span>
-                }
               </div>
               @if (service.description) {
                 <p class="service-description">{{ service.description }}</p>
@@ -213,34 +213,13 @@
               >
                 Configure service
               </button>
-              @if (canAddPipeline(service)) {
-                <button
-                  type="button"
-                  class="btn btn-outline-primary"
-                  (click)="addPipeline(p, service)"
-                >
-                  Add pipeline
-                </button>
-              } @else {
-                <button
-                  type="button"
-                  class="btn btn-outline-primary"
-                  disabled
-                  [attr.aria-describedby]="'complete-' + service.serviceId"
-                >
-                  Add pipeline
-                </button>
-                <span class="muted complete" [id]="'complete-' + service.serviceId"
-                  >It has a pipeline of every type.</span
-                >
-              }
             </div>
           </header>
 
           @if (service.pipelines.length === 0) {
             <p class="no-pipelines">
-              No pipeline yet, so Jenkins runs no checks for this service. Add one with Add
-              pipeline.
+              No pipeline yet, so Jenkins runs no checks for this service. Add one in
+              {{ selfService.label }}.
             </p>
           }
 

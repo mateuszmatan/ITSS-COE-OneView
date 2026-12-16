@@ -73,25 +73,17 @@ export class PipelineActions {
       );
   }
 
-  add(data: PipelineDialogData): Observable<Pipeline> {
-    return this.openPipelineDialog(
-      data,
-      (pipeline) => `${pipelineTypeLabel(pipeline.type)} pipeline added to ${pipeline.serviceName}`,
-    );
-  }
-
   edit(pipeline: Pipeline): Observable<Pipeline> {
-    return this.openPipelineDialog(
-      {
-        service: {
-          serviceId: pipeline.serviceId,
-          serviceName: pipeline.serviceName,
-          pipelines: [pipeline],
-        },
-        pipeline,
-      },
-      () => 'Pipeline settings saved. Jenkins uses them the next time the pipeline runs.',
-    );
+    return this.dialog
+      .open<Pipeline, PipelineDialogData, PipelineDialog>(PipelineDialog, { data: { pipeline } })
+      .closed.pipe(
+        filter((saved): saved is Pipeline => !!saved),
+        tap(() =>
+          this.notifier.success(
+            'Pipeline settings saved. Jenkins uses them the next time the pipeline runs.',
+          ),
+        ),
+      );
   }
 
   editService(pipeline: Pipeline, allSections = false): Observable<boolean> {
@@ -177,18 +169,6 @@ export class PipelineActions {
 
   openCode(data: CodeDialogData): void {
     showCode(this.dialog, data);
-  }
-
-  private openPipelineDialog(
-    data: PipelineDialogData,
-    message: (pipeline: Pipeline) => string,
-  ): Observable<Pipeline> {
-    return this.dialog
-      .open<Pipeline, PipelineDialogData, PipelineDialog>(PipelineDialog, { data })
-      .closed.pipe(
-        filter((pipeline): pipeline is Pipeline => !!pipeline),
-        tap((pipeline) => this.notifier.success(message(pipeline))),
-      );
   }
 
   private issued(request: Observable<Pipeline>): Observable<Pipeline> {

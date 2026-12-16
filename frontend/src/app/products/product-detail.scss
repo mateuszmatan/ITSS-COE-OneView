@@ -18,8 +18,17 @@
 .services-intro {
   margin: 4px 0 10px;
 
+  .intro-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 16px;
+    margin-bottom: 4px;
+  }
+
   h2 {
-    margin: 0 0 4px;
+    margin: 0;
     font-size: 17px;
   }
 
@@ -79,10 +88,6 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
-
-  .complete {
-    font-size: 11.5px;
-  }
 }
 
 .notice {

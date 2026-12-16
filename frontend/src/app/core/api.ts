@@ -118,10 +118,6 @@ export class PipelinesApi {
     return this.http.get<Pipeline>(`/api/pipelines/${id}`);
   }
 
-  create(serviceId: number, request: PipelineRequest): Observable<Pipeline> {
-    return this.http.post<Pipeline>(`/api/services/${serviceId}/pipelines`, request);
-  }
-
   update(id: number, request: PipelineRequest): Observable<Pipeline> {
     return this.http.put<Pipeline>(`/api/pipelines/${id}`, request);
   }

@@ -17,7 +17,6 @@ import {
   product,
   service,
   servicePipelines,
-  serviceTemplate,
 } from '../testing/fixtures';
 import {
   buttonOf,
@@ -26,10 +25,10 @@ import {
   inputOf,
   selectOf,
   text,
+  toast,
   unexplained,
 } from '@common/testing/dom';
-import { GeneratedKeys } from './generated-keys';
-import { createUrbanCodeApplicationForm, toServiceRequest } from './product-form-model';
+import { createUrbanCodeApplicationForm } from './product-form-model';
 import { ProductEditor } from './product-editor';
 import { answerAutomations } from '../testing/automations';
 import { ProductNameDialog } from './product-name-dialog';
@@ -54,10 +53,6 @@ describe('ProductEditor', () => {
   afterEach(() => http.verify());
 
   const editor = () => fixture.componentInstance;
-  const template = () =>
-    http
-      .expectOne('/api/service-template')
-      .flush(serviceTemplate({ mavenTasks: 'clean install', deliveryTasks: 'deploy' }));
   const page = () => fixture.nativeElement as HTMLElement;
 
   const closing = (result: unknown) =>
@@ -74,12 +69,10 @@ describe('ProductEditor', () => {
         request.url === '/api/products/code-suggestion' && request.params.get('name') === name,
     );
 
-  async function start(name = 'CertScanner', code = 'CERTSCANNER', settings = globalSettings()) {
+  async function start(name = 'CertScanner', code = 'CERTSCANNER') {
     naming(name);
     await fixture.whenStable();
     http.expectOne('/api/departments').flush(departments);
-    http.expectOne('/api/settings').flush(settings);
-    template();
     suggestion(name).flush({ code });
     await fixture.whenStable();
   }
@@ -105,7 +98,6 @@ describe('ProductEditor', () => {
         servicePipelines({ serviceId: 11, serviceName: 'api', pipelines: [] }),
       ]);
     http.expectOne('/api/settings').flush(globalSettings());
-    template();
     http.expectOne('/api/departments').flush(departments);
     await fixture.whenStable();
   }
@@ -115,150 +107,22 @@ describe('ProductEditor', () => {
   const panels = () => [...page().querySelectorAll<HTMLElement>('ov-panel.service-panel')];
   const expandedPanels = () => panels().filter((panel) => panel.classList.contains('expanded'));
 
-  const imageBuild = {
-    RD: {
-      projectBuild: 'cert-build',
-      buildConfigPath: 'openshift/buildconfig.yaml',
-      dockerFilePath: 'openshift/Dockerfile',
-      buildContext: 'target/docker',
-      dockerRepoPush: 'nexus.bbh.com:18444/cert',
-      nexusAuthFile: '/etc/containers/auth.json',
-    },
-  };
+  const links = (label: string) =>
+    [...page().querySelectorAll<HTMLAnchorElement>('a')]
+      .filter((link) => text(link) === label)
+      .map((link) => link.getAttribute('href'));
 
-  function fillValidProduct() {
-    editor()['form'].patchValue({
-      code: 'CERT',
-      name: 'CertScanner',
-    });
-    editor()
-      ['form'].controls.services.at(0)
-      .patchValue({
-        name: 'gui',
-        build: { javaPath: '/usr/lib/jvm/java-17-openjdk', command: { tasks: 'clean package' } },
-        deployment: { appName: 'gui', artifactName: 'gui.jar' },
-        openShiftTargets: imageBuild,
-        appScan: { applicationId: '109f44ac-cc06-4ca0-884e-d944904f7019' },
-      });
-    editor()['form'].controls.services.at(0).markAsDirty();
-  }
-
-  it('starts a new product with one open service', async () => {
+  it('starts a new product with its details only and names Self-service for its services', async () => {
     await start();
 
     expect(page().querySelector('h1')?.textContent).toBe('Add product');
-    expect(panels().length).toBe(1);
-    expect(editor()['expanded']()).toBe(0);
-    expect(text(expandedPanels()[0].querySelector('.panel-toggle'))).toBe('Close');
-    expect(editor().hasUnsavedChanges()).toBe(false);
-  });
-
-  it('fills the build of an added service from the service template', async () => {
-    await start();
-    editor()['addService']();
-
-    const added = editor()['form'].controls.services.at(1).getRawValue();
-    expect(added.build.buildPath).toBe('target/*.jar');
-    expect(added.build.command.tasks).toBe('clean install');
-    expect(added.delivery.tasks).toBe('deploy');
-  });
-
-  it('swaps the template build of a new service for the one of its new build tool', async () => {
-    await start();
-    const build = editor()['form'].controls.services.at(0).controls.build.controls;
-    const values = () => [build.command.controls.tasks.value, build.buildPath.value];
-    expect(values()).toEqual(['clean install', 'target/*.jar']);
-
-    build.tool.setValue('GRADLE');
-    expect(values()).toEqual(['clean build', 'build/libs/*.jar']);
-
-    build.command.controls.tasks.setValue('clean assemble');
-    build.tool.setValue('MAVEN');
-    expect(values()).toEqual(['clean assemble', 'target/*.jar']);
-
-    build.tool.setValue('FLUTTER');
-    build.tool.setValue('GRADLE');
-    expect(values()).toEqual(['clean assemble', 'build/libs/*.jar']);
-  });
-
-  it('starts a new service with the build tool set up automatically, so it needs no JDK path', async () => {
-    await start();
-    const build = editor()['form'].controls.services.at(0).controls.build.controls;
-
-    expect(build.autoSetup.value).toBe(true);
-    expect(build.javaPath.valid).toBe(true);
-  });
-
-  it('starts a new Flutter service of the Library defaults without automatic setup, which Flutter cannot use', async () => {
-    const settings = globalSettings();
-    await start('CertScanner', 'CERTSCANNER', {
-      ...settings,
-      serviceDefaults: { ...settings.serviceDefaults, buildTool: 'FLUTTER' },
-    });
-    editor()['addService']();
-
-    for (const service of editor()['form'].controls.services.controls) {
-      expect(service.controls.build.controls.tool.value).toBe('FLUTTER');
-      expect(service.controls.build.controls.autoSetup.value).toBe(false);
-      expect(toServiceRequest(service).build.autoSetup).toBe(false);
-    }
-
-    const build = editor()['form'].controls.services.at(1).controls.build.controls;
-    build.tool.setValue('GRADLE');
-
-    expect(build.autoSetup.value).toBe(true);
-    expect(build.javaPath.valid).toBe(true);
-  });
-
-  it('offers the Nexus IQ application of the service template once, so one that was removed stays away', async () => {
-    await start();
-    const gui = editor()['form'].controls.services.at(0);
-    gui.controls.name.setValue('gui');
-    expect(gui.controls.nexusIqApplications.length).toBe(1);
-
-    gui.controls.nexusIqApplications.removeAt(0);
-    gui.controls.name.setValue('gui2');
-
-    expect(gui.controls.nexusIqApplications.length).toBe(0);
-    expect(gui.controls.scm.controls.repositoryUrl.value).toBe(
-      'https://bitbucket.bbh.com/projects/CERTSCANNER/repos/certscanner-gui2',
+    expect(text(page().querySelector('.page-description'))).toBe(
+      'Describe the product. Its services and pipelines are added in Self-service, by hand or from a devsecops_config.yaml or config.yaml.',
     );
-  });
-
-  it('fills what a new service takes from its name and the product code from the service template', async () => {
-    await start();
-    const gui = editor()['form'].controls.services.at(0);
-    const named = () => {
-      const v = gui.getRawValue();
-      return [
-        v.scm.repositoryUrl,
-        v.scm.credentialsId,
-        v.deployment.appName,
-        v.nexusIqApplications,
-      ];
-    };
-    const application = (name: string, scanPatterns: string) => [
-      { application: name, scanPatterns, stage: 'build', failOnNetworkError: false },
-    ];
-
-    gui.controls.name.setValue('gui');
-
-    expect(named()).toEqual([
-      'https://bitbucket.bbh.com/projects/CERTSCANNER/repos/certscanner-gui',
-      'bitbucket-http-credentials',
-      'gui',
-      application('certscanner-gui', '**/target/*.jar'),
-    ]);
-
-    editor()['form'].controls.code.setValue('cert');
-    gui.controls.build.controls.tool.setValue('GRADLE');
-
-    expect(named()).toEqual([
-      'https://bitbucket.bbh.com/projects/CERT/repos/cert-gui',
-      'bitbucket-http-credentials',
-      'gui',
-      application('cert-gui', '**/build/libs/*.jar'),
-    ]);
+    expect(page().querySelector('.services')).toBeNull();
+    expect(panels()).toEqual([]);
+    expect(fieldOf(page(), 'Jenkins agents')).toBeNull();
+    expect(editor().hasUnsavedChanges()).toBe(false);
   });
 
   it('keeps the repository and the Nexus IQ application of a stored service that is renamed', async () => {
@@ -286,8 +150,6 @@ describe('ProductEditor', () => {
     fixture.componentRef.setInput('department', '5');
     await fixture.whenStable();
     http.expectOne('/api/departments').flush(departments);
-    http.expectOne('/api/settings').flush(globalSettings());
-    template();
     suggestion('Payments Hub').flush({ code: 'PAYMENTSHUB2' });
     await fixture.whenStable();
 
@@ -342,7 +204,6 @@ describe('ProductEditor', () => {
     await fixture.whenStable();
     http.expectOne('/api/products/1/pipelines').flush([]);
     http.expectOne('/api/settings').flush(globalSettings());
-    template();
     http.expectOne('/api/departments').flush(departments);
     http.expectOne('/api/products/1').flush(null, { status: 404, statusText: 'Not Found' });
     await fixture.whenStable();
@@ -369,42 +230,35 @@ describe('ProductEditor', () => {
     expect(editor()['form'].controls.code.value).toBe('CERTNEXT');
   });
 
-  it('adds the product and opens it', async () => {
+  it('adds the product without services and opens it', async () => {
     await start();
-    fillValidProduct();
+    editor()['form'].controls.code.setValue('CERT');
     await submit();
 
     const request = http.expectOne({ method: 'POST', url: '/api/products' });
     expect(request.request.body).toMatchObject({
       code: 'CERT',
+      name: 'CertScanner',
       departmentId: 3,
       version: null,
-      services: [{ id: null, name: 'gui' }],
+      services: [],
     });
-    request.flush(product({ id: 5 }));
+    expect(request.request.body).not.toHaveProperty('agentLabels');
+    request.flush(product({ id: 5, services: [] }));
     await fixture.whenStable();
 
     expect(router.navigate).toHaveBeenCalledWith(['/admin/products', 5]);
     expect(editor().hasUnsavedChanges()).toBe(false);
-    expect(TestBed.inject(GeneratedKeys).take(5)).toEqual(['gui']);
+    expect(text(toast())).toContain(
+      'CertScanner added. Add its services and pipelines in Self-service.',
+    );
   });
 
   it('marks the fields the API refused and lists the problems without a field', async () => {
-    await start();
-    editor()['addService']();
-    fillValidProduct();
-    editor()
-      ['form'].controls.services.at(1)
-      .patchValue({
-        name: 'api',
-        build: { javaPath: '/usr/lib/jvm/java-21-openjdk', command: { tasks: 'clean package' } },
-        deployment: { appName: 'api', artifactName: 'api.jar' },
-        openShiftTargets: imageBuild,
-        appScan: { applicationId: '209f44ac-cc06-4ca0-884e-d944904f7019' },
-      });
+    await edit();
     await submit();
 
-    http.expectOne('/api/products').flush(
+    http.expectOne({ method: 'PUT', url: '/api/products/1' }).flush(
       {
         detail: 'The request has invalid values',
         errors: [
@@ -428,34 +282,6 @@ describe('ProductEditor', () => {
     expect(page().querySelector('.ov-panel.expanded .rail-item.active')?.textContent).toContain(
       'SonarQube',
     );
-  });
-
-  it('asks for an UrbanCode Deploy application for DV before adding a service on virtual machines', async () => {
-    await start();
-    fillValidProduct();
-    const gui = editor()['form'].controls.services.at(0);
-    gui.controls.deployment.controls.target.setValue('VM');
-    await submit();
-
-    http.expectNone('/api/products');
-    expect(text(page().querySelector('.save-error'))).toBe('Some fields need your attention.');
-    expect(text(panels()[0].querySelector('.tag.error'))).toBe('Needs attention');
-    expect(text(page().querySelector('.ov-panel.expanded .list-error'))).toBe(
-      'Add an UrbanCode Deploy application for DV: the Full pipeline uses it to deploy to the lower test region',
-    );
-
-    gui.controls.urbanCodeApplications.push(
-      createUrbanCodeApplicationForm(service().urbanCodeApplications[0]),
-    );
-    await submit();
-
-    const request = http.expectOne({ method: 'POST', url: '/api/products' });
-    expect(request.request.body.services[0].urbanCodeApplications[0].environments).toEqual([
-      'DV',
-      'RD',
-    ]);
-    request.flush(product({ id: 5 }));
-    await fixture.whenStable();
   });
 
   it('asks for an UrbanCode Deploy application for DV only for stored services with a Full pipeline', async () => {
@@ -503,7 +329,6 @@ describe('ProductEditor', () => {
       }),
     ]);
     http.expectOne('/api/settings').flush(globalSettings({ database: databaseDefaults() }));
-    template();
     http.expectOne('/api/departments').flush(departments);
     await fixture.whenStable();
     const database = editor()['form'].controls.services.at(1).controls.database.controls;
@@ -553,21 +378,11 @@ describe('ProductEditor', () => {
   });
 
   it('refuses two services with the same name before asking the API', async () => {
-    await start();
-    editor()['addService']();
-    fillValidProduct();
-    editor()
-      ['form'].controls.services.at(1)
-      .patchValue({
-        name: 'gui',
-        build: { javaPath: '/usr/lib/jvm/java-21-openjdk', command: { tasks: 'clean package' } },
-        deployment: { appName: 'api', artifactName: 'api.jar' },
-        openShiftTargets: imageBuild,
-        appScan: { applicationId: '209f44ac-cc06-4ca0-884e-d944904f7019' },
-      });
+    await edit();
+    editor()['form'].controls.services.at(1).controls.name.setValue('gui');
     await submit();
 
-    http.expectNone('/api/products');
+    http.expectNone({ method: 'PUT', url: '/api/products/1' });
     expect(editor()['form'].controls.services.at(1).controls.name.errors).toEqual({
       rule: 'another service of this product already uses this name',
     });
@@ -582,7 +397,6 @@ describe('ProductEditor', () => {
       .flush(product({ services: [service(), anotherService({ name: 'api' })] }));
     http.expectOne('/api/products/1/pipelines').flush([servicePipelines()]);
     http.expectOne('/api/settings').flush(globalSettings());
-    template();
     http.expectOne('/api/departments').flush(departments);
     await fixture.whenStable();
 
@@ -601,7 +415,6 @@ describe('ProductEditor', () => {
     request.flush(product());
     await fixture.whenStable();
     expect(router.navigate).toHaveBeenCalledWith(['/admin/products', 1]);
-    expect(TestBed.inject(GeneratedKeys).take(1)).toEqual([]);
   });
 
   it('requires a department for a product that is not in one yet', async () => {
@@ -683,180 +496,33 @@ describe('ProductEditor', () => {
     expect(editor()['form'].controls.code.valid).toBe(true);
   });
 
-  it('duplicates a service right after it', async () => {
-    await start();
-    editor()['form'].controls.services.at(0).patchValue({ name: 'gui' });
-    editor()['duplicate'](0);
-    await fixture.whenStable();
+  it('sends a stored product to Self-service for new services and has no way of its own to add one', async () => {
+    await edit();
 
-    expect(editor()['form'].controls.services.controls.map((s) => s.controls.name.value)).toEqual([
-      'gui',
-      'gui-copy',
-    ]);
-    expect(editor()['expanded']()).toBe(1);
-  });
-
-  it('leaves the blank new service out of the service actions and names the services that block them', async () => {
-    await start();
-    const actions = () =>
-      [
-        ...page().querySelectorAll<HTMLButtonElement>(
-          '.service-actions button:not(.ov-help-trigger)',
-        ),
-      ].map((button) => `${text(button)}${button.disabled ? ' (disabled)' : ''}`);
-    const first = editor()['form'].controls.services.at(0);
-
-    expect(actions()).toEqual(['Import devsecops_config.yaml', 'Add service']);
-    expect(page().querySelector('.blocked')).toBeNull();
-
-    first.controls.name.setValue('gui');
-    first.markAsDirty();
-    await fixture.whenStable();
-
-    expect(actions()).toEqual([
-      'Copy values from existing service (disabled)',
-      'Import devsecops_config.yaml (disabled)',
-      'Add service (disabled)',
-    ]);
-    expect(text(page().querySelector('.blocked'))).toBe(
-      'Complete these services before adding another: gui (Artifact name, Build project, BuildConfig file, ' +
-        'Dockerfile, Build context, Image pushed to, Nexus auth file, AppScan application ID).',
+    expect(text(page().querySelector('.page-description'))).toBe(
+      "Change the product's details and the settings of its services. Its pipelines get the new settings the next time they run. New services and pipelines are added in Self-service.",
     );
-
-    buttonOf(page().querySelector('.blocked')!, 'AppScan application ID').click();
+    expect(links('Add services and pipelines')).toEqual(['/self-service?product=1']);
+    expect(page().querySelector('.service-actions button')).toBeNull();
+    expect(page().querySelector('ov-config-import')).toBeNull();
+    panels()[0].querySelector<HTMLButtonElement>('.accordion-button')!.click();
     await fixture.whenStable();
-
-    expect(text(expandedPanels()[0].querySelector('.rail-item.active span'))).toBe(
-      'AppScan SAST and DAST',
-    );
-    expect(document.activeElement).toBe(inputOf(expandedPanels()[0], 'AppScan application ID'));
     expect(
-      text(fieldOf(expandedPanels()[0], 'AppScan application ID')!.querySelector('ov-error')),
-    ).toBe('Required');
-    expect(fieldOf(expandedPanels()[0], 'AppScan API key ID')).toBeNull();
-
-    fillValidProduct();
-    await fixture.whenStable();
-
-    expect(actions()).toEqual([
-      'Copy values from existing service',
-      'Import devsecops_config.yaml',
-      'Add service',
-    ]);
-    expect(page().querySelector('.blocked')).toBeNull();
-
-    buttonOf(page(), 'Add service').click();
-    await fixture.whenStable();
-    const added = editor()['form'].controls.services.at(1).controls.appScan.getRawValue();
-
-    expect(panels().length).toBe(2);
-    expect(added).not.toHaveProperty('keyId');
-    expect(added).not.toHaveProperty('secretCredentialsId');
-    expect(actions()).toEqual([
-      'Copy values from existing service',
-      'Import devsecops_config.yaml',
-      'Add service',
-    ]);
+      [...expandedPanels()[0].querySelectorAll('.action-row button')].map((button) => text(button)),
+    ).toEqual(['Move up', 'Move down', 'Remove service']);
   });
 
-  it('fills the blank new service from an imported devsecops_config.yaml and marks what it lacks', async () => {
-    await start();
+  it('leads a stored product without services to Self-service', async () => {
+    await edit([], product({ services: [] }));
 
-    editor()['importService']({
-      file: 'config.yaml',
-      name: 'gateway',
-      service: { ...anotherService(), id: 11, nexusIqApplications: [] },
-      notes: [],
-      agentLabels: [],
-    });
-    await fixture.whenStable();
-    const filled = editor()['form'].controls.services.at(0);
-
-    expect(names()).toEqual(['gateway']);
-    expect(filled.controls.id.value).toBeNull();
-    expect(filled.controls.build.controls.tool.value).toBe(anotherService().build.tool);
-    expect(filled.touched).toBe(true);
-    expect(editor()['expanded']()).toBe(0);
-  });
-
-  it('imports a devsecops_config.yaml as it is and keeps its empty repository, also once the service is renamed', async () => {
-    await start();
-    const legacy = {
-      ...anotherService(),
-      id: null,
-      name: 'legacy',
-      nexusIqApplications: [],
-      scm: { ...anotherService().scm, repositoryUrl: null, credentialsId: null },
-    };
-
-    editor()['importService']({
-      file: 'config.yaml',
-      name: 'legacy',
-      service: legacy,
-      notes: [],
-      agentLabels: [],
-    });
-    editor()['form'].controls.code.setValue('PAY');
-    await fixture.whenStable();
-    const imported = editor()['form'].controls.services.at(0);
-
-    expect(imported.controls.nexusIqApplications.length).toBe(0);
-    expect(imported.controls.scm.controls.repositoryUrl.value).toBe('');
-    expect(imported.controls.scm.controls.credentialsId.value).toBe('');
-
-    imported.controls.name.setValue('ledger');
-    await fixture.whenStable();
-
-    expect(imported.controls.nexusIqApplications.length).toBe(0);
-    expect(imported.controls.scm.controls.repositoryUrl.value).toBe('');
-    expect(imported.controls.scm.controls.credentialsId.value).toBe('');
-    expect(imported.valid).toBe(true);
-    expect(page().querySelector('.blocked')).toBeNull();
-  });
-
-  it('gives a renamed import the repository of its new name only in place of the one its old name gave', async () => {
-    await start();
-    const legacy = {
-      ...anotherService(),
-      id: null,
-      name: 'legacy',
-      scm: {
-        ...anotherService().scm,
-        repositoryUrl: 'https://bitbucket.bbh.com/projects/PAY/repos/pay-legacy',
-        credentialsId: 'legacy-credentials',
-      },
-    };
-
-    editor()['importService']({
-      file: 'config.yaml',
-      name: 'legacy',
-      service: legacy,
-      notes: [],
-      agentLabels: [],
-    });
-    editor()['form'].controls.code.setValue('PAY');
-    await fixture.whenStable();
-    const imported = editor()['form'].controls.services.at(0);
-
-    imported.controls.name.setValue('ledger');
-
-    expect(imported.controls.scm.controls.repositoryUrl.value).toBe(
-      'https://bitbucket.bbh.com/projects/PAY/repos/pay-ledger',
+    expect(text(page().querySelector('.empty-state p'))).toBe(
+      'Add the services of the product, for example its web front end and its API, in Self-service: by hand, or from a devsecops_config.yaml or config.yaml. Each one gets the pipeline you choose there.',
     );
-    expect(imported.controls.scm.controls.credentialsId.value).toBe('legacy-credentials');
+    expect(page().querySelector('.empty-state button')).toBeNull();
+    expect(links('Add services and pipelines')).toEqual(['/self-service?product=1']);
   });
 
-  it('offers the import in the empty list of services', async () => {
-    await start();
-    editor()['remove'](0);
-    await fixture.whenStable();
-
-    const empty = page().querySelector('.empty-state')!;
-    expect(empty.querySelector('ov-config-import')).not.toBeNull();
-    expect(buttonOf(empty as HTMLElement, 'Add service').disabled).toBe(false);
-  });
-
-  it('marks the stored services that load invalid and names them as the reason', async () => {
+  it('marks the stored services that load invalid', async () => {
     const twoApplications = service({
       nexusIqApplications: [
         ...service().nexusIqApplications,
@@ -867,12 +533,9 @@ describe('ProductEditor', () => {
 
     expect(text(panels()[0].querySelector('.tag.error'))).toBe('Needs attention');
     expect(panels()[1].querySelector('.tag.error')).toBeNull();
-    expect(text(page().querySelector('.blocked'))).toBe(
-      'Complete these services before adding another: gui (Nexus IQ).',
-    );
   });
 
-  it('names the Node.js fields of a stored service that gives the installation and its home', async () => {
+  it('marks a stored service that gives the Node.js installation and its home', async () => {
     const both = service({
       nodeBuild: nodeBuild({
         enabled: true,
@@ -883,108 +546,10 @@ describe('ProductEditor', () => {
     await edit([both, anotherService()]);
 
     expect(text(panels()[0].querySelector('.tag.error'))).toBe('Needs attention');
-    expect(text(page().querySelector('.blocked'))).toBe(
-      'Complete these services before adding another: gui (Node.js installation, Node.js home on the agent).',
-    );
+    expect(panels()[1].querySelector('.tag.error')).toBeNull();
   });
 
-  it('copies the values of the service chosen in the menu, taking those that identify it from its name', async () => {
-    await edit([
-      service(),
-      anotherService({
-        nodeBuild: nodeBuild({ enabled: true, directory: 'frontend' }),
-        versionCatalogs: ['gradle/libs.versions.toml'],
-      }),
-    ]);
-
-    buttonOf(page(), 'Copy values from existing service').click();
-    await fixture.whenStable();
-    expect([...document.querySelectorAll('.ov-menu button')].map(text)).toEqual(['gui', 'api']);
-
-    buttonOf(document.querySelector('.ov-menu')!, 'api').click();
-    await fixture.whenStable();
-    const copy = editor()['form'].controls.services.at(2).getRawValue();
-
-    expect(names()).toEqual(['gui', 'api', 'api-copy']);
-    expect(panels()[2].querySelector('.tag.error')).toBeNull();
-    expect(copy.id).toBeNull();
-    expect(copy.build.tool).toBe(anotherService().build.tool);
-    expect(copy.sonar.projectKey).toBe('');
-    expect(copy.nexusIqApplications.map((app) => app.application)).toEqual(['cert-api-copy']);
-    expect(copy.scm.repositoryUrl).toBe(anotherService().scm.repositoryUrl);
-    expect(copy.nodeBuild).toMatchObject({ enabled: true, directory: 'frontend' });
-    expect(copy.versionCatalogs).toBe('gradle/libs.versions.toml');
-    expect(editor()['expanded']()).toBe(2);
-  });
-
-  it('keeps the empty Bitbucket credentials ID of a copied service, also when it is renamed', async () => {
-    const gui = service({ scm: { ...service().scm, credentialsId: '' } });
-    await edit([gui, anotherService()]);
-
-    editor()['duplicate'](0);
-    await fixture.whenStable();
-    const copy = editor()['form'].controls.services.at(1);
-
-    expect(copy.controls.name.value).toBe('gui-copy');
-    expect(copy.controls.scm.controls.credentialsId.value).toBe('');
-
-    copy.controls.name.setValue('ledger');
-
-    expect(copy.controls.nexusIqApplications.at(0).controls.application.value).toBe('cert-ledger');
-    expect(copy.controls.scm.controls.credentialsId.value).toBe('');
-  });
-
-  it('keeps the empty repository of a copied service, so the copy needs no Bitbucket credentials ID', async () => {
-    const gui = service({ scm: { ...service().scm, repositoryUrl: '', credentialsId: '' } });
-    await edit([gui, anotherService()]);
-
-    editor()['duplicate'](0);
-    await fixture.whenStable();
-    const copy = editor()['form'].controls.services.at(1);
-
-    expect(copy.controls.scm.controls.repositoryUrl.value).toBe('');
-
-    copy.controls.name.setValue('ledger');
-    await fixture.whenStable();
-
-    expect(copy.controls.scm.controls.repositoryUrl.value).toBe('');
-    expect(copy.controls.scm.controls.credentialsId.errors).toBeNull();
-    expect(copy.valid).toBe(true);
-    expect(page().querySelector('.blocked')).toBeNull();
-  });
-
-  it('puts a copy in place of the blank new service and lists only the other services to copy', async () => {
-    await edit();
-    buttonOf(page(), 'Add service').click();
-    await fixture.whenStable();
-
-    buttonOf(page(), 'Copy values from existing service').click();
-    await fixture.whenStable();
-    expect([...document.querySelectorAll('.ov-menu button')].map(text)).toEqual(['gui', 'api']);
-
-    buttonOf(document.querySelector('.ov-menu')!, 'gui').click();
-    await fixture.whenStable();
-
-    expect(names()).toEqual(['gui', 'api', 'gui-copy']);
-    expect(editor()['expanded']()).toBe(2);
-  });
-
-  it('asks a new product for its Jenkins agents, starting with those of the service template', async () => {
-    await start();
-
-    expect(inputOf(page(), 'Jenkins agents').value).toBe('linux-agent');
-
-    fillValidProduct();
-    editor()['form'].controls.agentLabels.setValue('docker-agent, linux-agent');
-    await submit();
-
-    const request = http.expectOne({ method: 'POST', url: '/api/products' });
-    expect(request.request.body.agentLabels).toEqual(['docker-agent', 'linux-agent']);
-    request.flush(product({ id: 5 }));
-    await fixture.whenStable();
-  });
-
-  it('explains the product fields and those of the open service with a help text', async () => {
+  it('explains the product fields with a help text', async () => {
     await start();
 
     expect(unexplained(page())).toEqual([]);
@@ -994,6 +559,12 @@ describe('ProductEditor', () => {
     expect(helpOf(fieldOf(page(), 'Apollo ID')!)).toBe(
       'The unique ID of the application in Apollo, the application inventory of BBH. Optional; no two products may carry the same one.',
     );
+  });
+
+  it('explains the fields of the open service with a help text', async () => {
+    await edit([service()]);
+
+    expect(unexplained(page())).toEqual([]);
     expect(helpOf(fieldOf(page(), 'Service name')!)).toContain('Must be unique within the product');
   });
 
@@ -1032,35 +603,5 @@ describe('ProductEditor', () => {
     expect(request.request.body).not.toHaveProperty('agentLabels');
     request.flush(product());
     await fixture.whenStable();
-  });
-
-  it('adds a service imported from a devsecops_config.yaml with the agents of its pipeline and lists the notes', async () => {
-    await start();
-    fillValidProduct();
-
-    editor()['importService']({
-      file: 'config.yaml',
-      name: 'gateway',
-      service: { ...anotherService(), id: 11 },
-      notes: [
-        { field: 'tools.sonar.foo', message: 'not imported: the portal has no such setting' },
-      ],
-      agentLabels: ['docker-agent'],
-    });
-    await fixture.whenStable();
-    const added = editor()['form'].controls.services.at(1);
-
-    expect(names()).toEqual(['gui', 'gateway']);
-    expect(added.controls.id.value).toBeNull();
-    expect(added.controls.build.controls.tool.value).toBe(anotherService().build.tool);
-    expect(editor()['form'].controls.agentLabels.value).toBe('docker-agent');
-    expect(text(page().querySelector('ov-import-notes li'))).toBe(
-      'tools.sonar.foo: The portal has no such setting',
-    );
-
-    buttonOf(page().querySelector('ov-import-notes')!, 'Dismiss').click();
-    await fixture.whenStable();
-
-    expect(page().querySelector('ov-import-notes')).toBeNull();
   });
 });

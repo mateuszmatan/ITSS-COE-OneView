@@ -88,13 +88,16 @@
           } @else if (level() !== 'bbh') {
             <h3>No products in {{ scopeName() }} yet</h3>
             <p>
-              Products added to it in OneView Admin appear here with the results of their pipelines.
-              Choose All business services above to see every product.
+              Products set up for it in {{ selfService.label }} appear here with the results of
+              their pipelines. Choose All business services above to see every product.
             </p>
           } @else {
             <h3>No products yet</h3>
-            <p>Products added in OneView Admin appear here with the results of their pipelines.</p>
-            <a class="btn btn-primary" [routerLink]="newProduct">Add product</a>
+            <p>
+              Products set up in {{ selfService.label }} appear here with the results of their
+              pipelines.
+            </p>
+            <a class="btn btn-primary" [routerLink]="selfService.path">Set up a product</a>
           }
         </div>
       } @else {

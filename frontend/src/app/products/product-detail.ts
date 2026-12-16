@@ -4,21 +4,20 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { catchError, finalize, of, switchMap, tap } from 'rxjs';
+import { catchError, finalize, of, switchMap } from 'rxjs';
 import { PipelinesApi, ProductsApi } from '../core/api';
 import {
-  PIPELINE_TYPES,
   Pipeline,
   Product,
   ServicePipelines,
   changesDatabase,
   pipelineTypeLabel,
-  pipelineTypeOrder,
 } from '../core/models';
 import { Notifier } from '@common/core/notifier';
 import {
   ADMIN,
   ADMIN_PRODUCTS,
+  SELF_SERVICE,
   adminProduct,
   monitoringPipeline,
   monitoringProduct,
@@ -32,7 +31,6 @@ import { LoadError } from '@common/ui/load-error';
 import { OvLoading } from '@common/ui/loading';
 import { MENU_AT_END } from '@common/ui/menu';
 import { TARGET_LABELS, TOOL_LABELS } from '../shared/build-options';
-import { GeneratedKeys } from './generated-keys';
 import { byRepository, sharedJobReason, sharedRunsNote } from './jenkinsfile';
 import { pipelineTally } from './pipeline-tally';
 import { DepartmentsApi } from '@common/core/api';
@@ -62,7 +60,6 @@ export class ProductDetail {
   private readonly actions = inject(PipelineActions);
   private readonly notifier = inject(Notifier);
   private readonly router = inject(Router);
-  private readonly generatedKeys = inject(GeneratedKeys);
 
   private readonly productId = computed(() => Number(this.id()));
   protected readonly product = rxResource({
@@ -81,12 +78,7 @@ export class ProductDetail {
   });
   protected readonly services = rxResource({
     params: () => this.productId(),
-    stream: ({ params }) => {
-      const newServices = this.generatedKeys.take(params);
-      return this.pipelines
-        .listForProduct(params)
-        .pipe(tap((services) => this.showGeneratedKeys(services, newServices)));
-    },
+    stream: ({ params }) => this.pipelines.listForProduct(params),
   });
 
   protected readonly counts = computed(() => {
@@ -144,19 +136,13 @@ export class ProductDetail {
 
   protected readonly revealed = signal<ReadonlySet<number>>(new Set());
   protected readonly regenerating = signal<ReadonlySet<number>>(new Set());
-  protected readonly generated = signal<readonly string[]>([]);
-  protected readonly generatedNotice = computed(() => {
-    const names = this.generated();
-    return names.length === 1
-      ? `Pipeline key generated for the new service ${names[0]}.`
-      : `Pipeline keys generated for ${names.length} new services: ${names.join(', ')}.`;
-  });
   protected readonly menuAtEnd = MENU_AT_END;
 
   protected readonly typeLabel = pipelineTypeLabel;
   protected readonly typeName = typeName;
   protected readonly section = ADMIN;
   protected readonly tab = ADMIN_PRODUCTS;
+  protected readonly selfService = SELF_SERVICE;
   protected readonly adminProduct = adminProduct;
   protected readonly pipelinePage = pipelinePage;
   protected readonly monitoringProduct = monitoringProduct;
@@ -172,16 +158,8 @@ export class ProductDetail {
     return !this.databaseServices().has(service.serviceId);
   }
 
-  protected canAddPipeline(service: ServicePipelines): boolean {
-    return service.pipelines.length < PIPELINE_TYPES.length;
-  }
-
   protected toggleKey(pipeline: Pipeline): void {
     this.revealed.update((ids) => withId(ids, pipeline.id, !ids.has(pipeline.id)));
-  }
-
-  protected dismissGenerated(): void {
-    this.generated.set([]);
   }
 
   protected copied(): void {
@@ -256,12 +234,6 @@ export class ProductDetail {
 
   protected showJenkinsfile(pipelines: readonly Pipeline[], keyless = false): void {
     this.actions.showJenkinsfile(pipelines, keyless);
-  }
-
-  protected addPipeline(product: Product, service: ServicePipelines): void {
-    this.actions
-      .add({ service, productCode: product.code })
-      .subscribe((pipeline) => this.replacePipeline(pipeline));
   }
 
   protected editPipeline(pipeline: Pipeline): void {
@@ -341,39 +313,16 @@ export class ProductDetail {
     }
   }
 
-  private showGeneratedKeys(services: ServicePipelines[], newServices: readonly string[]): void {
-    const names = new Set(newServices);
-    const generated = services.filter(
-      (service) =>
-        names.has(service.serviceName) &&
-        service.pipelines.some((pipeline) => pipeline.activeKey !== null),
-    );
-    this.generated.set(generated.map((service) => service.serviceName));
-    this.revealed.set(
-      new Set([
-        ...this.revealed(),
-        ...generated.flatMap((service) =>
-          service.pipelines
-            .filter((pipeline) => pipeline.activeKey?.value)
-            .map((pipeline) => pipeline.id),
-        ),
-      ]),
-    );
-  }
-
   private replacePipeline(pipeline: Pipeline): void {
     this.services.update((services) =>
       services?.map((service) => {
         if (service.serviceId !== pipeline.serviceId) {
           return service;
         }
-        const exists = service.pipelines.some((p) => p.id === pipeline.id);
-        const pipelines = exists
-          ? service.pipelines.map((p) => (p.id === pipeline.id ? pipeline : p))
-          : [...service.pipelines, pipeline].sort(
-              (a, b) => pipelineTypeOrder(a.type) - pipelineTypeOrder(b.type),
-            );
-        return { ...service, pipelines };
+        return {
+          ...service,
+          pipelines: service.pipelines.map((p) => (p.id === pipeline.id ? pipeline : p)),
+        };
       }),
     );
   }

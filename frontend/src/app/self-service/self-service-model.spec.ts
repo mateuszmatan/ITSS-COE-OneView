@@ -12,6 +12,7 @@ import {
 } from '../testing/fixtures';
 import {
   WizardService,
+  aPipeline,
   changesOf,
   deploys,
   fromService,
@@ -26,6 +27,7 @@ import {
   problemText,
   productRequest,
   reviewEntries,
+  runsTests,
   serviceRequest,
   serviceSummary,
   servicesToStart,
@@ -69,11 +71,32 @@ describe('self-service model', () => {
     ]);
   });
 
-  it('deploys the services only with the Security and Full pipelines', () => {
+  it('deploys the services only with the Security, Extended and Full pipelines', () => {
     expect(deploys('SAST')).toBe(false);
     expect(deploys('NEXUS_IQ')).toBe(false);
     expect(deploys('SECURITY')).toBe(true);
+    expect(deploys('EXTENDED')).toBe(true);
     expect(deploys('FULL')).toBe(true);
+  });
+
+  it('runs the test jobs of a service only in the Extended and Full pipelines', () => {
+    expect(
+      (['SAST', 'NEXUS_IQ', 'SECURITY', 'EXTENDED', 'FULL'] as const).filter(runsTests),
+    ).toEqual(['EXTENDED', 'FULL']);
+  });
+
+  it('names a pipeline with the article its name takes', () => {
+    expect(
+      (['SAST', 'NEXUS_IQ', 'SECURITY', 'EXTENDED', 'FULL'] as const).map((type) =>
+        aPipeline(type),
+      ),
+    ).toEqual([
+      'a SAST pipeline',
+      'an OSA pipeline',
+      'a Security pipeline',
+      'an Extended pipeline',
+      'a Full pipeline',
+    ]);
   });
 
   it('scans the libraries of a new service with Nexus IQ and raises its pull requests in Bitbucket', () => {
@@ -881,9 +904,11 @@ describe('self-service model', () => {
       ['SAST', '1 of 2 services has it'],
       ['OSA', '1 of 2 services has it'],
       ['Security', 'Every service has it'],
+      ['Extended', '1 of 2 services has it'],
       ['Full', '1 of 2 services has it'],
     ]);
     expect(pipelineChoices([]).map((choice) => choice.note)).toEqual([
+      'No service has it yet',
       'No service has it yet',
       'No service has it yet',
       'No service has it yet',

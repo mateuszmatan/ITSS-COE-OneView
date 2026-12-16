@@ -13,7 +13,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Dialog } from '@angular/cdk/dialog';
-import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
@@ -26,36 +25,25 @@ import {
   forkJoin,
   map,
   of,
-  startWith,
   switchMap,
 } from 'rxjs';
-import {
-  BitbucketAutomationApi,
-  PipelinesApi,
-  ProductsApi,
-  ServiceTemplateApi,
-  SettingsApi,
-} from '../core/api';
+import { BitbucketAutomationApi, PipelinesApi, ProductsApi, SettingsApi } from '../core/api';
 import { errorMessage, fieldProblems } from '@common/core/errors';
-import { Department, GlobalSettings, PipelineType, Product, ServiceTemplate } from '../core/models';
-import { ADMIN, ADMIN_PRODUCTS, adminProduct } from '../core/sections';
+import { Department, GlobalSettings, PipelineType, Product } from '../core/models';
+import { ADMIN, ADMIN_PRODUCTS, SELF_SERVICE, adminProduct } from '../core/sections';
 import { Notifier } from '@common/core/notifier';
 import { HasUnsavedChanges } from '@common/core/unsaved-changes';
 import { ConfirmDialogData, askToConfirm } from '@common/shared/confirm-dialog';
 import { Field, Fields, area, choice, line, mono } from '@common/shared/fields';
 import {
   VALUES_NOT_ACCEPTED,
-  addItem,
-  joinWords,
   moveItem,
   removeItem,
   revalidateAll,
 } from '@common/shared/form-controls';
 import { CountedPipe } from '@common/shared/formatting';
-import { buildDefaults } from '../shared/service-template';
 import { LoadError } from '@common/ui/load-error';
 import { OvLoading, OvSpinner } from '@common/ui/loading';
-import { MENU_AT_END } from '@common/ui/menu';
 import { PANEL } from '@common/ui/panel';
 import { TARGET_LABELS, TOOL_LABELS } from '../shared/build-options';
 import {
@@ -63,37 +51,20 @@ import {
   ServiceForm,
   applyProductProblems,
   createProductForm,
-  createServiceForm,
-  duplicateService,
   dvApplication,
   firstServiceWithProblem,
-  followName,
-  followToolDefaults,
   formChangesDatabase,
   patchProduct,
-  prefillNewService,
   toProductRequest,
   withDatabaseRules,
 } from './product-form-model';
 import { RUN_IN_ORDER, buildBefore } from './jenkinsfile';
-import {
-  ConfigImport,
-  ImportNotes,
-  ImportedConfig,
-  importedServiceForm,
-  prefillAgents,
-} from './config-import';
-import { GeneratedKeys } from './generated-keys';
-import { MissingField, MissingFields } from './missing-fields';
 import { NamedProduct, ProductNameDialog, ProductNameDialogData } from './product-name-dialog';
 import { ServiceFields } from './service-fields';
 import { DepartmentsApi } from '@common/core/api';
 import { FieldProblem } from '@common/core/models';
 
-const isPlaceholder = (service: ServiceForm) =>
-  service.controls.id.value === null && service.pristine;
-
-const productFields = (departments: readonly Department[], creating: boolean): Field[] => [
+const productFields = (departments: readonly Department[]): Field[] => [
   mono('code', 'Code', '', 3, {
     placeholder: 'CERT',
     maxLength: 50,
@@ -130,15 +101,6 @@ const productFields = (departments: readonly Department[], creating: boolean): F
     placeholder: 'APM0012345',
     help: APOLLO_ID_HELP,
   }),
-  ...(creating
-    ? [
-        mono('agentLabels', 'Jenkins agents', 'pipeline.agentNames', 8, {
-          placeholder: 'linux-agent',
-          hint: 'separated by commas; the first is the default',
-          help: 'Jenkins agent labels or label expressions for the pipelines created with the product. A run uses the one chosen in its AGENT_NAME parameter.',
-        }),
-      ]
-    : []),
 ];
 
 @Component({
@@ -146,18 +108,12 @@ const productFields = (departments: readonly Department[], creating: boolean): F
   imports: [
     ReactiveFormsModule,
     RouterLink,
-    CdkMenu,
-    CdkMenuItem,
-    CdkMenuTrigger,
     PANEL,
     OvLoading,
     OvSpinner,
     LoadError,
     CountedPipe,
     Fields,
-    ConfigImport,
-    ImportNotes,
-    MissingFields,
     ServiceFields,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -175,7 +131,6 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
   private readonly router = inject(Router);
   private readonly notifier = inject(Notifier);
   private readonly dialog = inject(Dialog);
-  private readonly generatedKeys = inject(GeneratedKeys);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -185,8 +140,6 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
   protected readonly autofill = toSignal(inject(BitbucketAutomationApi).ready(), {
     initialValue: null,
   });
-  private readonly templateApi = inject(ServiceTemplateApi);
-  private readonly template = signal<ServiceTemplate | null>(null);
   protected readonly departments = signal<Department[]>([]);
   protected readonly loading = signal(false);
   protected readonly loadError = signal<{ what: string; error: unknown } | null>(null);
@@ -195,39 +148,20 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
   protected readonly unmatchedProblems = signal<FieldProblem[]>([]);
   protected readonly submitted = signal(false);
   protected readonly expanded = signal<number | null>(null);
-  protected readonly imported = signal<ImportedConfig | null>(null);
 
   private readonly formEvent = toSignal(this.form.events);
   protected readonly services = computed<ServiceForm[]>(() => {
     this.formEvent();
     return [...this.form.controls.services.controls];
   });
-  protected readonly copySources = computed(() =>
-    this.services()
-      .map((service, index) => ({ service, index }))
-      .filter(({ service }) => !isPlaceholder(service)),
-  );
   private readonly serviceFields = viewChildren(ServiceFields);
-  protected readonly blockers = computed(() => {
-    this.formEvent();
-    return this.serviceFields()
-      .filter((fields) => fields.form().invalid && !isPlaceholder(fields.form()))
-      .map((fields) => ({
-        fields,
-        name: fields.form().controls.name.value || 'new-service',
-        missing: fields.missing(),
-      }));
-  });
-  protected readonly blocked = computed(() => this.blockers().length > 0);
 
   private readonly pipelineCounts = signal(new Map<number, number>());
   private saved = false;
   private generatedCode = '';
 
-  protected readonly productFields = computed(() =>
-    productFields(this.departments(), this.id() === undefined),
-  );
-  protected readonly menuAtEnd = MENU_AT_END;
+  protected readonly productFields = computed(() => productFields(this.departments()));
+  protected readonly selfService = SELF_SERVICE;
   protected readonly section = ADMIN;
   protected readonly tab = ADMIN_PRODUCTS;
   protected readonly adminProduct = adminProduct;
@@ -255,11 +189,7 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
           }),
           switchMap((named) =>
             named
-              ? forkJoin({
-                  settings: this.loadSettings(),
-                  template: this.loadTemplate(),
-                  code: this.suggestCode(named.name),
-                }).pipe(map((loaded) => ({ ...loaded, ...named })))
+              ? this.suggestCode(named.name).pipe(map((code) => ({ ...named, code })))
               : of(null),
           ),
           finalize(() => this.loading.set(false)),
@@ -271,17 +201,12 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
               this.router.navigate([ADMIN_PRODUCTS.path]);
               return;
             }
-            this.settings.set(started.settings);
-            this.template.set(started.template);
             this.generatedCode = started.code;
             this.form.patchValue({
               name: started.name,
               code: started.code,
               departmentId: started.departmentId,
             });
-            this.form.controls.agentLabels.enable();
-            this.form.controls.agentLabels.setValue(joinWords(started.template?.agentLabels, ', '));
-            this.addService();
             this.form.markAsPristine();
             this.followNameWithCode();
           },
@@ -293,7 +218,6 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
       product: this.products.get(Number(id)),
       pipelines: this.pipelines.listForProduct(Number(id)),
       settings: this.loadSettings(),
-      template: this.loadTemplate(),
       departments: this.departmentsApi.list<Department>(),
     })
       .pipe(
@@ -301,7 +225,7 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: ({ product, pipelines, settings, template, departments }) => {
+        next: ({ product, pipelines, settings, departments }) => {
           this.settings.set(settings);
           patchProduct(this.form, product);
           const types = new Map(
@@ -318,7 +242,6 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
             .forEach((service) => service.markAllAsTouched());
           this.form.markAsPristine();
           this.product.set(product);
-          this.template.set(template);
           this.departments.set(departments);
           this.pipelineCounts.set(
             new Map(pipelines.map((service) => [service.serviceId, service.pipelines.length])),
@@ -354,35 +277,6 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
     return service.invalid && (service.touched || this.submitted());
   }
 
-  protected addService(): void {
-    const service = createServiceForm(undefined, this.settings()?.serviceDefaults);
-    const template = this.template();
-    const tool = service.controls.build.controls.tool.value;
-    const build = buildDefaults(template, tool);
-    service.patchValue({
-      build: {
-        autoSetup: tool !== 'FLUTTER',
-        buildPath: build.artifact,
-        command: { tasks: build.tasks },
-      },
-      delivery: { tasks: template?.deliveryTasks ?? '' },
-    });
-    this.add(this.prepared(service));
-  }
-
-  protected importService(imported: ImportedConfig): void {
-    this.fill(this.prepared(importedServiceForm(imported, this.settings()?.serviceDefaults), true));
-    prefillAgents(this.form.controls.agentLabels, imported.agentLabels);
-    this.imported.set(imported);
-  }
-
-  protected duplicate(index: number): void {
-    const source = this.form.controls.services.at(index);
-    const copy = duplicateService(source, this.settings());
-    this.followServiceName(copy, source.controls.name.value, false, false);
-    this.fill(this.withPipelines(copy), index + 1, source);
-  }
-
   protected move(index: number, offset: -1 | 1): void {
     const target = index + offset;
     moveItem(this.form.controls.services, index, target);
@@ -395,10 +289,6 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
 
   protected remove(index: number): void {
     const service = this.form.controls.services.at(index);
-    if (service.controls.id.value === null) {
-      this.removeAt(index);
-      return;
-    }
     const pipelines = this.pipelinesOf(service);
     const data: ConfirmDialogData = {
       title: `Remove the service ${service.controls.name.value}?`,
@@ -410,11 +300,6 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
       danger: true,
     };
     askToConfirm(this.dialog, data).subscribe((confirmed) => confirmed && this.removeAt(index));
-  }
-
-  protected reveal(fields: ServiceFields, missing: MissingField): void {
-    this.expanded.set(this.form.controls.services.controls.indexOf(fields.form()));
-    fields.reveal(missing);
   }
 
   protected panelToggled(index: number, open: boolean): void {
@@ -440,20 +325,16 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
     }
     const stored = this.product();
     const request = toProductRequest(this.form, stored?.version ?? null);
-    const newServices = request.services
-      .filter((service) => service.id === null)
-      .map((service) => service.name);
     this.saving.set(true);
     (stored ? this.products.update(stored.id, request) : this.products.create(request))
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (product) => {
           this.saved = true;
-          this.generatedKeys.record(product.id, newServices);
           this.notifier.success(
             stored
               ? `${product.name} saved. Its pipelines get the new settings the next time they run.`
-              : `${product.name} added. Each of its services got a Full pipeline with its own key.`,
+              : `${product.name} added. Add its services and pipelines in ${SELF_SERVICE.label}.`,
           );
           this.router.navigate(adminProduct(product.id));
         },
@@ -499,64 +380,7 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
     );
   }
 
-  private prepared(service: ServiceForm, imported = false): ServiceForm {
-    prefillNewService(service, this.settings());
-    followToolDefaults(service, this.template(), this.destroyRef);
-    const name = imported ? service.controls.name.value.trim() : '';
-    this.followServiceName(service, name, imported, !imported);
-    return this.withPipelines(service);
-  }
-
-  private followServiceName(
-    service: ServiceForm,
-    copiedFrom: string,
-    imported: boolean,
-    blank: boolean,
-  ): void {
-    const code = this.form.controls.code;
-    const codes = code.valueChanges.pipe(
-      startWith(null),
-      map(() => code.value),
-    );
-    followName(
-      service,
-      this.template(),
-      codes,
-      this.destroyRef,
-      copiedFrom,
-      imported,
-      blank,
-      blank,
-    );
-  }
-
-  private add(service: ServiceForm, index = this.form.controls.services.length): void {
-    addItem(this.form.controls.services, service, index);
-    this.expanded.set(index);
-  }
-
-  private fill(
-    service: ServiceForm,
-    index = this.form.controls.services.length,
-    source?: ServiceForm,
-  ): void {
-    const services = this.form.controls.services;
-    const placeholder = services.controls.findIndex(
-      (other) => other !== source && isPlaceholder(other),
-    );
-    if (placeholder >= 0) {
-      removeItem(services, placeholder);
-      index = placeholder;
-    }
-    service.markAsDirty();
-    service.markAllAsTouched();
-    this.add(service, index);
-  }
-
-  private withPipelines(
-    service: ServiceForm,
-    types: readonly PipelineType[] = ['FULL'],
-  ): ServiceForm {
+  private withPipelines(service: ServiceForm, types: readonly PipelineType[]): ServiceForm {
     if (types.includes('FULL')) {
       service.controls.urbanCodeApplications.addValidators(dvApplication);
       service.controls.urbanCodeApplications.updateValueAndValidity();
@@ -589,10 +413,6 @@ export class ProductEditor implements OnInit, HasUnsavedChanges {
 
   private loadSettings(): Observable<GlobalSettings | null> {
     return this.settingsApi.get().pipe(catchError(() => of(null)));
-  }
-
-  private loadTemplate(): Observable<ServiceTemplate | null> {
-    return this.templateApi.get().pipe(catchError(() => of(null)));
   }
 
   private removeAt(index: number): void {

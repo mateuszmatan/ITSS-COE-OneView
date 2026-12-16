@@ -373,7 +373,7 @@
         @let scan = f.controls.appScan;
         <div class="form-fields">
           <ov-fields [group]="scan" [fields]="appScan" />
-          @if (!pipeline() || pipeline() === 'FULL') {
+          @if (!pipeline() || pipeline() === 'FULL' || pipeline() === 'EXTENDED') {
             <h4 class="sub-heading span-12">Dynamic scan (DAST)</h4>
             <ov-fields [group]="scan" [fields]="dastEnabled" />
             @if (scan.controls.dastEnabled.value) {

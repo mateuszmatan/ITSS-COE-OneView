@@ -307,10 +307,7 @@ describe('PipelineList', () => {
     await settle();
 
     expect(opened.mock.calls[0][0]).toBe(PipelineDialog);
-    expect(opened.mock.calls[0][1]?.data).toMatchObject({
-      service: { serviceId: 10, serviceName: 'gui' },
-      pipeline: gui.pipeline,
-    });
+    expect(opened.mock.calls[0][1]?.data).toEqual({ pipeline: gui.pipeline });
     expect(navigate).not.toHaveBeenCalled();
     expect(text(gridCell(gridRows(page())[0], 'key'))).toBe('6f1c2d3e…9abc');
   });

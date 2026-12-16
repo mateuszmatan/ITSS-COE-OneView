@@ -252,6 +252,11 @@ has SonarQube tasks or goals, the only analysis that reads it, and is noted othe
 as not imported, because no stage of the library reads it. The call stores nothing, so the action history does not
 record it.
 
+In the portal the import is on the Services step of Self-service, next to **Add a service**, and in the dialog of a
+service there. A file with several projects is imported whole (**All N services** in the picker) or one project at a
+time, and every imported service opens in its own dialog to be checked before it is added. The admin editor of a
+product has no import of its own.
+
 ## Bitbucket PR Decoration and OWASP SAMM
 
 - `POST /api/dso/bitbucket/pull-requests/decorate`: records a pull request decoration that the library reports after it has commented on or opened a Bitbucket Server / Cloud pull request itself: the run (pipeline key, job, build, branch, commit), the service, the kind of pull request (`BRANCH`, `STATIC` or `DAST`), the pull request, the comments added under a line and on the pull request, and the first 500 findings. OneView finds the pipeline by the active key, otherwise by the job, stores no pipeline key and never calls Bitbucket for it; the rules of where a comment goes are those of the library. A request of an older client stays valid, `credentialsId` is accepted and ignored, and a request without `repositoryUrl` or `pullRequestId` is answered `SKIPPED` and records nothing.
@@ -260,7 +265,13 @@ record it.
 
 ## Bitbucket and Jenkins automation
 
-Self-service (`frontend/src/app/self-service`) is the one guided flow that sets up pipelines. OneView does two
+Self-service (`frontend/src/app/self-service`) is the one guided flow that sets up pipelines, and the only place of
+the portal that adds a service or a pipeline: by hand, from another service of the product, or from a
+`devsecops_config.yaml` or `config.yaml`. It offers the five pipelines SAST, OSA, Security, Extended and Full, and the
+one chosen goes to every service of the product that has none of that type. Admin adds a product with its details
+alone and edits what exists; `/self-service?product=<id>`, which the product page and the admin editor link as **Add
+services and pipelines**, opens Self-service with the product chosen. `POST /api/services/{id}/pipelines` still adds
+one pipeline to one service for a script. OneView does two
 things in it by itself, each as a generic user that an administrator sets in Admin, DevSecOps: **Read sources /
 Autofill** reads the sources of a service in Bitbucket, read only, and fills its settings from them (Admin, Bitbucket
 automation); the Next steps create the Jenkins jobs with a trigger on every change of the sources (Admin, Jenkins

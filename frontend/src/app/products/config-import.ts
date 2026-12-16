@@ -66,6 +66,11 @@ export function prefillAgents(
   }
 }
 
+export interface ServiceChoices {
+  services: readonly ImportedService[];
+  many: boolean;
+}
+
 @Component({
   selector: 'ov-config-service-picker',
   imports: [DIALOG],
@@ -75,10 +80,18 @@ export function prefillAgents(
       <h2 ovDialogTitle>Choose the service to import</h2>
     </div>
     <div class="modal-body">
-      <p>The file describes {{ services.length }} services. Choose the one to import.</p>
+      <p>
+        The file describes {{ data.services.length }} services.
+        {{ data.many ? 'Import all of them, or choose one.' : 'Choose the one to import.' }}
+      </p>
       <div class="choices">
-        @for (service of services; track $index) {
-          <button type="button" class="btn btn-outline-primary mono" [ovDialogClose]="service">
+        @if (data.many) {
+          <button type="button" class="btn btn-primary" [ovDialogClose]="data.services">
+            All {{ data.services.length }} services
+          </button>
+        }
+        @for (service of data.services; track $index) {
+          <button type="button" class="btn btn-outline-primary mono" [ovDialogClose]="[service]">
             {{ service.name || 'Unnamed service' }}
           </button>
         }
@@ -103,7 +116,7 @@ export function prefillAgents(
   `,
 })
 export class ConfigServicePicker {
-  protected readonly services = inject<readonly ImportedService[]>(DIALOG_DATA);
+  protected readonly data = inject<ServiceChoices>(DIALOG_DATA);
 }
 
 const skippedNotes = (file: File, skipped: readonly File[]): FieldProblem[] =>
@@ -159,6 +172,7 @@ const skippedNotes = (file: File, skipped: readonly File[]): FieldProblem[] =>
 export class ConfigImport {
   readonly disabled = input(false);
   readonly serviceName = input<string | null>(null);
+  readonly many = input(false);
   readonly imported = output<ImportedConfig>();
 
   private readonly api = inject(ProductsApi);
@@ -193,33 +207,36 @@ export class ConfigImport {
           this.api.importServiceConfig(content, this.serviceName()?.trim() || null),
         ),
         switchMap((result) =>
-          this.choose(result.services).pipe(map((chosen) => chosen && { result, chosen })),
+          this.choose(result.services).pipe(map((chosen) => ({ result, chosen: chosen ?? [] }))),
         ),
         finalize(() => this.busy.set(false)),
       )
       .subscribe({
-        next: (picked) =>
-          picked &&
-          this.imported.emit({
-            file: file.name,
-            name: picked.chosen.name ?? '',
-            service: picked.chosen.service,
-            notes: [...skippedNotes(file, skipped), ...picked.result.notes, ...picked.chosen.notes],
-            agentLabels: picked.result.pipeline?.agentLabels ?? null,
-          }),
+        next: ({ result, chosen }) =>
+          chosen.forEach((service) =>
+            this.imported.emit({
+              file: file.name,
+              name: service.name ?? '',
+              service: service.service,
+              notes: [...skippedNotes(file, skipped), ...result.notes, ...service.notes],
+              agentLabels: result.pipeline?.agentLabels ?? null,
+            }),
+          ),
         error: (error) => this.notifier.error(this.failure(file.name, error)),
       });
   }
 
-  private choose(services: readonly ImportedService[]): Observable<ImportedService | undefined> {
+  private choose(
+    services: readonly ImportedService[],
+  ): Observable<readonly ImportedService[] | undefined> {
     if (services.length < 2) {
       return services.length
-        ? of(services[0])
+        ? of(services)
         : throwError(() => new Error('The file describes no service.'));
     }
-    return this.dialog.open<ImportedService, readonly ImportedService[], ConfigServicePicker>(
+    return this.dialog.open<readonly ImportedService[], ServiceChoices, ConfigServicePicker>(
       ConfigServicePicker,
-      { data: services },
+      { data: { services, many: this.many() } },
     ).closed;
   }
 

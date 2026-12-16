@@ -2,6 +2,8 @@ package com.bbh.itss.coe.oneview.frontend.regression
 
 import com.bbh.itss.coe.oneview.frontend.support.ProductStore
 import com.microsoft.playwright.Locator
+import com.microsoft.playwright.options.FilePayload
+import groovy.json.JsonSlurper
 
 import static com.bbh.itss.coe.oneview.frontend.support.StubApi.fixture
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
@@ -10,6 +12,7 @@ import static com.microsoft.playwright.options.AriaRole.BUTTON
 class SelfServiceSpec extends EditorSpecification {
 
     static final String API_APPLICATION = '4b1c2d3e-1111-4a5b-8c9d-0e1f2a3b4c5d'
+    static final String ORDERS_APPLICATION = '6f0c2a9e-4b1d-4e57-9a43-0d8e2f6b7c10'
     static final String GUI_APPLICATION = '4b1c2d3e-2222-4a5b-8c9d-0e1f2a3b4c5d'
     static final String SAST_KEY_OF_GUI = '2c0ca4f4-a1a6-472a-9685-0c75f22fe713'
     static final String REPOSITORY = 'https://bitbucket.bbh.com/projects/TRADEARCHIVE/repos/archive-api'
@@ -53,7 +56,7 @@ class SelfServiceSpec extends EditorSpecification {
         then:
         assertThat(currentStep()).hasText('Pipeline')
         assertThat(step().locator('h2')).hasText('Which pipeline does Trade Archive need?')
-        assertThat(step().locator('.tile-label')).hasText([SAST, OSA, 'Security', 'Full'] as String[])
+        assertThat(step().locator('.tile-label')).hasText([SAST, OSA, 'Security', 'Extended', 'Full'] as String[])
         assertThat(choiceError()).hasText('Choose a pipeline to continue')
         assertThat(input(step(), 'Jenkins agents')).hasValue('linux-agent')
 
@@ -313,6 +316,217 @@ class SelfServiceSpec extends EditorSpecification {
         ownErrors().isEmpty()
     }
 
+    def "a Full pipeline of a new product gets a Liquibase service typed in the form, with its changelog, its databases and their parameters"() {
+        given:
+        allowDatabases()
+        ProductStore.created(api, 3)
+
+        when:
+        startProduct('Orders Database', 'Full')
+        button('Next: Services', true).click()
+        button('Add a service', true).click()
+        fillIn(dialog(), ['Service name': 'orders-db', 'Description': 'SQL and PL/SQL of the orders schema'])
+        showDialogSection('Build')
+        choose(dialog(), 'Build tool', 'Liquibase (SQL / PL/SQL)')
+        checkbox(dialog(), 'Set up the build tool automatically').uncheck()
+        input(dialog(), 'JDK path').fill('/usr/lib/jvm/java-17-openjdk')
+        showDialogSection('Database changes')
+        input(dialog(), 'Changelog file').fill('db/changelog-master.xml')
+
+        then:
+        assertThat(dialog().locator('.rail-item > span:not(.problem-mark)'))
+                .hasText(['General', 'Bitbucket', 'Build', 'Database changes', 'Unit tests and coverage', 'Test jobs',
+                          'AppScan SAST and DAST', 'SonarQube', 'Nexus IQ', 'GoldenFix', 'Monitoring'] as String[])
+
+        when:
+        input(dialog().locator('.pane > .form-fields').first(), 'Changelog parameters').fill('app_role=orders_app_role')
+        input(dialog(), 'Group ID').fill('com.bbh.orders')
+        fillIn(databaseBlock('test', dialog()), ['JDBC URL'      : 'jdbc:oracle:thin:@//dev-db.bbh.com:1521/ORDERS_CI',
+                                                 'Credentials ID': 'orders-db-test'])
+        checkbox(databaseBlock('test', dialog()), 'Run the utPLSQL tests').check()
+        fillIn(databaseBlock('test', dialog()), ['Folder of the packages': 'db/code', 'Folder of the test packages': 'db/test'])
+        fillIn(databaseBlock('rd', dialog()), ['JDBC URL'      : 'jdbc:oracle:thin:@//rd-db.bbh.com:1521/ORDERS_RD',
+                                               'Credentials ID': 'orders-db-rd'])
+        fillIn(databaseBlock('qc', dialog()), ['JDBC URL'      : 'jdbc:oracle:thin:@tcps://qc-db.bbh.com:2484/ORDERS_QC?ssl_server_dn_match=true',
+                                               'Credentials ID': 'orders-db-qc'])
+        dialog().locator('ov-advanced-settings .accordion-header button').click()
+        input(dialog().locator("ov-advanced-settings h4:has(> code:text-is('database.qc')) + ov-fields"),
+                'Changelog parameters').fill('app_role=orders_qc_role')
+        showDialogSection('AppScan SAST and DAST')
+        fillIn(dialog(), ['AppScan application ID': ORDERS_APPLICATION])
+        showDialogSection('SonarQube')
+        input(dialog(), 'Project key').fill('bbh-orders-db')
+        showDialogSection('Bitbucket')
+        input(dialog(), 'Repository URL').fill('https://bitbucket.bbh.com/projects/ORD/repos/orders')
+        dialogButton('Add service').click()
+        button('Next: Review', true).click()
+        button('Create the pipelines', true).click()
+
+        then:
+        assertThat(step().locator('h2')).hasText('Orders Database is saved. Now do these steps in order')
+        def request = awaitRequest('POST', '/api/products', 1)
+        request.params() == [pipelineType: 'FULL']
+        (request.json() as Map).services == [expected('new-database-service-request.json')]
+        ownErrors().isEmpty()
+    }
+
+    def "the Services step imports every service of a config.yaml and opens each of them to be checked and added"() {
+        given:
+        def stored = (fixture('product-2.json') as Map).services as List<Map>
+        api.respond('POST', '/api/service-configs/import', [
+                services: [[name: 'ledger-api', service: stored.find { it.name == 'ledger' }, notes: []],
+                           [name: 'gateway-api', service: stored.find { it.name == 'gateway' }, notes: []]],
+                pipeline: [type: 'FULL', agentLabels: ['docker-agent']],
+                notes   : []])
+        ProductStore.created(api, 3)
+
+        when:
+        startProduct('Ledger Next', 'Full')
+        button('Next: Services', true).click()
+
+        then:
+        assertThat(step().locator('.lead')).containsText('Add a service by hand, or import the services of a devsecops_config.yaml or config.yaml.')
+        assertThat(step().locator('.no-services')).containsText('or import them from a devsecops_config.yaml or config.yaml')
+        assertThat(button('Add a service', true)).isEnabled()
+        assertThat(button('Import devsecops_config.yaml', true)).isEnabled()
+
+        when:
+        chooseFiles(new FilePayload('config.yaml', 'application/yaml', 'projects: {}'.getBytes('UTF-8')))
+
+        then:
+        assertThat(dialog().locator('h2')).hasText('Choose the service to import')
+        assertThat(dialog().locator('.modal-body p')).hasText('The file describes 2 services. Import all of them, or choose one.')
+        assertThat(dialog().locator('.choices button')).hasText(['All 2 services', 'ledger-api', 'gateway-api'] as String[])
+
+        when:
+        dialogButton('All 2 services').click()
+
+        then:
+        assertThat(dialog().locator('h2')).hasText('Add a service')
+        assertThat(input(dialog(), 'Service name')).hasValue('ledger-api')
+        assertThat(dialog().locator('ov-import-notes')).containsText('ledger-api was imported from config.yaml.')
+
+        when:
+        dialogButton('Add service').click()
+
+        then:
+        assertThat(input(dialog(), 'Service name')).hasValue('gateway-api')
+        assertThat(dialog().locator('ov-import-notes')).containsText('gateway-api was imported from config.yaml.')
+
+        when:
+        dialogButton('Add service').click()
+
+        then:
+        assertThat(dialog()).hasCount(0)
+        assertThat(step().locator('.service-list strong')).hasText(['ledger-api', 'gateway-api'] as String[])
+        assertThat(step().locator('.service-list .tag')).hasText(['New', 'New'] as String[])
+        api.requests('POST', '/api/service-configs/import').size() == 1
+
+        when:
+        button('Next: Review', true).click()
+
+        then:
+        assertThat(review('Jenkins agents')).hasText('docker-agent')
+
+        when:
+        button('Create the pipelines', true).click()
+
+        then:
+        assertThat(step().locator('h2')).hasText('Ledger Next is saved. Now do these steps in order')
+        def request = awaitRequest('POST', '/api/products', 1)
+        request.params() == [pipelineType: 'FULL']
+        with(request.json() as Map) {
+            agentLabels == ['docker-agent']
+            services*.id == [null, null]
+            services*.name == ['ledger-api', 'gateway-api']
+            services*.build*.tool == ['GRADLE', 'MAVEN']
+        }
+        ownErrors().isEmpty()
+    }
+
+    def "the Services step imports devsecops_config.yaml from two chosen files and says that config.yaml was not read"() {
+        given:
+        def ledger = (fixture('product-2.json') as Map).services.find { it.name == 'ledger' }
+        api.respond('POST', '/api/service-configs/import', [
+                services: [[name: 'ledger-api', service: ledger, notes: []]],
+                pipeline: [type: 'FULL', agentLabels: ['docker-agent']],
+                notes   : []])
+
+        when:
+        startProduct('Ledger Next', 'Full')
+        button('Next: Services', true).click()
+        chooseFiles(new FilePayload('config.yaml', 'application/yaml', 'projects: {old: {}}'.getBytes('UTF-8')),
+                new FilePayload('devsecops_config.yaml', 'application/yaml', 'projects: {}'.getBytes('UTF-8')))
+
+        then:
+        assertThat(dialog().locator('h2')).hasText('Add a service')
+        assertThat(input(dialog(), 'Service name')).hasValue('ledger-api')
+        assertThat(dialog().locator('ov-import-notes')).containsText('ledger-api was imported from devsecops_config.yaml.')
+        assertThat(dialog().locator('ov-import-notes')).containsText(
+                'The import did not read config.yaml: the DevSecOps library reads devsecops_config.yaml when a repository has both')
+        api.requests('POST', '/api/service-configs/import')*.json()*.content == ['projects: {}']
+
+        when:
+        dialogButton('Cancel').click()
+
+        then:
+        assertThat(dialog()).hasCount(0)
+        assertThat(step().locator('.service-list')).hasCount(0)
+        ownErrors().isEmpty()
+    }
+
+    def "the link of a product page opens Self-service with the product chosen, and an Extended pipeline goes to the services that lack one"() {
+        given:
+        def store = ProductStore.recorded(api, 2)
+
+        when:
+        open('/self-service?product=2')
+
+        then:
+        assertThat(radio(step(), 'A product in the portal')).hasAttribute('aria-checked', 'true')
+        assertThat(selected(step(), 'Business Service')).hasText('Fund Services')
+        assertThat(selected(step(), 'Product')).hasText('Payments Hub (PAYHUB)')
+        assertThat(step().locator('dl.rows')).isVisible()
+
+        when:
+        button('Next: Pipeline', true).click()
+
+        then:
+        assertThat(step().locator('.today li').first()).hasText('gateway · Full, Security, Extended')
+        assertThat(step().locator('.tile-label')).hasText([SAST, OSA, 'Security', 'Extended', 'Full'] as String[])
+        assertThat(radio(step(), 'Extended').locator('.tile-note')).hasText('1 of 4 services has it')
+        assertThat(radio(step(), 'Extended').locator('.tile-description')).hasText('Started by the Security pipeline: lower test region ' +
+                'deployment, regression, performance, smoke, DAST, *higher test region deployment')
+
+        when:
+        radio(step(), 'Extended').click()
+        button('Next: Services', true).click()
+        button('Next: Review', true).click()
+
+        then:
+        assertThat(currentStep()).hasText('Review')
+        assertThat(review('Pipeline')).hasText('Extended')
+        assertThat(step().locator('.review-list li').first()).containsText('Already has an Extended pipeline; nothing changes.')
+        assertThat(step().locator('.review-list li').nth(1)).containsText('Gets an Extended pipeline with its own key; nothing else changes.')
+
+        when:
+        button('Save the changes', true).click()
+
+        then:
+        assertThat(step().locator('h2')).hasText('Payments Hub is saved. Now do these steps in order')
+        awaitRequest('PUT', '/api/products/2').params() == [pipelineType: 'EXTENDED']
+        store.services*.pipelines*.type == [['EXTENDED', 'FULL', 'SECURITY'], ['FULL', 'EXTENDED'], ['FULL', 'EXTENDED'],
+                                            ['SAST', 'EXTENDED']]
+        store.generatedKeys.keySet() == ['ledger', 'notifications', 'mobile-app'] as Set
+        assertThat(step().locator('.next-steps > li h3').nth(2)).hasText('Name the Security and the Extended job in each other')
+        assertThat(holdingText(step().locator('.next-steps > li'), 'Name the Security and the Extended job in each other'))
+                .containsText('open Edit pipeline settings of each Extended pipeline and type the Jenkins job of the Security pipeline ' +
+                        'of the service as Security pipeline job')
+        assertThat(step().locator('.next-steps > li h3').nth(4)).hasText('Connect the tests and the deployment')
+        assertThat(page.locator('.jenkinsfile .code-block').first()).containsText('devSecOpsExtendedPipeline(')
+        ownErrors().isEmpty()
+    }
+
     def "a Nexus IQ GoldenFix pipeline asks to remove a Liquibase service with database changes, which the library does not scan"() {
         when:
         startProduct('Orders Database', OSA)
@@ -439,6 +653,14 @@ class SelfServiceSpec extends EditorSpecification {
         showDialogSection('AppScan SAST and DAST')
         fillIn(dialog(), ['AppScan application ID': API_APPLICATION])
         showDialogSection('Database changes')
+    }
+
+    void chooseFiles(FilePayload... files) {
+        step().locator('ov-config-import input[type=file]').setInputFiles(files)
+    }
+
+    static Object expected(String name) {
+        new JsonSlurper().parse(SelfServiceSpec.getResource(name))
     }
 
     void openProduct(String department, String product) {

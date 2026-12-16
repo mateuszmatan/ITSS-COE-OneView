@@ -10,7 +10,7 @@ The guide is written in `docs/documentation.md`. The page `docs/documentation.ht
 - [2. The pages of the portal](#2-the-pages-of-the-portal)
 - [3. Products and services](#3-products-and-services)
 - [4. Add a service in Self-service](#4-add-a-service-in-self-service)
-- [5. Add a service in the admin editor](#5-add-a-service-in-the-admin-editor)
+- [5. Products and services in Admin](#5-products-and-services-in-admin)
 - [6. Build the frontend with Node.js first (stage 0)](#6-build-the-frontend-with-nodejs-first-stage-0)
 - [7. SQL and PL/SQL changes with Liquibase](#7-sql-and-plsql-changes-with-liquibase)
 - [8. Shared version catalogs and the combined Jenkinsfile](#8-shared-version-catalogs-and-the-combined-jenkinsfile)
@@ -135,6 +135,8 @@ A hint that says "Library default: X" shows the value the service takes from the
 
 ### The product
 
+A product is added in Self-service, together with its services and pipelines ([chapter 4](#4-add-a-service-in-self-service)). Admin, Products, "Add product" adds a product alone, for example an application of the QM Metric Tool or of Agile Assessment & Adoption that has no pipeline yet ([chapter 5](#5-products-and-services-in-admin)).
+
 A product has these fields:
 
 | Field | Meaning |
@@ -146,9 +148,9 @@ A product has these fields:
 | Owner team | The team that looks after the product. |
 | Description | What the product does and who uses it. |
 | Contact e-mail | Where the DevSecOps team reaches the owners. A team mailbox is better than a personal address. |
-| Jenkins agents | Only when you add a product: the agent labels of the pipelines that the save creates, separated by commas. The first one is the default. |
+| Jenkins agents | In Self-service only, in its Pipeline step: the agent labels of the pipelines that the save creates, separated by commas. The first one is the default. "Edit pipeline settings" changes them for one pipeline. |
 
-The product page (Admin, Products, then a product) lists the services and their pipelines. Its More menu shows "Settings sent to Jenkins (devsecops_config.yaml)" for the whole product and "Delete product". Its Download button saves the file as devsecops_config.yaml, ready to commit for a Jenkinsfile without a key. "Edit product" opens the admin editor.
+The product page (Admin, Products, then a product) lists the services and their pipelines. Its More menu shows "Settings sent to Jenkins (devsecops_config.yaml)" for the whole product and "Delete product". Its Download button saves the file as devsecops_config.yaml, ready to commit for a Jenkinsfile without a key. "Edit product" opens the admin editor, which changes the product and the services it has. A new service, or another pipeline for its services, is added in Self-service: "Add services and pipelines", above the services and on a product without services, opens it with the product chosen.
 
 ### The service
 
@@ -180,7 +182,7 @@ The pipeline type decides which sections the Self-service wizard shows:
 | SAST | General, Build, AppScan SAST and DAST, Bitbucket (and Flutter for a Flutter service, Database changes for a Liquibase service) |
 | OSA (Nexus IQ GoldenFix) | General, Build, AppScan SAST and DAST, Nexus IQ, Bitbucket, GoldenFix (and Flutter); not for a Liquibase service with database changes |
 | Security | General, Build, Unit tests and coverage, Deployment, OpenShift targets, AppScan SAST and DAST, SonarQube, Nexus IQ, Bitbucket, GoldenFix, Monitoring (and Flutter for a Flutter service, Database changes for a Liquibase service) |
-| Full | Every section that applies to the build tool and the deployment target |
+| Extended, Full | Every section that applies to the build tool and the deployment target |
 
 A section that does not apply to the service is never shown: a Liquibase service with database changes has no Deployment and no OpenShift targets section.
 
@@ -207,11 +209,11 @@ Fields that experts change are under "Advanced settings" at the end of a section
 
 ### Saving
 
-A service is saved with its product. The admin editor saves with "Add product" or "Save changes". The Self-service wizard saves in its Review step. Pipelines take the new settings the next time they run.
+A service is saved with its product. A new service is saved in the Review step of Self-service. The admin editor saves the changes of the services a product has with "Save changes". Pipelines take the new settings the next time they run.
 
 ## 4. Add a service in Self-service
 
-Self-service is the one guided way to set up the pipelines of a product. It has five steps: Product, Pipeline, Services, Review and Next steps. On the way OneView can do two things for you, once an administrator has set them up ([chapter 25](#25-bitbucket-and-jenkins-automation)): fill the settings of a service from its repository (**Read sources / Autofill**, step 3) and create the Jenkins jobs (step 5). Without that set-up both are switched off and say so; you then enter the settings yourself and ask your Jenkins administrator for the jobs.
+Self-service is the one place that adds services and pipelines, and the guided way to set up the pipelines of a product. It has five steps: Product, Pipeline, Services, Review and Next steps. On the way OneView can do two things for you, once an administrator has set them up ([chapter 25](#25-bitbucket-and-jenkins-automation)): fill the settings of a service from its repository (**Read sources / Autofill**, step 3) and create the Jenkins jobs (step 5). Without that set-up both are switched off and say so; you then enter the settings yourself and ask your Jenkins administrator for the jobs.
 
 ### Before you start
 
@@ -221,7 +223,8 @@ Have these at hand:
 - Whether each service is built with Gradle or Maven. A developer of the service knows.
 - The folder of its `package.json` when Node.js builds its frontend first.
 - For the OSA pipeline: the Nexus IQ application and the Bitbucket repository of each service.
-- For the Security and Full pipelines: whether each service runs on virtual machines or on OpenShift.
+- For the Security, Extended and Full pipelines: whether each service runs on virtual machines or on OpenShift.
+- A `devsecops_config.yaml` or `config.yaml` of the repository, when the services are to be imported from it.
 - For a Liquibase service with database changes: its changelog file, the JDBC URL of each database with the ID of its Jenkins credential, and the Maven group ID of its package. The DBA and the DevSecOps team provide them; see [chapter 7](#before-you-add-a-service-with-database-changes).
 
 ### Step 1: Product
@@ -229,30 +232,35 @@ Have these at hand:
 1. Open Self-service in the menu.
 2. Choose the Business Service.
 3. Choose "A new product" and type the product name. The portal shows the product code it will use, for example "Its product code will be PAYHUB". Optionally type the Apollo ID of the application, the owner team and the contact e-mail. The Apollo ID of a product in the portal is shown here and changed in Admin, Products.
-4. Or choose "A product in the portal" and pick the product.
+4. Or choose "A product in the portal" and pick the product. "Add services and pipelines" on a product page and in "Edit product" opens Self-service with that product chosen.
 5. Click Next.
 
 ### Step 2: Pipeline
 
-1. Choose the pipeline: SAST, OSA (Nexus IQ with GoldenFix), Security or Full. Not sure? Start with Security. You can add another pipeline later.
-2. Leave "Jenkins agents" empty to use the agents of the service template.
-3. Read the list "Have these at hand for the next step".
-4. Click Next.
+1. Choose the pipeline: SAST, OSA (Nexus IQ with GoldenFix), Security, Extended or Full. Not sure? Start with Security. You can add another pipeline later. The pipeline you choose goes to every service of the product that has none of that type; for a product in the portal each tile says how many services have it.
+2. Extended is the deployment and the tests that a Security pipeline starts after its scans. Choose it in a second pass, for a product whose services have a Security pipeline, and then name the two Jenkins jobs in each other (step 5).
+3. Leave "Jenkins agents" empty to use the agents of the service template.
+4. Read the list "Have these at hand for the next step".
+5. Click Next.
 
 ### Step 3: Services
 
-In a repository with Java and database code, add the Liquibase service first.
+Add a service by hand, or import the services of a file. In a repository with Java and database code, add the Liquibase service first.
+
+To import, click "Import devsecops_config.yaml" next to "Add a service" and choose the `devsecops_config.yaml` or `config.yaml` of the repository. When the file describes several services, choose "All N services" or one of them. The dialog "Add a service" then opens for each service chosen, one after another, filled in from the file, with the notes of the import above the form: check it, complete what is missing and click "Add service", or Cancel to leave that service out. Nothing is stored before the Review step. [Chapter 10](#10-import-a-devsecops_configyaml-and-copy-a-service) says what an import reads.
+
+To add a service by hand:
 
 1. Click "Add a service". The dialog "Add a service" opens. Its tag shows the pipeline.
 2. To start from another service of the product, choose it in "Copy values from". To start from a file, click "Import devsecops_config.yaml". Both are optional. See [chapter 10](#10-import-a-devsecops_configyaml-and-copy-a-service).
 3. In General, type the service name, for example `backend-api`. The portal then fills in, from the service template: the Bitbucket repository URL, the Nexus IQ application with its scan pattern and, on OpenShift, the application name and the image repositories. It offers the Nexus IQ application once: one you remove does not come back when you change the name. A new service starts with the Bitbucket credentials ID of the service template; the name never fills it in.
-4. Open Bitbucket, the section right after General. Check the repository URL and, optionally, the target branch, then click **Read sources and autofill** in the box "Read sources / Autofill". OneView reads the target branch of the repository, or its default branch when none is set, as the generic user of Bitbucket and fills in what the sources show: the build tool (Maven, Gradle, Android, Flutter, iOS, C# / .NET, Liquibase, SQL / PL/SQL files, pip or npm) and, for Maven, Gradle, Android and Liquibase, its build and unit test commands, and for pip its build command; the other build tools get only the build tool. For a service with another build tool than npm it ticks the Node.js build when it finds a `package.json`, sets OpenShift as the deployment target when it finds container or OpenShift files and the pipeline has a Deployment section (Security and Full), and fills in the SonarQube project key when it is empty. In Self-service it also sets the "Jenkins agents" of step 2 to the agents the Jenkinsfile of the repository names, unless you changed them yourself. A table under the button lists each setting it found, its value and why. It sets no Java or Node.js version and no test runner, and nothing that the sources do not show. A service with database changes keeps all of these except the SonarQube project key. While no generic user is set for Bitbucket the button is switched off and the box says where an administrator sets it. See [chapter 16](#16-read-sources-and-autofill).
+4. Open Bitbucket, the section right after General. Check the repository URL and, optionally, the target branch, then click **Read sources and autofill** in the box "Read sources / Autofill". OneView reads the target branch of the repository, or its default branch when none is set, as the generic user of Bitbucket and fills in what the sources show: the build tool (Maven, Gradle, Android, Flutter, iOS, C# / .NET, Liquibase, SQL / PL/SQL files, pip or npm) and, for Maven, Gradle, Android and Liquibase, its build and unit test commands, and for pip its build command; the other build tools get only the build tool. For a service with another build tool than npm it ticks the Node.js build when it finds a `package.json`, sets OpenShift as the deployment target when it finds container or OpenShift files and the pipeline has a Deployment section (Security, Extended and Full), and fills in the SonarQube project key when it is empty. In Self-service it also sets the "Jenkins agents" of step 2 to the agents the Jenkinsfile of the repository names, unless you changed them yourself. A table under the button lists each setting it found, its value and why. It sets no Java or Node.js version and no test runner, and nothing that the sources do not show. A service with database changes keeps all of these except the SonarQube project key. While no generic user is set for Bitbucket the button is switched off and the box says where an administrator sets it. See [chapter 16](#16-read-sources-and-autofill).
 5. In Build, choose or verify the build tool. The hint tells you how to recognise it: "The code has a build.gradle or settings.gradle file and no AndroidManifest.xml" means Gradle, "The code has a pom.xml file" means Maven, "The code has a pubspec.yaml file" means Flutter and "The code has changelog files (changelog.xml/yaml/sql) or liquibase.properties" means Liquibase (SQL / PL/SQL) and "The code has only SQL and PL/SQL files (.sql, .pks, .pkb, ...) and no Liquibase changelog; the library writes the changelog" means SQL / PL/SQL files (no changelog); for their commands and database changes see [chapter 7](#add-a-liquibase-service-in-the-wizard). For npm (Angular, Node.js), pip (Python), Android, iOS, C# / .NET and MSBuild see [npm, pip, Android, iOS and .NET services](#npm-pip-android-ios-and-net-services). The tasks and the artifact path come from the service template. Leave "Set up the build tool automatically" on.
 6. If the repository holds a frontend that npm builds, for example an Angular application, tick "Build the frontend with Node.js first". Type the "Folder with package.json", for example `frontend`. Leave the other Node.js fields as they are. See [chapter 6](#6-build-the-frontend-with-nodejs-first-stage-0).
 7. In AppScan SAST and DAST, type the AppScan application ID. There is no API key to type: the library signs in with the key of the functional user.
 8. For the OSA pipeline, check the Nexus IQ application and the Bitbucket repository.
-9. For the Full pipeline on virtual machines, add an UrbanCode Deploy application for DV.
-10. For the Security and Full pipelines, choose Virtual machine or OpenShift in Deployment. On OpenShift, fill in the RD build fields of OpenShift targets.
+9. For the Full pipeline on virtual machines, add an UrbanCode Deploy application for DV. The Extended pipeline deploys with the same application.
+10. For the Security, Extended and Full pipelines, choose Virtual machine or OpenShift in Deployment. On OpenShift, fill in the RD build fields of OpenShift targets.
 11. In GoldenFix, tick or untick "Run GoldenFix (goldenFix.enabled)" only when the service must differ from the Library default; the note under the checkbox says which of the two applies. List a shared version catalog only when the services of the repository share one with an unusual name. Most services leave the field empty. See [chapter 8](#8-shared-version-catalogs-and-the-combined-jenkinsfile).
 12. Look at the bottom of the dialog. While something is missing, it says "Complete these fields first:" followed by the names of the fields. Click a name: the dialog opens its section and puts the cursor in the field.
 13. When nothing is missing, "Add service" is active. Click it.
@@ -269,39 +277,39 @@ Check the product, the pipeline, the Jenkins agents and what happens to each ser
 2. Create a Jenkins job for each service. Choose who does it:
    - **OneView creates the Jenkins jobs**: check the Jenkins address (it starts with the Jenkins URL of the Library defaults), choose a Pipeline or a Multibranch Pipeline job, and give the branch, the Jenkinsfile path and the Jenkins credential for the repositories when they differ from `main`, `Jenkinsfile` and the Bitbucket credentials ID of the service template. Click **Create the Jenkins jobs**. OneView creates the jobs one after another, in the folders of their names, and shows each with its address and how it starts; a job that failed says why, and **Try the remaining jobs again** leaves the created ones alone. Merge the Jenkinsfile first: a job finds nothing to run without it. The choice is switched off, with the note "Not set up in Admin", until an administrator has set up the Jenkins automation ([chapter 25](#25-bitbucket-and-jenkins-automation)).
    - **I ask my Jenkins administrator**: the step lists the job names to ask for. Each job is a Pipeline job that reads the Jenkinsfile from the repository (Pipeline script from SCM).
-3. Run each job once: open it, choose Build with Parameters, pick an agent and start it.
-4. For a Full pipeline, add the test jobs and the deployment details in Admin, or ask the DevSecOps team.
-5. For an OSA pipeline, ask a developer to review and merge the golden pull requests.
-6. Follow the results in Pipeline Monitoring.
+3. For an Extended pipeline, name the two jobs in each other before the first run. On the product page, open "Edit pipeline settings" in the More menu of the Extended pipeline of each service and type the Jenkins job of its Security pipeline as "Security pipeline job": the Extended pipeline deploys and tests the build of that job. In the Security pipeline, type the job of the Extended pipeline as "Extended pipeline job", so that a Security run starts it.
+4. Run each job once: open it, choose Build with Parameters, pick an agent and start it.
+5. For a Full or an Extended pipeline, add the test jobs and the deployment details in Admin, or ask the DevSecOps team.
+6. For an OSA pipeline, ask a developer to review and merge the golden pull requests.
+7. Follow the results in Pipeline Monitoring.
 
 When the pipelines of two or more services share one Bitbucket repository, their Jenkins agents and one Jenkins job, as the pipelines that one save starts for a repository do, the step shows one Jenkinsfile with all their keys, asks for one Jenkins job for each Jenkinsfile and says where Pipeline Monitoring shows the runs of that job. See [chapter 8](#8-shared-version-catalogs-and-the-combined-jenkinsfile).
 
-## 5. Add a service in the admin editor
+## 5. Products and services in Admin
 
-The admin editor is for the DevSecOps team. It shows every field of a service.
+Admin, Products is for the DevSecOps team. It adds a product alone and changes what a product has. Services and pipelines are added in Self-service ([chapter 4](#4-add-a-service-in-self-service)), since 2026-12-15 the one place that adds them.
 
-### A new product
+### A new product without services
+
+Use it for a product that has no pipeline yet, for example an application of the QM Metric Tool or of Agile Assessment & Adoption. A product with pipelines is added in Self-service, which asks for the product, the pipeline and the services in one pass.
 
 1. Open Admin, Products and click "Add product".
 2. The dialog "Add product" asks for the product name and the Business Service. Click Continue.
-3. The editor opens with the suggested product code, the Jenkins agents of the service template and one new service.
-4. Fill in the product fields: Owner team, Description and Contact e-mail are optional.
-5. Open the service panel ("Edit settings") and fill in the service as in [step 3 of chapter 4](#step-3-services). A new service starts with "Set up the build tool automatically" on; a Flutter service starts with it off, because Flutter needs the JDK path, and turns it on when you choose Gradle or Maven while you have not changed the checkbox. Typing its name fills in the repository URL, the Bitbucket credentials ID, the Nexus IQ application and its scan pattern from the service template.
-6. Every new service gets a Full pipeline. A service on virtual machines therefore needs an UrbanCode Deploy application for DV.
-7. Click "Add product". Each service gets a Full pipeline with its own key. The product page opens with the notice "Pipeline keys generated for ..." and asks you to copy each key into the Jenkinsfile of its service; services whose pipelines share a Jenkins job share one Jenkinsfile, shown below the notice. "Show key" and "Copy key" give a key at any time.
+3. The form opens with the suggested product code. Apollo ID, Owner team, Description and Contact e-mail are optional.
+4. Click "Add product". The product page opens and says "This product has no services yet". "Add services and pipelines" opens Self-service with the product chosen.
 
-### A service of an existing product
+### The services of a product
 
 1. Open the product page and click "Edit product".
-2. Under Services, click one of:
-   - "Add service" for an empty service with the service template values;
-   - "Copy values from existing service" to copy another service of the product;
-   - "Import devsecops_config.yaml" to fill a new service from a file.
-3. While a service still has missing fields, the buttons are disabled. The text "Complete these services before adding another:" names each service and its missing fields. Click a field name to open it.
-4. Use "Duplicate service", "Move up", "Move down" and "Remove service" on a service panel as needed. Removing a stored service deletes its pipelines and keys when you save.
-5. Click "Save changes". New services get a Full pipeline with their own key.
+2. Open a service panel ("Edit settings") to change how the service is built, tested, deployed and scanned. The admin editor shows every field of a service, whatever pipelines it has. "Configure service" on the product page opens the same settings of one service in a dialog.
+3. Use "Move up", "Move down" and "Remove service" on a service panel as needed. Removing a service deletes its pipelines and keys when you save.
+4. Click "Save changes". The pipelines take the new settings the next time they run.
 
-To add a pipeline of another type to a service, use "Add pipeline" on the product page. See [chapter 9](#9-pipeline-types-pipeline-keys-the-jenkinsfile-and-the-jenkins-jobs).
+### A new service, or another pipeline
+
+"Add services and pipelines", on the product page and in "Edit product", opens Self-service with the product chosen. There you add a service by hand, from another service of the product ("Copy values from") or from a `devsecops_config.yaml` or `config.yaml`, and choose the pipeline, which goes to every service of the product that has none of that type. A pipeline that one service is not to have is removed on the product page, with "Delete pipeline" in the More menu of the pipeline.
+
+Until 2026-12-15 the product form also added services ("Add service", "Copy values from existing service", "Duplicate service" and "Import devsecops_config.yaml") and gave each a Full pipeline, a new product asked for its Jenkins agents, the product page had "Add pipeline" and showed the notice "Pipeline keys generated" after a save. They are gone; the Next steps of Self-service show each Jenkinsfile with its key. The API is unchanged: `POST /api/products` and `PUT /api/products/{id}` still take services, with `pipelineType` for the pipeline they get, and `POST /api/services/{id}/pipelines` still adds one pipeline to one service.
 
 A Liquibase (SQL / PL/SQL) service, with or without database changes, is described in [chapter 7](#7-sql-and-plsql-changes-with-liquibase).
 
@@ -585,7 +593,7 @@ Four parties prepare a service with database changes. A service without database
 
 ### Add a Liquibase service in the wizard
 
-1. In Step 1, choose the product. In Step 2, choose the pipeline. A service with database changes takes the Full, Security or SAST pipeline. The OSA pipeline (Nexus IQ GoldenFix) takes only Liquibase services without a changelog file: the library runs no Nexus IQ GoldenFix pipeline for database changes.
+1. In Step 1, choose the product. In Step 2, choose the pipeline. A service with database changes takes the Full, Security, Extended or SAST pipeline. The OSA pipeline (Nexus IQ GoldenFix) takes only Liquibase services without a changelog file: the library runs no Nexus IQ GoldenFix pipeline for database changes.
 2. In Step 3, click "Add a service". In a repository with Java and database code, add the Liquibase service first.
 3. In General, type the service name, such as `orders-db`. As for every service, the service template fills in the Bitbucket repository URL and the Nexus IQ application. Under Nexus IQ, type the scan pattern of the files Nexus IQ is to scan, or remove the application: an application without a scan pattern cannot be saved.
 4. In Build, choose "Liquibase (SQL / PL/SQL)". Its hint reads "The code has changelog files (changelog.xml/yaml/sql) or liquibase.properties". The Liquibase commands get `updateSQL` from the service template. Leave "Set up the build tool automatically" on. Under Advanced settings, type the Source folder: the folder of the Liquibase code, such as `orders-db`, or `.` when the repository holds only the database code.
@@ -595,7 +603,7 @@ Four parties prepare a service with database changes. A service without database
 8. To run the utPLSQL tests, tick "Run the utPLSQL tests" under the test database. Type the "Folder of the packages" and the "Folder of the test packages", such as `db/code` and `db/test`.
 9. Under "Package and Nexus delivery", type the Group ID, such as `com.bbh.orders`. The Full and Security pipelines need it while "Deliver the package to Nexus" is ticked. While the Library defaults name no Nexus repositories for database packages, the repository fields appear here as well and need values; otherwise they are under Advanced settings.
 10. In AppScan SAST and DAST, type the AppScan application ID, as for every service.
-11. For the Security and Full pipelines of a service without database changes, choose the deployment as for every service ([step 3 of chapter 4](#step-3-services)).
+11. For the Security, Extended and Full pipelines of a service without database changes, choose the deployment as for every service ([step 3 of chapter 4](#step-3-services)).
 12. For the Security and Full pipelines, type the SonarQube project key; left empty, the library uses `com.bbh:<service name>`. A service with database changes is analysed only on a SonarQube server that analyses PL/SQL; otherwise its SonarQube stage is not required.
 13. When nothing is missing, click "Add service".
 
@@ -607,11 +615,13 @@ Under each service with database changes the list of Step 3 shows "Built with Li
 
 The Review step warns when a new Liquibase service comes after a Gradle or Maven service of the same repository: "It comes after `<service>` of the same repository, but the services of one repository run in their order, so the database changes reach RD before the application that needs them. Ask the DevSecOps team to move it up in the admin editor." The wizard cannot change the order of saved services.
 
-### Add a Liquibase service in the admin editor
+### A Liquibase service in the admin editor
 
-1. Open the product page and click "Edit product". Under Services, click "Add service". For a new product, use "Add product" as in [chapter 5](#a-new-product).
+A new Liquibase service is added in Self-service, as above. The admin editor changes it afterwards, and turns a service the product has into a Liquibase service:
+
+1. Open the product page and click "Edit product", then open the panel of the service.
 2. Fill in the service as in [Add a Liquibase service in the wizard](#add-a-liquibase-service-in-the-wizard). The admin editor shows the sections of a Gradle service and Database changes. Once the changelog file is set, it shows General, Build, Database changes, Unit tests and coverage, Test jobs, AppScan SAST and DAST, SonarQube, Nexus IQ, Bitbucket, GoldenFix and Monitoring: a service with database changes has no Deployment, UrbanCode Deploy, SSH targets, OpenShift targets or Flutter section.
-3. Every new service gets a Full pipeline. A service with database changes that delivers its package to Nexus therefore needs its group ID and the Nexus repositories; a service without database changes on virtual machines needs an UrbanCode Deploy application for DV.
+3. A service with database changes that delivers its package to Nexus needs its group ID and the Nexus repositories for its Full, Security and Extended pipelines; a service without database changes on virtual machines needs an UrbanCode Deploy application for DV for its Full pipeline.
 4. When the service comes after a Gradle or Maven service of the same repository, its panel says "Move this service up, before `<service>`: the services of one repository run in their order, so the database changes reach RD before the application that needs them." Click "Move up" until the note disappears.
 5. Click "Save changes". The services of one repository that share a Jenkins job get one combined Jenkinsfile, with their keys in the order of the services.
 
@@ -969,7 +979,7 @@ The portal refuses the settings that the pipelines would refuse. While you type,
 | "holds a name that looks like a secret or a variable of the agent, ..." | Changelog parameters | Rename the parameter, such as `app_role` for `app_user`, and use the new name in the changelog. Keep a secret in a Jenkins credential. |
 | "holds a value that is not printable ASCII of at most 500 characters, ..." | Changelog parameters | Use plain ASCII without blanks at the start or the end and without `${`. |
 | `Service <service> delivers its database package to Nexus in the <type> pipeline but has no <item>` | the save | Set the item under Database changes or in the Library defaults, or untick "Deliver the package to Nexus". |
-| `Service <service> is a Liquibase service with database changes, for which the library runs no Nexus IQ GoldenFix pipeline` | Add pipeline, the save | Choose another pipeline type, or delete the Nexus IQ GoldenFix pipeline before you set the changelog file. |
+| `Service <service> is a Liquibase service with database changes, for which the library runs no Nexus IQ GoldenFix pipeline` | the save | Choose another pipeline type, or delete the Nexus IQ GoldenFix pipeline before you set the changelog file. |
 
 The library checks the settings again when a pipeline starts, together with what the portal cannot see: whether the changelog file and the utPLSQL folders exist in the checkout, and whether the allowed databases have changed. Its messages, and the messages of Liquibase and utPLSQL, are explained in chapter 14 of the library guide, under "Troubleshooting". [Chapter 24](#24-troubleshooting) of this guide describes the portal refusals in more detail.
 
@@ -1055,7 +1065,7 @@ In one run, the first service with fixes opens the pull request. Each further se
 |------|----------------------|-------------|------------------------|--------------|
 | Full | Full | `devSecOpsPipeline` | `full` | Build, unit tests, Nexus IQ, SAST, SonarQube, deployment to RD, smoke, regression and performance tests, DAST, deployment to QC and the release |
 | Security | Security | `devSecOpsSecurityPipeline` | `security` | Build and security scans. It can start an Extended pipeline after its scans. |
-| Extended | (admin only) | `devSecOpsExtendedPipeline` | `extended` | The deployment and tests started by a Security pipeline |
+| Extended | Extended | `devSecOpsExtendedPipeline` | `extended` | The deployment and tests started by a Security pipeline |
 | SAST scanning | SAST | `devSecOpsSASTScanningPipeline` | `sast` | The AppScan static scan of the sources only |
 | Nexus IQ GoldenFix | OSA | `devSecOpsNexusIqGoldenFixPipeline` | `nexusiq` | The Nexus IQ scan; GoldenFix opens a pull request with safe versions in the Bitbucket repository |
 
@@ -1066,7 +1076,7 @@ In one run, the first service with fixes opens the pull request. Each further se
 The Full and Security pipelines follow an optimized, decoupled execution order:
 
 1. **Build artifact (Stage 1)**: As the initial active stage after pipeline initialization, the pipeline builds the deployable service artifacts without running unit tests (e.g. `clean assemble -x test` or `compile`). If a Node.js build is configured (`build.node.enabled: true`), npm commands run as step 0 at the start of this stage before compiling the main application.
-2. **Parallel verification stages**: Four verification stages execute simultaneously:
+2. **Verification stages**: Four checks run inside the stage *Static analysis*, one after another by default and at the same time on request ([Stages at the same time](#stages-at-the-same-time)):
    - **Nexus IQ**: Evaluates open-source dependencies against security and license policies.
    - **SonarQube**: Performs code analysis and verifies quality gate standards.
    - **Unit tests**: Executes automated unit tests and aggregates JaCoCo / LCOV code coverage reports.
@@ -1077,7 +1087,7 @@ A Liquibase service with database changes takes the Full, Security, Extended and
 
 ### Pipeline settings
 
-"Add pipeline" on the product page and "Edit pipeline settings" open the pipeline dialog:
+A pipeline is added in Self-service and gets its settings from the service template. "Edit pipeline settings", in the More menu of a pipeline on the product page and as "Edit settings" on the pipeline page, opens the pipeline dialog:
 
 | Field | Meaning |
 |-------|---------|
@@ -1156,9 +1166,9 @@ devSecOpsPipeline(projectNames: 'gateway', agentNames: ['linux-agent'])
 
 ### Import a devsecops_config.yaml
 
-"Import devsecops_config.yaml" reads a `devsecops_config.yaml` or `config.yaml` of the library, a configuration the portal rendered or its JSON form. It fills a new service form. Nothing is stored until you save.
+"Import devsecops_config.yaml" reads a `devsecops_config.yaml` or `config.yaml` of the library, a configuration the portal rendered or its JSON form. It is in two places of Self-service: next to "Add a service" in the Services step, and at the top of the dialog of a new service. It fills the form of a new service. Nothing is stored until you save in the Review step.
 
-- A file with several projects asks which service to import.
+- A file with several projects asks which service to import. In the Services step the first choice is "All N services": the dialog of each service chosen opens in turn, and Cancel in a dialog leaves that service out. In the dialog of a new service you choose one.
 - The notes under the form list what the portal did not take over ("Not imported") and what you should check ("Check").
 - Secrets in the file, such as `asoc.keySecret`, are never echoed.
 - A value equal to a Library default comes back empty, so the service keeps following the Library default. The same holds for the library's own Node.js defaults: `npm ci` then `npm run build`, 30 minutes and the Nexus IQ scan of `package-lock.json`.
@@ -1176,8 +1186,8 @@ devSecOpsPipeline(projectNames: 'gateway', agentNames: ['linux-agent'])
 - `asoc.pollTimeoutMin`, `asoc.pollIntervalSec`, `saClientUtil.Linux`, `saClientUtil.Windows`, `tools.sonar.qualityGate.waitForQualityGate` and `tools.sonar.qualityGate.timeoutMinutes` fill the fields of the same keys under AppScan SAST and DAST and SonarQube; a value equal to the Library default comes back empty.
 - `delivery.liquibase` is never imported, because no stage of the library reads it. Its note adds that a Liquibase service with database changes delivers its package to Nexus with `database.package`, and that any other Liquibase service delivers what its Deployment section sets: its image on OpenShift, nothing on virtual machines.
 - A project with `buildTool: liquibase` and a `database.changelogFile` imports its `database` block and every key it shares with the other Liquibase services, its Liquibase commands included. `build.maven.mvnPath` fills "Maven home" under Database changes when the file has no `database.package.mvnPath`. Repositories equal to the Library defaults, and an artifact ID equal to the service name, come back empty. The notes of the database keys are in the table below.
-- In the admin editor, the imported service keeps what the file gives: an empty repository URL, Bitbucket credentials ID or Nexus IQ application stays empty, also when you change its name. So a service without a repository does not come to need a Bitbucket credentials ID. A new name only replaces the values that still hold what the service template gives for the old name, such as the repository URL, the Nexus IQ application and the OpenShift names, and on OpenShift it fills in an empty application name. In the Self-service dialog, the imported service follows its name like a new service: the service template fills in an empty repository URL and Nexus IQ application, and a repository URL filled in that way makes the Bitbucket credentials ID required. In both, the Bitbucket credentials ID stays as the file gives it, even when it is empty. The notes do not list the values filled in, so check them in the Bitbucket and Nexus IQ sections.
-- The Jenkins agents of the imported pipeline fill the Jenkins agents of the product while you have not changed them.
+- The imported service follows its name like a new service: the service template fills in an empty repository URL and Nexus IQ application, and a repository URL filled in that way makes the Bitbucket credentials ID required. The Bitbucket credentials ID stays as the file gives it, even when it is empty. The notes do not list the values filled in, so check them in the Bitbucket and Nexus IQ sections.
+- The Jenkins agents of the imported pipeline fill the "Jenkins agents" of the Pipeline step while you have not changed them.
 - The file may hold at most 262,144 characters and 50 projects.
 - You may choose several files at once, for example both files of a repository. The import then reads devsecops_config.yaml and, when it is not among them, config.yaml, as the library does, and a note under "Check" names the files it did not read. It refuses several files of which none has either name. The help icon next to the button says the same.
 
@@ -1195,14 +1205,14 @@ Database passwords, users inside JDBC URLs and production databases are never im
 
 ### Copy a service
 
-"Copy values from existing service" (admin editor), "Duplicate service" (service panel) and "Copy values from" (Self-service dialog) copy every setting of another service of the product, the Node.js build and the shared version catalogs included. What identifies the source service is not copied:
+"Copy values from", at the top of the dialog of a new service in Self-service, copies every setting of another service of the product, the Node.js build and the shared version catalogs included. What identifies the source service is not copied:
 
-- The name. A duplicate is named `<source>-copy`.
+- The name. Type the name of the new service.
 - The SonarQube project name and key, the monitoring project tag, the SAST scan name and the artifact ID of the database package stay empty.
 - The OpenShift application name, the image repositories and the Nexus IQ application follow the name you type.
 - The repository URL follows the name too while it is the URL the service template gives for the name of the source. When both services build from one repository, set the repository URL of the copy back to that of its source.
 
-A copy keeps the Bitbucket credentials ID of its source, even an empty one. In the admin editor, a copy also keeps an empty repository URL, so a copy of a service without a repository needs no credentials ID. In the Self-service dialog, the service template fills in an empty repository URL from the name, and a copy without a Bitbucket credentials ID then needs one.
+A copy keeps the Bitbucket credentials ID of its source, even an empty one. The service template fills in an empty repository URL from the name, and a copy without a Bitbucket credentials ID then needs one.
 
 ## 11. GoldenFix
 
@@ -1269,7 +1279,7 @@ The placeholders are:
 | `{service}` | the service name, as in backend-api |
 | `{type}` | the pipeline type, in the Jenkins job only: full, security, extended, sast or nexusiq |
 
-The page shows examples of the filled-in values. Both the Self-service wizard and the admin editor fill a new service from the template when its name is typed.
+The page shows examples of the filled-in values. Self-service fills a new service from the template when its name is typed.
 
 The template has no Liquibase fields. A new Liquibase service starts with the build command `updateSQL`, no artifact path and a Nexus IQ application without a scan pattern; see [chapter 7](#a-liquibase-service-without-database-changes).
 
@@ -1289,7 +1299,7 @@ Admin, Library defaults holds the values every pipeline shares. A service that l
 | .NET build tools | Where the agents hold the build tools of C# / .NET and MSBuild services: the .NET SDK, MSBuild, NuGet, the test runners, the coverage tools and the SonarScanner for .NET Framework |
 | GoldenFix defaults | Whether GoldenFix runs by default and the GoldenFix policy |
 
-A Jenkinsfile without a key does not read this page. The values written under `defaults` reach it through the copy the DevSecOps library keeps of them, which the DevSecOps team updates from "Shared settings sent to Jenkins (devsecops_config.yaml format)" before each library release. That copy leaves out `staticAnalysis.parallel` and `dynamicAnalysis.parallel`, so such a Jenkinsfile does not follow the boxes "Run unit tests, Nexus IQ, SAST and SonarQube at the same time" and "Run the regression, smoke and performance tests and DAST at the same time": it runs those stages one after another, the default of the library, unless the build parameter `RUN_IN_PARALLEL` is ticked, a service or the `defaults` of its `devsecops_config.yaml` sets `staticAnalysis.parallel: true` or `dynamicAnalysis.parallel: true`, or the Jenkins environment says otherwise. The per-service servers and the Deployment defaults reach it in devsecops_config.yaml, once the file is downloaded and committed again. The values written to `platform`, such as the AppScan on Cloud URL of the scans, the scan client downloads, the proxy, the OIS host, the block "Credentials from OIS", the Nexus snapshot repository and the iOS build agent, never reach it: the library takes them from the environment of the Jenkins agent, from the optional `platform:` section of its own defaults, or uses its own.
+A Jenkinsfile without a key does not read this page. The values written under `defaults` reach it through the copy the DevSecOps library keeps of them, which the DevSecOps team updates from "Shared settings sent to Jenkins (devsecops_config.yaml format)" before each library release. That copy leaves out `staticAnalysis.parallel` and `dynamicAnalysis.parallel`, so such a Jenkinsfile does not follow the boxes "Run unit tests, Nexus IQ, SAST and SonarQube at the same time" and "Run the regression, smoke and performance tests and DAST at the same time": it runs those stages one after another, the default of the library, unless the build parameter `RUN_SECURITY_STEPS_IN_PARALLEL` is ticked, a service or the `defaults` of its `devsecops_config.yaml` sets `staticAnalysis.parallel: true` or `dynamicAnalysis.parallel: true`, or the Jenkins environment says otherwise. The per-service servers and the Deployment defaults reach it in devsecops_config.yaml, once the file is downloaded and committed again. The values written to `platform`, such as the AppScan on Cloud URL of the scans, the scan client downloads, the proxy, the OIS host, the block "Credentials from OIS", the Nexus snapshot repository and the iOS build agent, never reach it: the library takes them from the environment of the Jenkins agent, from the optional `platform:` section of its own defaults, or uses its own.
 
 ### OIS host and scan client of HCL AppScan
 
@@ -1371,10 +1381,10 @@ Four things can ask for the parallel run, and the first that is set decides:
 
 1. The Jenkins environment variables `DSO_STATIC_ANALYSIS_PARALLEL` and `DSO_DYNAMIC_ANALYSIS_PARALLEL`, when set to `true` or `false`, also in the node properties of one agent.
 2. `parallel: true` in a call of `devSecOpsStepApi.staticAnalysis` or `devSecOpsStepApi.dynamicAnalysis`, in a pipeline a team designs itself.
-3. The build parameter `RUN_IN_PARALLEL` of the job, ticked for one build. The full, security and extended pipelines of the library declare it, unticked.
+3. The build parameter `RUN_SECURITY_STEPS_IN_PARALLEL` of the job, ticked for one build. The full, security and extended pipelines of the library declare it, unticked. It was named `RUN_IN_PARALLEL` until 2026-12-15; a build that still receives the former name ticked runs in parallel as before, and the console names the new parameter.
 4. The two boxes of this block.
 
-In Jenkins a group that runs at the same time is the stage "Static analysis (in parallel)" or "Dynamic analysis (in parallel)" with one block for each of its branches, so that the view shows which of them runs, which has ended and which has failed; the stages of the other order are shown as skipped. The console says in one line which order the build took and what asked for it, and the report of the run names in its header what ran in parallel with what and marks those stages. The report ends with the table "Manual Actions vs DevSecOps" and the time the run recovered. A Jenkinsfile without a key runs the stages one after another unless the parameter is ticked, a variable is `true` or its `devsecops_config.yaml` sets `staticAnalysis.parallel: true` or `dynamicAnalysis.parallel: true`.
+In Jenkins each group is one stage, "Static analysis" or "Dynamic analysis", with one block for each of its four checks, in both orders, so that the view shows which of them runs, which has ended and which has failed. Since 2026-12-15 the library lists the checks of a group once and runs that list one after another or as parallel branches, so Jenkins shows every check once and no stage as skipped because of the order. The console says in one line which order the build took and what asked for it, and the report of the run names in its header what ran in parallel with what and marks those stages. The report ends with the table "Manual Actions vs DevSecOps" and the time the run recovered. A Jenkinsfile without a key runs the stages one after another unless the parameter is ticked, a variable is `true` or its `devsecops_config.yaml` sets `staticAnalysis.parallel: true` or `dynamicAnalysis.parallel: true`.
 
 Until 2026-12-09 both boxes were ticked by default. A stored tick cannot be told from that default, so the update of that day unticks both once ([changeset 059](#upgrade-note-changeset-059)); tick them again to keep every job in parallel.
 
@@ -2525,7 +2535,7 @@ The API of the services changes with it, and every request that worked before ke
 
 Changeset 059 (`oracle/059-sequential-by-default-and-ois-credentials.sql`) does two things to `DSO_GLOBAL_SETTINGS`, in two changesets of one statement each, because Oracle commits every DDL statement on its own.
 
-- `059-sequential-by-default` sets `PARALLEL_STATIC_ANALYSIS` and `PARALLEL_DYNAMIC_ANALYSIS` of the saved settings to 0. The pipelines run their stages one after another by default since 2026-12-09, and a tick stored before cannot be told from the default of that time, so both boxes of the block "Speed" are unticked after the upgrade and the settings sent to Jenkins hold `defaults.staticAnalysis.parallel: false` and `defaults.dynamicAnalysis.parallel: false`. Tick the boxes again to keep every job with a key in parallel; one build runs in parallel with its build parameter `RUN_IN_PARALLEL`.
+- `059-sequential-by-default` sets `PARALLEL_STATIC_ANALYSIS` and `PARALLEL_DYNAMIC_ANALYSIS` of the saved settings to 0. The pipelines run their stages one after another by default since 2026-12-09, and a tick stored before cannot be told from the default of that time, so both boxes of the block "Speed" are unticked after the upgrade and the settings sent to Jenkins hold `defaults.staticAnalysis.parallel: false` and `defaults.dynamicAnalysis.parallel: false`. Tick the boxes again to keep every job with a key in parallel; one build runs in parallel with its build parameter `RUN_SECURITY_STEPS_IN_PARALLEL`.
 - `059-ois-credentials` adds the columns of the block "Credentials from OIS": `OIS_LOOKUP_ENABLED`, `OIS_LOOKUP_BY_ACCOUNT_NAME` and `OIS_INSECURE` (0 or 1), `OIS_CERTIFICATE`, `OIS_CA_BUNDLE` and `OIS_CREDENTIALS`. They start empty, which OneView reads as the defaults of the library: the lookup on, the certificate `PROXY_ASOCJenk`, the search by account name on, no CA file, the certificate of OIS checked and no listed credential. Nothing is written to `platform.ois` until a value differs from those defaults.
 
 The API of the Library defaults gets `platform.oisLookupEnabled`, `platform.oisCertificate`, `platform.oisLookupByAccountName`, `platform.oisCaBundle`, `platform.oisInsecure` and `platform.oisCredentials`; a request without them saves the defaults. A rollback drops the six columns with what they hold and leaves both flags at 0.
@@ -2538,7 +2548,7 @@ A line of "Credentials in OIS" in the Library defaults cannot be read. A line st
 
 ### The stages run one after another although they ran at the same time before
 
-Since 2026-12-09 the pipelines run the unit tests, Nexus IQ, SAST and SonarQube, and the regression, smoke and performance tests and DAST, one after another by default, and the update of OneView of that day unticked both boxes of the block "Speed" in the Library defaults once. Tick the boxes to run every job with a key in parallel again, or tick the build parameter `RUN_IN_PARALLEL` of one build. The console of the build names the order it took and what asked for it in a line that starts with `[STATIC]` or `[DYNAMIC]`.
+Since 2026-12-09 the pipelines run the unit tests, Nexus IQ, SAST and SonarQube, and the regression, smoke and performance tests and DAST, one after another by default, and the update of OneView of that day unticked both boxes of the block "Speed" in the Library defaults once. Tick the boxes to run every job with a key in parallel again, or tick the build parameter `RUN_SECURITY_STEPS_IN_PARALLEL` of one build. The console of the build names the order it took and what asked for it in a line that starts with `[STATIC]` or `[DYNAMIC]`.
 
 ### The console says "[OIS] <credentials ID>: ... the Jenkins credentials are used"
 
@@ -2546,7 +2556,7 @@ OIS did not return that credential, and the pipeline read the Jenkins credential
 
 ### "Add service" stays disabled
 
-The text next to the button names the missing fields, for example "Complete these fields first: AppScan application ID". Click a field name. The form opens its section, under Advanced settings if needed, and puts the cursor in the field.
+In the dialog of a service in Self-service, the text next to the button names the missing fields, for example "Complete these fields first: AppScan application ID". Click a field name. The form opens its section, under Advanced settings if needed, and puts the cursor in the field.
 
 ### A service shows "Needs attention"
 

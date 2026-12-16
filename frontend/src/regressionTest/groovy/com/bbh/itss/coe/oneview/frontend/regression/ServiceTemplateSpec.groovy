@@ -61,12 +61,6 @@ class ServiceTemplateSpec extends EditorSpecification {
             healthCheckUrl == '/actuator/health'
         }
 
-        when:
-        open('/admin/products/1')
-        buttonIn(holding(page.locator('section.service'), "h2:text-is('gui')"), 'Add pipeline', false).click()
-
-        then:
-        assertThat(input(dialog(), 'Jenkins job')).hasValue('Teams/CERTSCANNER/gui/security')
         ownErrors().isEmpty()
     }
 

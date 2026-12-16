@@ -69,7 +69,6 @@ import {
   INT_MIN,
   POWERSHELL_PATH,
   applyFieldProblems,
-  commaItems,
   eachItem,
   filled,
   fitsColumn,
@@ -96,7 +95,6 @@ import {
   words,
 } from '@common/shared/form-controls';
 import { Observable, combineLatest, filter, map, pairwise, skipWhile, startWith } from 'rxjs';
-import { agentLabels } from '../shared/build-options';
 import {
   ABSOLUTE,
   CHANGELOG_PATH_MESSAGE,
@@ -1991,10 +1989,8 @@ export function createProductForm() {
     contactEmail: text('', Validators.email, max(320)),
     apolloId: apolloIdControl(),
     departmentId: new FormControl<number | null>(null, Validators.required),
-    agentLabels: agentLabels('', false),
     services: new FormArray<ServiceForm>([]),
   });
-  form.controls.agentLabels.disable();
   upperCaseAsTyped(form.controls.code);
   form.valueChanges.subscribe(() => revalidateUniqueValues(form));
   return form;
@@ -2039,16 +2035,6 @@ export function copiedService(source: Partial<ServiceRequest>): Partial<ServiceR
   };
 }
 
-export function duplicateService(
-  source: ServiceForm,
-  settings: GlobalSettings | null,
-): ServiceForm {
-  const copy = createServiceForm(copiedService(toServiceRequest(source)));
-  copy.controls.name.setValue(`${source.controls.name.value}-copy`.slice(0, 100));
-  applyLibraryDefaults(copy, settings);
-  return copy;
-}
-
 export function prefillNewService(form: ServiceForm, settings: GlobalSettings | null): void {
   applyLibraryDefaults(form, settings);
 }
@@ -2065,7 +2051,6 @@ export function toProductRequest(form: ProductForm, version: number | null): Pro
     departmentId: value.departmentId,
     version,
     services: form.controls.services.controls.map(toServiceRequest),
-    ...(form.controls.agentLabels.enabled ? { agentLabels: commaItems(value.agentLabels) } : {}),
   };
 }
 

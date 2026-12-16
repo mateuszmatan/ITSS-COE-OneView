@@ -945,7 +945,10 @@ A rendered config as the DSOEnhanced library reads it.
 
 - `importedServiceForm()`: The new service form an import fills, named as typed or, when nothing is typed, as in the file.
 - `prefillAgents()`: Fills the Jenkins agents with the labels of the imported pipeline while the user has not changed them.
+- `ServiceChoices`: What the picker of a file with several services offers: its services, and whether all of them may be imported at once.
 - `skippedNotes`: The note that names the chosen files an import did not read.
+- `many`: Whether a file with several services may be imported whole. The picker then offers "All N services" before the single ones, and `imported` fires once for each chosen service, in the order of the file.
+- `choose()`: The services to import: the only one of a file, or the answer of the picker; nothing when the picker is closed without a choice.
 
 ### `frontend/src/app/products/golden-fix-fields.ts`
 
@@ -983,7 +986,8 @@ A rendered config as the DSOEnhanced library reads it.
 
 ### `frontend/src/app/products/pipeline-dialog.ts`
 
-- `ofType()`: The chosen steps that the pipeline type has, in its order: the dialog drops the others when the type of a new pipeline changes and before it saves.
+- `ofType()`: The chosen steps that the pipeline type has, in its order: the dialog drops the others before it saves.
+- `PipelineDialog`: The settings of a stored pipeline: its Jenkins agents, its Jenkins jobs, its description and the steps a pipeline built with devSecOpsStepApi may leave out. It adds no pipeline, which Self-service does, so the type is shown and cannot be changed.
 
 ### `frontend/src/app/products/product-detail.ts`
 
@@ -994,13 +998,10 @@ A rendered config as the DSOEnhanced library reads it.
 
 ### `frontend/src/app/products/product-editor.ts`
 
-- `isPlaceholder`: A new service nobody has changed yet, such as the blank one a new product starts with: a copy or an import fills it.
 - `autofill`: Whether OneView reads Bitbucket by itself, so that a service can be filled from its sources.
 - `orderNote()`: The note of a Liquibase service that comes after the Gradle or Maven service of its repository.
-- `prepared()`: Prefills a new service with the Library defaults, its build with the tool's defaults and what the service template takes from its name; an imported one keeps what its file gives until it is renamed, and an empty repository URL and its Bitbucket credentials ID even then.
-- `followServiceName()`: Lets a service follow its name. Only a blank new service takes an empty repository URL and the Bitbucket credentials ID from it. A copy or an import keeps both as it brings them, even empty, and the name replaces its repository URL only while that holds what the previous name gave.
-- `fill()`: Adds a service filled from another or from a file, in place of a blank placeholder other than its source, and marks it at once, so the problems it brings show without a save.
-- `withPipelines()`: Adds the rules of the pipeline types of a service; saving gives a new service a Full pipeline.
+- `withPipelines()`: Adds the rules of the pipeline types a stored service has.
+- `ProductEditor`: Adds a product with its details alone, and edits a product and the services it has: their settings, their order and their removal. A new service and a pipeline are added in Self-service, which the editor links with the product chosen.
 
 ### `frontend/src/app/products/product-form-model.spec.ts`
 
@@ -1184,6 +1185,8 @@ A rendered config as the DSOEnhanced library reads it.
 - `JobToCreate`: A Jenkins job of the Next steps as OneView can create it, or the reason it cannot.
 - `pipelineId`: The pipeline the job is created for; the pipelines that share the job follow it.
 - `blocker`: Why OneView cannot create the job, null when it can.
+- `deploys()`: Whether a pipeline of the type deploys the service, so that Self-service asks whether it runs on virtual machines or on OpenShift: Security, Extended and Full.
+- `runsTests()`: Whether a pipeline of the type runs the tests after a deployment and deploys to the test regions: Extended and Full. The Next steps then say how to connect the tests and the deployment.
 
 ### `frontend/src/app/self-service/self-service.spec.ts`
 
@@ -1196,12 +1199,17 @@ A rendered config as the DSOEnhanced library reads it.
 - `jenkinsAutomated`: Whether OneView creates Jenkins jobs by itself, which the Next steps then offer.
 - `effect()`: A name typed before the products in the portal arrived is checked against them once they do.
 - `settingsOf()`: The settings of a service: as changed in this request, or as stored.
+- `product`: The product to start with, the `product` parameter of the address (`/self-service?product=<id>`), which the product page and the admin editor link.
+- `preselect()`: Chooses the product of the address once, when the products and the business services have arrived: its business service, "A product in the portal" and the product itself.
+- `importService()`: Opens the dialog of a service read from a file. The services of one import wait in a queue, so each gets a dialog of its own after the one before it is saved or cancelled.
+- `testsAndDeploys`: Whether the chosen pipeline runs tests and deploys to the test regions (`runsTests()`).
 
 ### `frontend/src/app/self-service/service-dialog.ts`
 
 - `autofill`: Whether OneView can read the sources of a repository to fill the service; null when not known.
 - `use()`: Sets up a form; a copy's values that the source took from its name follow the name typed here instead. The name never fills the Bitbucket credentials ID: a new service starts with the one of the service template, and a copy or an import keeps the one it brings, even an empty one.
 - `useAgentsOf()`: The Jenkins agents the Jenkinsfile of the repository names start the agents of the pipelines.
+- `imported`: In the data of the dialog, a service read from a file on the Services step: the dialog opens with it, as after an import inside the dialog.
 
 ### `frontend/src/app/settings/automation-card.ts`
 

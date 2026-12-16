@@ -9,7 +9,6 @@ import static com.bbh.itss.coe.oneview.frontend.support.ApiData.ISSUED_AT
 import static com.bbh.itss.coe.oneview.frontend.support.ApiData.activeKey
 import static com.bbh.itss.coe.oneview.frontend.support.ApiData.hint
 import static com.bbh.itss.coe.oneview.frontend.support.ApiData.keyValue
-import static com.bbh.itss.coe.oneview.frontend.support.ApiData.pipeline
 import static com.bbh.itss.coe.oneview.frontend.support.ApiData.revokedKey
 import static com.bbh.itss.coe.oneview.frontend.support.StubApi.fixture
 import static com.bbh.itss.coe.oneview.frontend.support.StubResponse.problem
@@ -50,73 +49,90 @@ class PipelineKeysSpec extends ProductPageSpecification {
         ownErrors().isEmpty()
     }
 
-    def "a pipeline is added to a service with the types it lacks, after its field errors are fixed"() {
-        given:
-        def created = pipeline(id: 20, productId: 1, serviceId: 1, serviceName: 'gui', type: 'SECURITY',
-                entryPoint: 'devSecOpsSecurityPipeline', agentLabels: ['linux-agent', 'docker'],
-                extendedPipelineJob: 'DevSecOps/CERTSCANNER/gui-extended',
-                jenkinsJob: 'DevSecOps/CERTSCANNER/gui-security-scan',
-                jenkinsJobUrl: 'https://jenkins.bbh.com/job/DevSecOps/job/CERTSCANNER/job/gui-security-scan/',
-                description: 'Nightly security scan', activeKey: activeKey(30, keyValue(30)),
-                influxProjectTag: 'CERTSCANNER-guisecurity')
-        api.respond('POST', '/api/services/1/pipelines', problem(400, 'Bad Request', 'Some values are not valid',
-                [errors: [[field: 'jenkinsJob', message: 'another pipeline already runs in this Jenkins job']]]))
+    def "the product page adds no pipeline of its own and opens Self-service with the product chosen"() {
+        when:
         open('/admin/products/1')
 
+        then:
+        assertThat(page.locator('section.service')).hasCount(2)
+        assertThat(button('Add pipeline')).hasCount(0)
+        assertThat(page.locator('.services-intro')).containsText('A new service, or another pipeline for these services, is added in ' +
+                'Self-service, by hand or from a devsecops_config.yaml or config.yaml.')
+        assertThat(page.locator('.generated')).hasCount(0)
+
         when:
-        buttonIn(serviceCard('gui'), 'Add pipeline', false).click()
+        page.locator('.services-intro a').click()
+        page.waitForURL('**/self-service?product=1')
 
         then:
-        assertThat(dialog().locator('h2')).hasText('Add a pipeline to gui')
-        optionsOf(dialog(), 'Pipeline type') == ['Security', 'Extended', 'Nexus IQ GoldenFix']
+        assertThat(page.locator('h1')).hasText('DevSecOps Self-service')
+        assertThat(radio(page.locator('section.step'), 'A product in the portal')).hasAttribute('aria-checked', 'true')
+        assertThat(selected(page.locator('section.step'), 'Business Service')).hasText('Corporate Technology')
+        assertThat(selected(page.locator('section.step'), 'Product')).hasText('CertScanner (CERTSCANNER)')
+        ownErrors().isEmpty()
+    }
+
+    def "the settings of a Security pipeline are saved from the product page after its field errors are fixed"() {
+        given:
+        def stored = ((fixture('product-2-pipelines.json') as List<Map>)[0].pipelines as List<Map>).find { it.type == 'SECURITY' }
+        def saved = stored + [agentLabels: ['linux-agent', 'docker'], jenkinsJob: 'DevSecOps/PAYHUB/gateway-security-scan',
+                              jenkinsJobUrl: 'https://jenkins.bbh.com/job/DevSecOps/job/PAYHUB/job/gateway-security-scan/',
+                              extendedPipelineJob: 'DevSecOps/PAYHUB/gateway-extended-run', description: 'Nightly security scan',
+                              optionalSteps: ['unitTests', 'sonarQube'], version: 1]
+        api.respond('PUT', '/api/pipelines/5', problem(400, 'Bad Request', 'Some values are not valid',
+                [errors: [[field: 'jenkinsJob', message: 'another pipeline already runs in this Jenkins job']]]))
+        open('/admin/products/2')
 
         when:
-        choose(dialog(), 'Pipeline type', 'Security')
+        pipelineAction('gateway', 'Security', 'Edit pipeline settings')
 
         then:
-        assertThat(input(dialog(), 'Jenkins job')).hasValue('DevSecOps/CERTSCANNER/gui-security')
-        assertThat(input(dialog(), 'Jenkins agents')).hasValue('linux-agent')
+        assertThat(dialog().locator('h2')).containsText('Settings of the pipeline')
+        assertThat(dialog().locator('.intro')).hasText('Where and how Jenkins runs this pipeline of gateway. Its type cannot be changed.')
+        assertThat(input(dialog(), 'Pipeline type')).isDisabled()
+        optionsOf(dialog(), 'Pipeline type') == ['Security']
+        assertThat(input(dialog(), 'Jenkins job')).hasValue('DevSecOps/PAYHUB/gateway-security')
+        assertThat(input(dialog(), 'Extended pipeline job')).hasValue('DevSecOps/PAYHUB/gateway-extended')
+        assertThat(dialog().locator("ov-label:text-is('Security pipeline job')")).hasCount(0)
         input(dialog(), 'Steps a pipeline of its own design may leave out').locator('option').allTextContents()*.trim() ==
                 ['Unit tests', 'Dependencies scan (Nexus IQ)', 'SAST (AppScan)', 'SonarQube']
 
         when:
         input(dialog(), 'Jenkins agents').fill('linux-agent, docker')
-        input(dialog(), 'Jenkins job').fill('DevSecOps/CERTSCANNER/gui-security')
-        input(dialog(), 'Extended pipeline job').fill('DevSecOps/../gui-extended')
+        input(dialog(), 'Extended pipeline job').fill('DevSecOps/../gateway-extended')
         input(dialog(), 'Description').fill('Nightly security scan')
         input(dialog(), 'Steps a pipeline of its own design may leave out')
                 .selectOption([new SelectOption().setLabel('SonarQube'), new SelectOption().setLabel('Unit tests')] as SelectOption[])
-        dialogButton('Add pipeline').click()
+        dialogButton('Save settings').click()
 
         then:
         assertThat(errorOf(dialog(), 'Extended pipeline job')).hasText("A job path such as DevSecOps/CERT/backend-api-extended, without '..'")
-        api.requests('POST', '/api/services/1/pipelines').isEmpty()
+        api.requests('PUT', '/api/pipelines/5').isEmpty()
 
         when:
-        input(dialog(), 'Extended pipeline job').fill('DevSecOps/CERTSCANNER/gui-extended')
-        dialogButton('Add pipeline').click()
+        input(dialog(), 'Extended pipeline job').fill('DevSecOps/PAYHUB/gateway-extended-run')
+        dialogButton('Save settings').click()
 
         then:
         assertThat(errorOf(dialog(), 'Jenkins job')).hasText('another pipeline already runs in this Jenkins job')
         assertThat(dialog()).isVisible()
 
         when:
-        api.respond('POST', '/api/services/1/pipelines', created, 201)
-        input(dialog(), 'Jenkins job').fill('DevSecOps/CERTSCANNER/gui-security-scan')
-        dialogButton('Add pipeline').click()
+        api.respond('PUT', '/api/pipelines/5', saved)
+        input(dialog(), 'Jenkins job').fill('DevSecOps/PAYHUB/gateway-security-scan')
+        dialogButton('Save settings').click()
 
         then:
         assertThat(dialog()).hasCount(0)
-        api.requests('POST', '/api/services/1/pipelines').size() == 2
-        api.lastRequest('POST', '/api/services/1/pipelines').json() == [
+        api.requests('PUT', '/api/pipelines/5').size() == 2
+        api.lastRequest('PUT', '/api/pipelines/5').json() == [
                 type               : 'SECURITY', agentLabels: ['linux-agent', 'docker'],
-                extendedPipelineJob: 'DevSecOps/CERTSCANNER/gui-extended', securityPipelineJob: null,
-                jenkinsJob         : 'DevSecOps/CERTSCANNER/gui-security-scan', description: 'Nightly security scan',
-                version            : null, optionalSteps: ['unitTests', 'sonarQube']]
-        assertThat(pipelineTypes('gui')).hasText(['Full pipeline', 'Security pipeline', 'SAST scanning pipeline'] as String[])
-        assertThat(keyOf('gui', 'Security')).hasText(hint(keyValue(30)))
-        assertThat(snackBar()).containsText('Security pipeline added to gui')
-        assertThat(fact('Pipelines')).hasText('4, all active')
+                extendedPipelineJob: 'DevSecOps/PAYHUB/gateway-extended-run', securityPipelineJob: null,
+                jenkinsJob         : 'DevSecOps/PAYHUB/gateway-security-scan', description: 'Nightly security scan',
+                version            : 0, optionalSteps: ['unitTests', 'sonarQube']]
+        assertThat(snackBar()).containsText('Pipeline settings saved. Jenkins uses them the next time the pipeline runs.')
+        assertThat(pipelineRow('gateway', 'Security')).containsText('DevSecOps/PAYHUB/gateway-security-scan')
+        assertThat(pipelineTypes('gateway')).hasCount(3)
         ownErrors().findAll { !it.contains('400') }.isEmpty()
     }
 

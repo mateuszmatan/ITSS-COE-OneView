@@ -3,38 +3,27 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { fieldOf, helpOf, inputOf, text, unexplained } from '@common/testing/dom';
-import { pipeline, servicePipelines, serviceTemplate } from '../testing/fixtures';
-import { ServiceTemplate } from '../core/models';
-import { PipelineDialog, PipelineDialogData } from './pipeline-dialog';
+import { pipeline } from '../testing/fixtures';
+import { Pipeline } from '../core/models';
+import { PipelineDialog } from './pipeline-dialog';
 
 describe('PipelineDialog', () => {
   let fixture: ComponentFixture<PipelineDialog>;
   let http: HttpTestingController;
   const close = vi.fn();
 
-  async function render(
-    data: PipelineDialogData,
-    template: ServiceTemplate | null = serviceTemplate(),
-  ) {
+  async function render(stored: Pipeline) {
     TestBed.configureTestingModule({
       imports: [PipelineDialog],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: DIALOG_DATA, useValue: data },
+        { provide: DIALOG_DATA, useValue: { pipeline: stored } },
         { provide: DialogRef, useValue: { close } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PipelineDialog);
-    if (!data.pipeline) {
-      const request = http.expectOne('/api/service-template');
-      if (template) {
-        request.flush(template);
-      } else {
-        request.flush(null, { status: 500, statusText: 'Server Error' });
-      }
-    }
     await fixture.whenStable();
   }
 
@@ -59,48 +48,21 @@ describe('PipelineDialog', () => {
   };
   const labels = () =>
     [...page().querySelectorAll('ov-label')].map((label) => label.textContent?.trim());
-  const every = () =>
-    servicePipelines({
-      pipelines: (['FULL', 'SECURITY', 'EXTENDED', 'SAST', 'NEXUS_IQ'] as const).map(
-        (value, index) => pipeline({ id: 100 + index, type: value }),
-      ),
-    });
-
-  it('offers only the types the service has no pipeline of', async () => {
-    await render({ service: servicePipelines({ pipelines: [pipeline()] }) });
-
-    expect(dialog()['types'].map((type) => type.value)).not.toContain('FULL');
-  });
 
   it('keeps the type of a stored pipeline and shows only its own job field', async () => {
     const stored = pipeline({ type: 'SECURITY', extendedPipelineJob: 'CERT/gui-extended' });
-    await render({ service: servicePipelines({ pipelines: [stored] }), pipeline: stored });
+    await render(stored);
 
     expect(form().controls.type.disabled).toBe(true);
     expect(form().controls.extendedPipelineJob.enabled).toBe(true);
     expect(form().controls.securityPipelineJob.disabled).toBe(true);
   });
 
-  it('starts a new pipeline with the default agent and explains its key', async () => {
-    await render({ service: servicePipelines({ pipelines: [] }) });
-
-    expect(page().querySelector('h2')?.textContent).toBe('Add a pipeline to gui');
-    expect(text(page().querySelector('.intro'))).toBe(
-      "The new pipeline of gui gets its own pipeline key: the secret code the service's Jenkins job uses to fetch its settings from this portal.",
-    );
-    expect(inputOf(page(), 'Jenkins agents').value).toBe('linux-agent');
-    expect(page().querySelector('ov-hint')?.textContent).toContain(
-      'Build, scans, tests, deployment and release',
-    );
-    expect(labels()).not.toContain('Extended pipeline job');
-    expect(labels()).not.toContain('Security pipeline job');
-  });
-
   it.each(['SECURITY', 'EXTENDED'] as const)(
     'explains every field of a %s pipeline with a help text',
     async (type) => {
       const stored = pipeline({ type });
-      await render({ service: servicePipelines({ pipelines: [stored] }), pipeline: stored });
+      await render(stored);
 
       expect(unexplained(page())).toEqual([]);
       expect(helpOf(fieldOf(page(), 'Jenkins agents')!)).toBe(
@@ -109,23 +71,13 @@ describe('PipelineDialog', () => {
     },
   );
 
-  it('says when the service has a pipeline of every type and adds nothing', async () => {
-    await render({ service: every() });
-
-    expect(page().querySelector('.banner.info')?.textContent).toBe(
-      'The service already has a pipeline of every type.',
-    );
-    expect(page().querySelector('select')).toBeNull();
-    expect(page().querySelector<HTMLButtonElement>('button[type=submit]')?.disabled).toBe(true);
-  });
-
   it('shows the security pipeline field of an extended pipeline', async () => {
     const stored = pipeline({
       type: 'EXTENDED',
       securityPipelineJob: 'CERT/gui-security',
       description: 'Deploys to QC',
     });
-    await render({ service: servicePipelines({ pipelines: [stored] }), pipeline: stored });
+    await render(stored);
 
     expect(page().querySelector('h2')?.textContent).toBe('Settings of the pipeline gui · Extended');
     expect(text(page().querySelector('.intro'))).toBe(
@@ -139,7 +91,7 @@ describe('PipelineDialog', () => {
 
   it('saves the settings of a stored pipeline with trimmed values', async () => {
     const stored = pipeline();
-    await render({ service: servicePipelines({ pipelines: [stored] }), pipeline: stored });
+    await render(stored);
 
     await type('Jenkins agents', ' linux-agent,  docker ');
     await type('Jenkins job', '');
@@ -167,7 +119,7 @@ describe('PipelineDialog', () => {
 
   it('reloads the settings someone else saved meanwhile and saves the next change on top', async () => {
     const stored = pipeline();
-    await render({ service: servicePipelines({ pipelines: [stored] }), pipeline: stored });
+    await render(stored);
 
     await type('Description', 'Release build');
     await submit();
@@ -203,7 +155,7 @@ describe('PipelineDialog', () => {
 
   it('says when the settings someone else saved meanwhile could not be loaded', async () => {
     const stored = pipeline();
-    await render({ service: servicePipelines({ pipelines: [stored] }), pipeline: stored });
+    await render(stored);
 
     await submit();
     http
@@ -220,16 +172,9 @@ describe('PipelineDialog', () => {
     expect(close).not.toHaveBeenCalled();
   });
 
-  it('adds a Nexus IQ GoldenFix pipeline without a job of another pipeline', async () => {
-    const service = servicePipelines({
-      pipelines: (['FULL', 'SECURITY', 'EXTENDED', 'SAST'] as const).map((value, index) =>
-        pipeline({ id: 100 + index, type: value }),
-      ),
-    });
-    await render({ service });
+  it('shows a Nexus IQ GoldenFix pipeline without a job of another pipeline', async () => {
+    await render(pipeline({ id: 104, type: 'NEXUS_IQ', jenkinsJob: null }));
 
-    expect(dialog()['types'].map((type) => type.label)).toEqual(['Nexus IQ GoldenFix']);
-    expect(form().controls.type.value).toBe('NEXUS_IQ');
     expect(page().querySelector('ov-hint')?.textContent).toContain(
       "GoldenFix opens a pull request with safe versions in the service's Bitbucket repository",
     );
@@ -244,7 +189,7 @@ describe('PipelineDialog', () => {
     await type('Jenkins job', 'DevSecOps/CERT/gui-nexusiq');
     await submit();
 
-    const request = http.expectOne({ method: 'POST', url: '/api/services/10/pipelines' });
+    const request = http.expectOne({ method: 'PUT', url: '/api/pipelines/104' });
     expect(request.request.body).toEqual({
       type: 'NEXUS_IQ',
       agentLabels: ['linux-agent'],
@@ -252,12 +197,12 @@ describe('PipelineDialog', () => {
       securityPipelineJob: null,
       jenkinsJob: 'DevSecOps/CERT/gui-nexusiq',
       description: null,
-      version: null,
+      version: 3,
       optionalSteps: [],
     });
-    const created = pipeline({ id: 104, type: 'NEXUS_IQ' });
-    request.flush(created);
-    expect(close).toHaveBeenCalledWith(created);
+    const saved = pipeline({ id: 104, type: 'NEXUS_IQ' });
+    request.flush(saved);
+    expect(close).toHaveBeenCalledWith(saved);
   });
 
   it('offers only the steps of the pipeline type that a pipeline of its own design may leave out', async () => {
@@ -266,7 +211,7 @@ describe('PipelineDialog', () => {
       securityPipelineJob: 'CERT/gui-security',
       optionalSteps: ['performanceTests'],
     });
-    await render({ service: servicePipelines({ pipelines: [stored] }), pipeline: stored });
+    await render(stored);
 
     const select = fieldOf(
       page(),
@@ -295,35 +240,20 @@ describe('PipelineDialog', () => {
     request.flush(stored);
   });
 
-  it('keeps of the chosen steps only those of the new type', async () => {
-    await render({ service: servicePipelines({ pipelines: [] }) });
-
-    form().controls.optionalSteps.setValue(['sast', 'dast', 'unitTests']);
-    form().controls.type.setValue('SECURITY');
-    await fixture.whenStable();
+  it('keeps of the stored steps only those of the pipeline type', async () => {
+    await render(pipeline({ type: 'SECURITY', optionalSteps: ['sast', 'dast', 'unitTests'] }));
 
     expect(form().controls.optionalSteps.value).toEqual(['unitTests', 'sast']);
-
-    form().controls.type.setValue('NEXUS_IQ');
-    await fixture.whenStable();
-    expect(form().controls.optionalSteps.value).toEqual([]);
-    expect(
-      [
-        ...fieldOf(page(), 'Steps a pipeline of its own design may leave out')!.querySelectorAll(
-          'option',
-        ),
-      ].map((option) => option.textContent?.trim()),
-    ).toEqual(['Dependencies scan (Nexus IQ)']);
   });
 
   it('refuses unusable agent labels and job paths before sending', async () => {
-    await render({ service: servicePipelines({ pipelines: [] }) });
+    await render(pipeline());
 
     await type('Jenkins agents', `linux && docker, ${'x'.repeat(101)}`);
     await type('Jenkins job', 'DevSecOps/CERT?branch=main');
     await submit();
 
-    http.expectNone('/api/services/10/pipelines');
+    http.expectNone('/api/pipelines/100');
     const errors = [...page().querySelectorAll('ov-error')].map((e) => e.textContent?.trim());
     expect(errors).toContain(`At most 100 characters per label: ${'x'.repeat(101)}`);
     expect(errors).toContain(
@@ -333,10 +263,10 @@ describe('PipelineDialog', () => {
   });
 
   it('marks the fields the API refused and lists the problems without a field', async () => {
-    await render({ service: servicePipelines({ pipelines: [] }) });
+    await render(pipeline());
 
     await submit();
-    http.expectOne('/api/services/10/pipelines').flush(
+    http.expectOne({ method: 'PUT', url: '/api/pipelines/100' }).flush(
       {
         title: 'Bad Request',
         detail: 'The request has invalid values',
@@ -355,37 +285,5 @@ describe('PipelineDialog', () => {
     expect(page().querySelector('[role=alert]')?.textContent).toBe('the service was deleted');
     expect(page().querySelector('ov-spinner')).toBeNull();
     expect(close).not.toHaveBeenCalled();
-  });
-
-  it('fills the agents and the job of a new pipeline from the service template', async () => {
-    await render(
-      {
-        service: servicePipelines({ serviceName: 'backend-api', pipelines: [pipeline()] }),
-        productCode: 'CERT',
-      },
-      serviceTemplate({
-        agentLabels: ['linux', 'docker'],
-        jenkinsJob: 'Teams/{CODE}/{service}/{type}',
-      }),
-    );
-
-    expect(inputOf(page(), 'Jenkins agents').value).toBe('linux, docker');
-    expect(inputOf(page(), 'Jenkins job').value).toBe('Teams/CERT/backend-api/security');
-
-    form().controls.type.setValue('SAST');
-    await fixture.whenStable();
-    expect(inputOf(page(), 'Jenkins job').value).toBe('Teams/CERT/backend-api/sast');
-
-    await type('Jenkins job', 'Teams/CERT/own-job');
-    form().controls.type.setValue('EXTENDED');
-    await fixture.whenStable();
-    expect(inputOf(page(), 'Jenkins job').value).toBe('Teams/CERT/own-job');
-  });
-
-  it('keeps the BBH agent and an empty job when the template cannot be read', async () => {
-    await render({ service: servicePipelines({ pipelines: [] }), productCode: 'CERT' }, null);
-
-    expect(inputOf(page(), 'Jenkins agents').value).toBe('linux-agent');
-    expect(inputOf(page(), 'Jenkins job').value).toBe('');
   });
 });

@@ -392,6 +392,28 @@ describe('ServiceDialog', () => {
     expect(form().controls.sonar.controls.installationName.value).toBe('');
   });
 
+  it('opens with the service that the import of the Services step read from the file', async () => {
+    const agents = new FormControl('linux-agent', { nonNullable: true });
+    await open({
+      agents,
+      imported: {
+        file: 'devsecops_config.yaml',
+        name: 'gateway',
+        service: { ...anotherService(), id: 4, name: 'gateway' },
+        notes: [],
+        agentLabels: ['docker-agent'],
+      },
+    });
+
+    expect(form().controls.name.value).toBe('gateway');
+    expect(form().controls.id.value).toBeNull();
+    expect(form().controls.build.controls.tool.value).toBe(anotherService().build.tool);
+    expect(agents.value).toBe('docker-agent');
+    expect(text(page().querySelector('ov-import-notes strong'))).toBe(
+      'gateway was imported from devsecops_config.yaml.',
+    );
+  });
+
   it('fills the form from an imported devsecops_config.yaml, keeping the typed name and the agents typed before', async () => {
     const agents = new FormControl('linux-agent', { nonNullable: true });
     await open({ agents });

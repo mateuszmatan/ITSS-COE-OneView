@@ -1,10 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { EMPTY, Observable, catchError, finalize, ignoreElements, of, tap, throwError } from 'rxjs';
-import { PipelinesApi, ServiceTemplateApi } from '../core/api';
+import { EMPTY, Observable, catchError, finalize, ignoreElements, tap, throwError } from 'rxjs';
+import { PipelinesApi } from '../core/api';
 import { errorMessage, fieldProblems } from '@common/core/errors';
 import {
   GateStep,
@@ -12,11 +11,9 @@ import {
   Pipeline,
   PipelineRequest,
   PipelineType,
-  ServicePipelines,
-  ServiceTemplate,
   gateSteps,
 } from '../core/models';
-import { KEY_MEANING, pipelineName } from '../pipelines/pipeline-texts';
+import { pipelineName } from '../pipelines/pipeline-texts';
 import { Field, Fields, area, choice, mono } from '@common/shared/fields';
 import {
   applyFieldProblems,
@@ -27,14 +24,11 @@ import {
   text,
 } from '@common/shared/form-controls';
 import { agentLabels } from '../shared/build-options';
-import { fillTemplate } from '../shared/service-template';
 import { DIALOG } from '@common/ui/dialog';
 import { OvSpinner } from '@common/ui/loading';
 
 export interface PipelineDialogData {
-  service: Pick<ServicePipelines, 'serviceId' | 'serviceName' | 'pipelines'>;
-  productCode?: string;
-  pipeline?: Pipeline;
+  pipeline: Pipeline;
 }
 
 export const JENKINS_JOB = /^(https?:\/\/\S+|[^\s:?#][^:?#]*)$/;
@@ -44,14 +38,14 @@ const STALE =
   'Not saved: someone else changed the settings of this pipeline after you opened them. ' +
   'The form now shows their settings: make your change again, then save.';
 
-function settingsOf(pipeline: Pipeline | undefined) {
+function settingsOf(pipeline: Pipeline) {
   return {
-    agentLabels: joinWords(pipeline?.agentLabels ?? ['linux-agent'], ', '),
-    jenkinsJob: pipeline?.jenkinsJob ?? '',
-    extendedPipelineJob: pipeline?.extendedPipelineJob ?? '',
-    securityPipelineJob: pipeline?.securityPipelineJob ?? '',
-    description: pipeline?.description ?? '',
-    optionalSteps: pipeline?.optionalSteps ?? [],
+    agentLabels: joinWords(pipeline.agentLabels, ', '),
+    jenkinsJob: pipeline.jenkinsJob ?? '',
+    extendedPipelineJob: pipeline.extendedPipelineJob ?? '',
+    securityPipelineJob: pipeline.securityPipelineJob ?? '',
+    description: pipeline.description ?? '',
+    optionalSteps: pipeline.optionalSteps ?? [],
   };
 }
 
@@ -72,23 +66,17 @@ export class PipelineDialog {
   private readonly dialogRef = inject<DialogRef<Pipeline, PipelineDialog>>(DialogRef);
   private readonly api = inject(PipelinesApi);
 
-  protected readonly editing = this.data.pipeline !== undefined;
-  protected readonly title = this.data.pipeline
-    ? `Settings of the pipeline ${pipelineName(this.data.pipeline)}`
-    : `Add a pipeline to ${this.data.service.serviceName}`;
-  protected readonly keyMeaning = KEY_MEANING;
-  protected readonly types = PIPELINE_TYPES.filter(
-    (type) =>
-      type.value === this.data.pipeline?.type ||
-      !this.data.service.pipelines.some((p) => p.type === type.value),
-  );
+  protected readonly pipeline = this.data.pipeline;
+  protected readonly title = `Settings of the pipeline ${pipelineName(this.pipeline)}`;
+  private readonly type = this.pipeline.type;
+  private readonly types = PIPELINE_TYPES.filter((type) => type.value === this.type);
 
-  private readonly stored = settingsOf(this.data.pipeline);
-  private version = this.data.pipeline?.version ?? null;
+  private readonly stored = settingsOf(this.pipeline);
+  private version = this.pipeline.version;
 
   protected readonly form = new FormGroup({
     type: new FormControl<PipelineType>(
-      { value: this.data.pipeline?.type ?? this.types[0]?.value ?? 'FULL', disabled: this.editing },
+      { value: this.type, disabled: true },
       { nonNullable: true },
     ),
     agentLabels: agentLabels(this.stored.agentLabels),
@@ -104,21 +92,18 @@ export class PipelineDialog {
       max(500),
     ),
     description: text(this.stored.description, max(1000)),
-    optionalSteps: new FormControl<GateStep[]>(this.stored.optionalSteps, { nonNullable: true }),
+    optionalSteps: new FormControl<GateStep[]>(ofType(this.type, this.stored.optionalSteps), {
+      nonNullable: true,
+    }),
   });
 
-  private readonly type = toSignal(this.form.controls.type.valueChanges, {
-    initialValue: this.form.controls.type.value,
-  });
-  protected readonly selectedType = computed(() =>
-    PIPELINE_TYPES.find((type) => type.value === this.type()),
-  );
   protected readonly saving = signal(false);
 
   protected readonly error = signal<string | null>(null);
 
-  protected readonly fields = computed<Field[]>(() => {
-    const type = this.selectedType();
+  protected readonly fields: Field[] = this.settingFields();
+
+  private settingFields(): Field[] {
     const job = (
       key: string,
       label: string,
@@ -129,7 +114,7 @@ export class PipelineDialog {
     ) => mono(key, label, code, 12, { placeholder: example, hint, help, error: JOB_PATH_ERROR });
     return [
       choice('type', 'Pipeline type', this.types, '', 12, {
-        hint: type?.description ?? '',
+        hint: this.types[0]?.description ?? '',
         help: 'Sets the library entry point the Jenkinsfile calls, and with it the stages that run. A service has at most one pipeline of each type.',
       }),
       mono('agentLabels', 'Jenkins agents', 'pipeline.agentNames', 12, {
@@ -149,7 +134,7 @@ export class PipelineDialog {
         ),
         error: 'A job path such as DevSecOps/CERT/backend-api-full, or an http or https URL',
       },
-      ...(type?.value === 'SECURITY'
+      ...(this.type === 'SECURITY'
         ? [
             job(
               'extendedPipelineJob',
@@ -161,7 +146,7 @@ export class PipelineDialog {
             ),
           ]
         : []),
-      ...(type?.value === 'EXTENDED'
+      ...(this.type === 'EXTENDED'
         ? [
             job(
               'securityPipelineJob',
@@ -176,7 +161,7 @@ export class PipelineDialog {
       choice(
         'optionalSteps',
         'Steps a pipeline of its own design may leave out',
-        type ? gateSteps(type.value) : [],
+        gateSteps(this.type),
         'pipeline.optionalSteps',
         12,
         {
@@ -191,56 +176,11 @@ export class PipelineDialog {
         help: 'A note for the people who run or look after the pipeline, such as its purpose or schedule. It is not part of the configuration Jenkins receives.',
       }),
     ];
-  });
-
-  private template: ServiceTemplate | null = null;
-
-  constructor() {
-    const sync = (type: PipelineType) => {
-      setEnabled(this.form.controls.extendedPipelineJob, type === 'SECURITY');
-      setEnabled(this.form.controls.securityPipelineJob, type === 'EXTENDED');
-      const steps = this.form.controls.optionalSteps;
-      const kept = ofType(type, steps.value);
-      if (kept.length !== steps.value.length) {
-        steps.setValue(kept);
-      }
-      this.prefill();
-    };
-    this.form.controls.type.valueChanges.subscribe(sync);
-    sync(this.form.controls.type.value);
-    if (!this.editing) {
-      inject(ServiceTemplateApi)
-        .get()
-        .pipe(
-          catchError(() => of(null)),
-          takeUntilDestroyed(),
-        )
-        .subscribe((template) => {
-          this.template = template;
-          this.prefill();
-        });
-    }
   }
 
-  private prefill(): void {
-    const { agentLabels, jenkinsJob, type } = this.form.controls;
-    const template = this.template;
-    if (!template) {
-      return;
-    }
-    if (!agentLabels.dirty && template.agentLabels.length) {
-      agentLabels.setValue(joinWords(template.agentLabels, ', '));
-    }
-    if (!jenkinsJob.dirty && this.data.productCode) {
-      jenkinsJob.setValue(
-        fillTemplate(
-          template.jenkinsJob,
-          this.data.productCode,
-          this.data.service.serviceName,
-          type.value,
-        ),
-      );
-    }
+  constructor() {
+    setEnabled(this.form.controls.extendedPipelineJob, this.type === 'SECURITY');
+    setEnabled(this.form.controls.securityPipelineJob, this.type === 'EXTENDED');
   }
 
   protected save(): void {
@@ -261,17 +201,14 @@ export class PipelineDialog {
       version: this.version,
       optionalSteps: ofType(value.type, value.optionalSteps),
     };
-    const pipeline = this.data.pipeline;
     this.saving.set(true);
     this.error.set(null);
-    (pipeline
-      ? this.api.update(pipeline.id, request)
-      : this.api.create(this.data.service.serviceId, request)
-    )
+    this.api
+      .update(this.pipeline.id, request)
       .pipe(
         catchError((error) =>
-          pipeline && error instanceof HttpErrorResponse && error.status === 409
-            ? this.reload(pipeline.id)
+          error instanceof HttpErrorResponse && error.status === 409
+            ? this.reload(this.pipeline.id)
             : throwError(() => error),
         ),
         finalize(() => this.saving.set(false)),

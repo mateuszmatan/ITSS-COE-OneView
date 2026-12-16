@@ -66,6 +66,7 @@ export interface ServiceDialogData {
   sources?: readonly CopySource[];
   agents?: FormControl<string>;
   autofill?: boolean | null;
+  imported?: ImportedConfig;
 }
 
 @Component({
@@ -188,6 +189,9 @@ export class ServiceDialog {
 
   constructor() {
     this.use(this.serviceForm());
+    if (this.data.imported) {
+      this.importConfig(this.data.imported);
+    }
     this.copyFrom.valueChanges.subscribe((source) => {
       this.imported.set(null);
       this.replace(

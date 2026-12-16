@@ -29,14 +29,6 @@
     max-width: 900px;
     margin: 2px 0 0;
   }
-
-  .blocked {
-    flex-basis: 100%;
-    max-width: none;
-    margin: 0;
-    font-size: 12px;
-    text-align: right;
-  }
 }
 
 .service-actions {
@@ -45,13 +37,6 @@
   justify-content: flex-end;
   gap: 8px;
   margin-left: auto;
-}
-
-.empty-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
 }
 
 .service-name {

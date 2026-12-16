@@ -210,11 +210,11 @@ class GuiSmokeSpec extends OvSpecification {
     }
 
     @IgnoreIf({ OvSpecification.remoteBaseUrl() })
-    def "saving a new service shows the pipeline key generated for it on the product page"() {
+    def "the product page leads to Self-service, where a new service gets its pipeline and the Jenkinsfile with its key"() {
         given:
         def saved = fixture('product-1.json') as Map
         def services = saved.services as List<Map>
-        saved.services = [services[0], services[0] + [id: 7, name: 'gui-copy'], services[1]]
+        saved.services = [services[0], services[1], services[0] + [id: 7, name: 'gui-copy']]
         saved.version = (saved.version as int) + 1
         api.on('PUT', '/api/products/1') { saved }
         api.get('/api/products/1') { productSaved() ? saved : fixture('product-1.json') }
@@ -223,19 +223,26 @@ class GuiSmokeSpec extends OvSpecification {
         }
 
         when:
-        open('/admin/products/1/edit')
-        page.locator('ov-panel .accordion-button').first().click()
-        button('Duplicate').first().click()
-        def copy = page.locator('ov-panel.service-panel.expanded')
-        copy.locator(".rail-item:has(> span:text-is('Nexus IQ'))").click()
-        input(copy, 'Application').fill('cert-scanner-gui-copy')
-        button('Save changes').click()
-        page.waitForURL('**/admin/products/1')
+        open('/admin/products/1')
+        page.locator('.services-intro a').click()
+        page.waitForURL('**/self-service?product=1')
+        assertThat(radio(page.locator('section.step'), 'A product in the portal')).hasAttribute('aria-checked', 'true')
+        assertThat(page.locator('section.step dl.rows')).isVisible()
+        button('Next: Pipeline').click()
+        radio(page.locator('section.step'), 'Full').click()
+        button('Next: Services').click()
+        button('Add a service').click()
+        choose(dialog(), 'Copy values from', 'gui')
+        input(dialog(), 'Service name').fill('gui-copy')
+        dialogButton('Add service').click()
+        button('Next: Review').click()
+        button('Save the changes').click()
 
         then:
-        assertThat(page.locator('.generated')).containsText('Pipeline key generated for the new service gui-copy.')
-        assertThat(page.locator('.key-value', new Page.LocatorOptions().setHasText(GENERATED_KEY))).isVisible()
-        api.lastRequest('PUT', '/api/products/1').json().services*.id == [1, null, 2]
+        assertThat(page.locator('section.step h2')).hasText('CertScanner is saved. Now do these steps in order')
+        assertThat(page.locator('.jenkinsfile .code-block', new Page.LocatorOptions().setHasText(GENERATED_KEY))).isVisible()
+        api.lastRequest('PUT', '/api/products/1').params() == [pipelineType: 'FULL']
+        api.lastRequest('PUT', '/api/products/1').json().services*.id == [1, 2, null]
         ownErrors().isEmpty()
     }
 

@@ -634,6 +634,19 @@ class ProductCatalogRegressionSpec extends OneViewSpecification {
         pipelines*.pipelines*.type == [['SAST', 'SECURITY'], ['SECURITY']]
         pipelines.every { it.pipelines.every { it.activeKey.status == 'ACTIVE' } }
 
+        when:
+        def extended = api.put("/api/products/$created.json.id?pipelineType=EXTENDED", product(code: code,
+                name: "Product $code", version: updated.json.version,
+                services: updated.json.services.collect { service(id: it.id, name: it.name) }))
+        def withExtended = api.get("/api/products/$created.json.id/pipelines").json
+
+        then:
+        extended.status == 200
+        withExtended.collect { it.pipelines*.type as Set } == [['SAST', 'SECURITY', 'EXTENDED'] as Set,
+                                                               ['SECURITY', 'EXTENDED'] as Set]
+        withExtended.every { it.pipelines.every { it.activeKey.status == 'ACTIVE' } }
+        withExtended.collect { it.pipelines.find { it.type == 'EXTENDED' }.securityPipelineJob } == [null, null]
+
         expect:
         api.post('/api/products?pipelineType=NIGHTLY', product(code: uniqueCode(), name: 'Nightly',
                 services: [service(name: 'gui')])).status == 400

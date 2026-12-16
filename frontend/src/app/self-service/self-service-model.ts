@@ -34,7 +34,10 @@ import { Choice } from '../shared/choice-tiles';
 import { buildDefaults, imageRepository } from '../shared/service-template';
 import { FieldProblem } from '@common/core/models';
 
-export type WizardPipeline = Extract<PipelineType, 'SAST' | 'NEXUS_IQ' | 'SECURITY' | 'FULL'>;
+export type WizardPipeline = Extract<
+  PipelineType,
+  'SAST' | 'NEXUS_IQ' | 'SECURITY' | 'EXTENDED' | 'FULL'
+>;
 
 export interface PipelineChoice extends Choice<WizardPipeline> {
   name: string;
@@ -56,6 +59,13 @@ export const PIPELINES: readonly PipelineChoice[] = [
     name: 'Security',
     label: 'Security',
     description: 'Unit Tests, NexusIQ, SAST, SonarQube',
+  },
+  {
+    value: 'EXTENDED',
+    name: 'Extended',
+    label: 'Extended',
+    description:
+      'Started by the Security pipeline: lower test region deployment, regression, performance, smoke, DAST, *higher test region deployment',
   },
   {
     value: 'FULL',
@@ -131,11 +141,16 @@ export function pipelineChoices(
 }
 
 export function deploys(pipeline: WizardPipeline): boolean {
-  return pipeline === 'SECURITY' || pipeline === 'FULL';
+  return pipeline === 'SECURITY' || pipeline === 'EXTENDED' || pipeline === 'FULL';
+}
+
+export function runsTests(pipeline: WizardPipeline): boolean {
+  return pipeline === 'EXTENDED' || pipeline === 'FULL';
 }
 
 export function aPipeline(pipeline: WizardPipeline): string {
-  return `${pipeline === 'NEXUS_IQ' ? 'an' : 'a'} ${pipelineLabel(pipeline)} pipeline`;
+  const article = pipeline === 'NEXUS_IQ' || pipeline === 'EXTENDED' ? 'an' : 'a';
+  return `${article} ${pipelineLabel(pipeline)} pipeline`;
 }
 
 export function preparation(pipeline: WizardPipeline): string[] {

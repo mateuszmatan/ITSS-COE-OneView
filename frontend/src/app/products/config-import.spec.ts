@@ -105,19 +105,41 @@ describe('ConfigImport', () => {
     const services = [imported('gateway'), imported('worker')];
     const open = vi
       .spyOn(TestBed.inject(Dialog), 'open')
-      .mockReturnValueOnce({ closed: of(services[1]) } as unknown as DialogRef<unknown>)
+      .mockReturnValueOnce({ closed: of([services[1]]) } as unknown as DialogRef<unknown>)
       .mockReturnValueOnce({ closed: of(undefined) } as unknown as DialogRef<unknown>);
 
     await pick();
     await answer({ services });
 
-    expect(open).toHaveBeenCalledWith(ConfigServicePicker, { data: services });
+    expect(open).toHaveBeenCalledWith(ConfigServicePicker, { data: { services, many: false } });
     expect(emitted.map((config) => [config.name, config.agentLabels])).toEqual([['worker', null]]);
 
     await pick();
     await answer({ services });
 
     expect(emitted).toHaveLength(1);
+  });
+
+  it('where many services are taken, offers all services of the file and imports each with its own notes', async () => {
+    const services = [imported('gateway'), imported('worker')];
+    const open = vi
+      .spyOn(TestBed.inject(Dialog), 'open')
+      .mockReturnValueOnce({ closed: of(services) } as unknown as DialogRef<unknown>);
+    fixture.componentRef.setInput('many', true);
+
+    await pick();
+    await answer({
+      services,
+      pipeline: { type: 'FULL', agentLabels: ['linux-agent'] },
+      notes: [{ field: 'pipeline.cron', message: 'not imported: the portal has no such setting' }],
+    });
+
+    expect(open).toHaveBeenCalledWith(ConfigServicePicker, { data: { services, many: true } });
+    expect(emitted.map((config) => [config.name, config.notes.map((note) => note.field)])).toEqual([
+      ['gateway', ['pipeline.cron', 'gateway.tools.x']],
+      ['worker', ['pipeline.cron', 'worker.tools.x']],
+    ]);
+    expect(emitted.every((config) => config.agentLabels?.[0] === 'linux-agent')).toBe(true);
   });
 
   it('refuses a file larger than 256 KiB without sending it', async () => {

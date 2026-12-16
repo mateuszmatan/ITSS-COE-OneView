@@ -31,14 +31,17 @@ class EditProductSpec extends EditorSpecification {
         id << [1]
     }
 
-    def "services are moved, duplicated and removed, and the save sends them in the new order"() {
+    def "services are moved and removed, and the save sends them in the new order; new services are left to Self-service"() {
         given:
         def loaded = withoutResponseFields(fixture('product-2.json') as Map)
-        def store = ProductStore.recorded(api, 2)
+        ProductStore.recorded(api, 2)
         open('/admin/products/2/edit')
 
         expect:
         assertThat(serviceNames()).hasText(['gateway', 'ledger', 'notifications', 'mobile-app'] as String[])
+        assertThat(button('Add service', true)).hasCount(0)
+        assertThat(button('Import devsecops_config.yaml', true)).hasCount(0)
+        assertThat(link('Add services and pipelines', true)).hasAttribute('href', '/self-service?product=2')
 
         when:
         expandService('ledger')
@@ -48,23 +51,8 @@ class EditProductSpec extends EditorSpecification {
         assertThat(serviceNames()).hasText(['ledger', 'gateway', 'notifications', 'mobile-app'] as String[])
         assertThat(openService().locator('.service-name')).hasText('ledger')
         assertThat(button('Move ledger up', true)).isDisabled()
-
-        when:
-        expandService('notifications')
-        buttonIn(openService(), 'Duplicate service').click()
-
-        then:
-        assertThat(serviceNames()).hasText(['ledger', 'gateway', 'notifications', 'notifications-copy', 'mobile-app'] as String[])
-        assertThat(openService().locator('.service-name')).hasText('notifications-copy')
-        assertThat(servicePanel('notifications-copy').locator('.tag.new')).hasText('New')
-        assertThat(servicePanel('notifications-copy').locator('.tag.error')).hasCount(0)
-        assertThat(button('Add service', true)).isEnabled()
-
-        when:
-        showSection('Nexus IQ')
-
-        then:
-        assertThat(input(openService(), 'Application')).hasValue('payhub-notifications-copy')
+        assertThat(buttonIn(openService(), 'Duplicate service')).hasCount(0)
+        assertThat(openService().locator("ov-label:text-is('Copy values from')")).hasCount(0)
 
         when:
         expandService('gateway')
@@ -76,35 +64,24 @@ class EditProductSpec extends EditorSpecification {
 
         when:
         dialogButton('Remove service').click()
-        button('Add service', true).click()
-        buttonIn(openService(), 'Remove service').click()
 
         then:
         assertThat(dialog()).hasCount(0)
-        assertThat(serviceNames()).hasText(['ledger', 'notifications', 'notifications-copy', 'mobile-app'] as String[])
+        assertThat(serviceNames()).hasText(['ledger', 'notifications', 'mobile-app'] as String[])
 
         when:
         button('Save changes', true).click()
         page.waitForURL('**/admin/products/2')
 
         then:
-        def body = awaitRequest('PUT', '/api/products/2').json() as Map
-        def services = body.services as List<Map>
+        def request = awaitRequest('PUT', '/api/products/2')
+        def body = request.json() as Map
         def byName = (loaded.services as List<Map>).collectEntries { [(it.name): it] }
-        services*.id == [4, 5, null, 6]
-        services[0] == byName.ledger
-        services[1] == byName.notifications
-        services[3] == byName['mobile-app']
-        services[2] == byName.notifications + [id                 : null, name: 'notifications-copy',
-                                                sonar              : (byName.notifications.sonar as Map) + [projectKey: null, projectName: null],
-                                                metrics            : (byName.notifications.metrics as Map) + [influxProject: null],
-                                                nexusIqApplications: (byName.notifications.nexusIqApplications as List<Map>).collect {
-                                                    it + [application: 'payhub-notifications-copy']
-                                                }]
+        request.params() == [:]
+        body.services == [byName.ledger, byName.notifications, byName['mobile-app']]
         body.findAll { it.key != 'services' } == loaded.findAll { it.key != 'services' }
-        assertThat(page.locator('.service h2')).hasText(['ledger', 'notifications', 'notifications-copy', 'mobile-app'] as String[])
-        assertThat(page.locator('.generated')).containsText('Pipeline key generated for the new service notifications-copy.')
-        assertThat(holdingText(page.locator('.key-value'), store.generatedKeys['notifications-copy'])).isVisible()
+        assertThat(page.locator('.service h2')).hasText(['ledger', 'notifications', 'mobile-app'] as String[])
+        assertThat(page.locator('.generated')).hasCount(0)
         ownErrors().isEmpty()
     }
 
@@ -168,42 +145,6 @@ class EditProductSpec extends EditorSpecification {
 
         then:
         awaitRequest('PUT', '/api/products/1').json() == withoutResponseFields(loaded)
-        ownErrors().isEmpty()
-    }
-
-    def "new services of an existing product get their pipeline keys, shown once after the save"() {
-        given:
-        def store = ProductStore.recorded(api, 1)
-        open('/admin/products/1/edit')
-
-        when:
-        button('Add service', true).click()
-        input(openService(), 'Service name').fill('worker')
-        showSection('Build')
-        input(openService(), 'Gradle tasks').fill('clean build')
-        addUrbanCodeApplication('CERT-WORKER', 'build/libs')
-        showSection('AppScan SAST and DAST')
-        input(openService(), 'AppScan application ID').fill('5b1e9c2d-7a3f-4d6e-8b0a-1c2d3e4f5a6b')
-        expandService('gui')
-        buttonIn(openService(), 'Duplicate service').click()
-        showSection('Nexus IQ')
-        input(openService(), 'Application').fill('cert-scanner-gui-copy')
-        button('Save changes', true).click()
-        page.waitForURL('**/admin/products/1')
-
-        then:
-        (awaitRequest('PUT', '/api/products/1').json().services as List<Map>).collect { [it.id, it.name] } ==
-                [[1, 'gui'], [null, 'gui-copy'], [2, 'backend-api'], [null, 'worker']]
-        assertThat(page.locator('.generated')).containsText('Pipeline keys generated for 2 new services: gui-copy, worker.')
-        assertThat(page.locator('.generated')).containsText('Copy each key into the Jenkinsfile of its service.')
-        store.generatedKeys.keySet() == ['gui-copy', 'worker'] as Set
-        store.generatedKeys.values().every { value ->
-            assertThat(holdingText(page.locator('.key-value'), value as String)).isVisible()
-            true
-        }
-        assertThat(holdingText(page.locator('.key-value'), '7b62170e…299e')).isVisible()
-        assertThat(page.locator('.service .tag.new')).hasCount(2)
-        assertThat(holding(page.locator('.page-header .facts > div'), "dt:text-is('Pipelines')").locator('dd')).hasText('5, all active')
         ownErrors().isEmpty()
     }
 }

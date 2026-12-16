@@ -484,7 +484,7 @@ export const SETTINGS_PAGE: SettingsSection[] = [
               'findings, the release gate and the metrics stay the same; the report shows how long the ' +
               'stages took one after another and in parallel, and Jenkins shows each of the four as a block ' +
               'of its own. Unticked, which is the default, the four stages run one after another. One build ' +
-              'runs them at the same time when its build parameter RUN_IN_PARALLEL is ticked. The Jenkins ' +
+              'runs them at the same time when its build parameter RUN_SECURITY_STEPS_IN_PARALLEL is ticked. The Jenkins ' +
               'environment variable DSO_STATIC_ANALYSIS_PARALLEL, when set to true or false, overrides this ' +
               'box and the parameter; false in the node properties of an agent keeps that agent one after ' +
               'another. A Jenkinsfile without a key does not follow this box: it runs the stages one after ' +
@@ -503,7 +503,7 @@ export const SETTINGS_PAGE: SettingsSection[] = [
               'stage keeps its own limit of jobs at the same time, and the results and the release gate ' +
               'stay the same; Jenkins shows each of the four as a block of its own. Unticked, which is the ' +
               'default, they run one after another. One build runs them at the same time when its build ' +
-              'parameter RUN_IN_PARALLEL is ticked. The Jenkins environment variable ' +
+              'parameter RUN_SECURITY_STEPS_IN_PARALLEL is ticked. The Jenkins environment variable ' +
               'DSO_DYNAMIC_ANALYSIS_PARALLEL, when set to true or false, overrides this box and the ' +
               'parameter. A Jenkinsfile without a key does not follow this box: it runs them one after ' +
               'another unless the parameter is ticked, the variable is true or a service of the run sets ' +

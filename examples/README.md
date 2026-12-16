@@ -203,7 +203,7 @@ describes Liquibase services with and without database changes.
 
 ## Screenshots
 
-`screenshots/v1` to `screenshots/v21` and `screenshots/v23` hold screenshots of the GUI across versions. `v1` to `v18` show the portal under its working name, DevSecOps Management Portal; `v19` to `v22` show it as ITSS COE OneView.
+`screenshots/v1` to `screenshots/v21`, `screenshots/v23` and `screenshots/v24` hold screenshots of the GUI across versions. `v1` to `v18` show the portal under its working name, DevSecOps Management Portal; `v19` to `v22` show it as ITSS COE OneView.
 - `v7` shows the departments.
 - `v8` shows the demo integrations with the charts of Product Management and Pipeline Monitoring.
 - `v10` shows the Self-service wizard and the Admin tabs of DevSecOps Management.
@@ -258,3 +258,19 @@ describes Liquibase services with and without database changes.
   - `10-next-steps-oneview-creates-the-jenkins-jobs.png`: the Next steps of the product Ledger Reports with OneView creates the Jenkins jobs: the Jenkins address, the kind of job, the branch, the Jenkinsfile and the credential, and the job not created yet.
   - `11-next-steps-jenkins-job-created.png`: the same step after Create the Jenkins jobs: the job with its address and how it starts.
   - `12-product-page-with-apollo-id.png`: the product page of Ledger Reports in Admin with its Apollo ID.
+- `v24` shows the one way to add services and pipelines (2026-12-15): Self-service adds them, by hand or from a `devsecops_config.yaml` or `config.yaml`, and Admin adds a product alone and edits what a product has. The pictures were taken from OneView on a fresh H2 database, at a width of 1440 pixels and twice the resolution; `06`, `07` and `14` show the window with a dialog, the others the whole page. The product is Trade Archive in Custody; its two services come from a `config.yaml` with the projects `gui` and `backend-api`, so the repository, the applications and the jobs are made up, and the keys in `10` and `13` are those of the discarded database. Neither generic user was set, so the Next steps list the job names to ask for.
+  - `01-admin-add-product-alone.png`: Admin, Products, Add product: the form holds the product alone, and its first line says that services and pipelines are added in Self-service.
+  - `02-product-page-without-services.png`: the page of the new product, "This product has no services yet", with Add services and pipelines and the message of the save.
+  - `03-self-service-opened-with-the-product.png`: Self-service as that button opens it (`/self-service?product=1`): the business service, "A product in the portal" and the product are chosen.
+  - `04-self-service-five-pipelines.png`: the Pipeline step with the five pipelines SAST, OSA, Security, Extended and Full; Security is chosen.
+  - `05-services-step-add-or-import.png`: the Services step with Add a service and Import devsecops_config.yaml next to it.
+  - `06-import-all-services-of-a-file.png`: the picker of a file with two services: All 2 services, or one of them.
+  - `07-imported-service-to-check.png`: the dialog of the first imported service, with what the import did not take over; the second service opens after it.
+  - `08-services-imported.png`: the Services step with both services marked New.
+  - `09-review.png`: the review: what happens to each service, and that the two share one Jenkinsfile and one Jenkins job.
+  - `10-next-steps-security.png`: the Next steps with the Jenkinsfile of both keys and the name of the job to ask for.
+  - `11-product-page-add-services-and-pipelines.png`: the product page with its services and their Security pipelines; Add services and pipelines is above them, and no pipeline is added on the page itself.
+  - `12-self-service-extended-for-the-services.png`: the Pipeline step for the same product: every service has a Security pipeline, and Extended is chosen for those that have none.
+  - `13-next-steps-extended.png`: the Next steps of the Extended pipelines, with the step "Name the Security and the Extended job in each other".
+  - `14-extended-pipeline-settings.png`: Edit pipeline settings of an Extended pipeline on the product page, with the job of the Security pipeline typed as Security pipeline job. The dialog changes a stored pipeline; its type cannot be changed.
+  - `15-edit-product.png`: Edit product: the details of the product and the services it has, each with Edit settings, and Add services and pipelines for a new one.

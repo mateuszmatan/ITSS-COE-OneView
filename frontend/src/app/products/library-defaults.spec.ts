@@ -5,7 +5,7 @@ import {
   NODE_TWICE,
   ServiceForm,
   createServiceForm,
-  duplicateService,
+  copiedService,
   prefillNewService,
   toServiceRequest,
 } from './product-form-model';
@@ -99,7 +99,10 @@ describe('Library defaults of a new service', () => {
     });
 
     it('in a copy', () => {
-      usesTheHome(duplicateService(createServiceForm(atHome()), globalSettings()));
+      const copy = createServiceForm(copiedService(atHome()));
+      prefillNewService(copy, globalSettings());
+
+      usesTheHome(copy);
     });
 
     it('in an imported service', () => {

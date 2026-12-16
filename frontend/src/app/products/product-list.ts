@@ -5,7 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { ProductsApi } from '../core/api';
 import { Department, ProductSummary } from '../core/models';
-import { ADMIN_PRODUCTS, adminProduct } from '../core/sections';
+import { ADMIN_PRODUCTS, SELF_SERVICE, adminProduct } from '../core/sections';
 import { counted } from '@common/shared/formatting';
 import { OvInput } from '@common/ui/form-field';
 import { GRID, GridColumn } from '@common/ui/grid';
@@ -31,6 +31,7 @@ export class ProductList {
 
   protected readonly newProduct = `${ADMIN_PRODUCTS.path}/new`;
   protected readonly adminProduct = adminProduct;
+  protected readonly selfService = SELF_SERVICE;
   protected readonly productId = (product: ProductSummary) => product.id;
   protected readonly clickable = () => 'clickable';
   protected readonly columns: GridColumn<ProductSummary>[] = [

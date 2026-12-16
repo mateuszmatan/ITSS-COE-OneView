@@ -18,14 +18,15 @@
       @if (product(); as stored) {
         <h1>Edit {{ stored.name }}</h1>
         <p class="page-description">
-          Change the product's details and its services. Its pipelines get the new settings the next
-          time they run.
+          Change the product's details and the settings of its services. Its pipelines get the new
+          settings the next time they run. New services and pipelines are added in
+          {{ selfService.label }}.
         </p>
       } @else if (!id()) {
         <h1>Add product</h1>
         <p class="page-description">
-          Describe the product and its services. When you save, each service gets a Full pipeline
-          with its own key.
+          Describe the product. Its services and pipelines are added in {{ selfService.label }}, by
+          hand or from a devsecops_config.yaml or config.yaml.
         </p>
       } @else {
         <h1>Edit product</h1>
@@ -69,182 +70,124 @@
         </div>
       </section>
 
-      <section class="services">
-        <header class="section-header">
-          <div>
-            <h2>
-              Services <span class="count">{{ services().length }}</span>
-            </h2>
-            <p class="section-help">
-              A service is one deployable part of the product, for example its API or its web front
-              end. Open a service to change how it is built, tested, deployed and scanned. When you
-              save, each new service gets a Full pipeline with its own key.
-            </p>
-          </div>
-          <div class="service-actions">
-            @if (copySources().length) {
-              <button
-                type="button"
+      @if (product(); as stored) {
+        <section class="services">
+          <header class="section-header">
+            <div>
+              <h2>
+                Services <span class="count">{{ services().length }}</span>
+              </h2>
+              <p class="section-help">
+                A service is one deployable part of the product, for example its API or its web
+                front end. Open a service to change how it is built, tested, deployed and scanned. A
+                new service and its pipeline are added in {{ selfService.label }}.
+              </p>
+            </div>
+            <div class="service-actions">
+              <a
                 class="btn btn-outline-primary"
-                [disabled]="blocked()"
-                [cdkMenuTriggerFor]="copyMenu"
-                [cdkMenuPosition]="menuAtEnd"
+                [routerLink]="selfService.path"
+                [queryParams]="{ product: stored.id }"
+                >Add services and pipelines</a
               >
-                Copy values from existing service
-              </button>
-              <ng-template #copyMenu>
-                <div cdkMenu class="dropdown-menu ov-menu">
-                  @for (source of copySources(); track source.service) {
+            </div>
+          </header>
+
+          @if (services().length === 0) {
+            <div class="card empty-state">
+              <h3>No services yet</h3>
+              <p>
+                Add the services of the product, for example its web front end and its API, in
+                {{ selfService.label }}: by hand, or from a devsecops_config.yaml or config.yaml.
+                Each one gets the pipeline you choose there.
+              </p>
+            </div>
+          } @else {
+            <div class="accordion">
+              @for (
+                service of services();
+                track service;
+                let i = $index, first = $first, last = $last
+              ) {
+                <ov-panel
+                  #panel="ovPanel"
+                  class="service-panel"
+                  [expanded]="expanded() === i"
+                  (expandedChange)="panelToggled(i, $event)"
+                  [class.has-errors]="showsErrors(service)"
+                >
+                  <ov-panel-header>
+                    <span class="panel-title">
+                      <span class="index">{{ i + 1 }}</span>
+                      <span class="mono service-name">{{
+                        service.controls.name.value || 'new-service'
+                      }}</span>
+                      @if (showsErrors(service)) {
+                        <span class="tag error">Needs attention</span>
+                      }
+                    </span>
+                    <span class="panel-description">
+                      <span>{{ toolLabels[service.controls.build.controls.tool.value] }}</span>
+                      @if (!changesDatabase(service)) {
+                        <span class="dot">·</span>
+                        <span>{{
+                          targetLabels[service.controls.deployment.controls.target.value]
+                        }}</span>
+                      }
+                      @if (pipelinesOf(service); as count) {
+                        <span class="tag">{{ count | counted: 'pipeline' }}</span>
+                      }
+                    </span>
+                    <span class="panel-toggle" aria-hidden="true">{{
+                      panel.expanded() ? 'Close' : 'Edit settings'
+                    }}</span>
+                  </ov-panel-header>
+
+                  @if (orderNote(i); as note) {
+                    <div class="banner" role="status">{{ note }}</div>
+                  }
+                  <ov-service-fields
+                    [form]="service"
+                    [productCode]="form.controls.code.value"
+                    [defaults]="settings()"
+                    [submitted]="submitted()"
+                    [autofill]="autofill()"
+                  />
+
+                  <div class="action-row">
                     <button
                       type="button"
-                      cdkMenuItem
-                      class="dropdown-item mono"
-                      (cdkMenuItemTriggered)="duplicate(source.index)"
+                      class="btn btn-link"
+                      (click)="move(i, -1)"
+                      [disabled]="first"
+                      [attr.aria-label]="
+                        'Move ' + (service.controls.name.value || 'the service') + ' up'
+                      "
                     >
-                      {{ source.service.controls.name.value || 'new-service' }}
+                      Move up
                     </button>
-                  }
-                </div>
-              </ng-template>
-            }
-            <ov-config-import [disabled]="blocked()" (imported)="importService($event)" />
-            <button
-              type="button"
-              class="btn btn-outline-primary"
-              [disabled]="blocked()"
-              (click)="addService()"
-            >
-              Add service
-            </button>
-          </div>
-          @if (blocked()) {
-            <p class="blocked muted" role="status">
-              Complete these services before adding another:
-              @for (blocker of blockers(); track blocker.fields; let last = $last) {
-                <span>{{ blocker.name }}</span>
-                @if (blocker.missing.length) {
-                  <span> (</span>
-                  <ov-missing-fields
-                    [missing]="blocker.missing"
-                    (open)="reveal(blocker.fields, $event)"
-                  />
-                  <span>)</span>
-                }
-                <span>{{ last ? '.' : '; ' }}</span>
+                    <button
+                      type="button"
+                      class="btn btn-link"
+                      (click)="move(i, 1)"
+                      [disabled]="last"
+                      [attr.aria-label]="
+                        'Move ' + (service.controls.name.value || 'the service') + ' down'
+                      "
+                    >
+                      Move down
+                    </button>
+                    <span class="spacer"></span>
+                    <button type="button" class="btn btn-link danger" (click)="remove(i)">
+                      Remove service
+                    </button>
+                  </div>
+                </ov-panel>
               }
-            </p>
-          }
-        </header>
-
-        @if (imported(); as notes) {
-          <ov-import-notes [imported]="notes" (closed)="imported.set(null)" />
-        }
-
-        @if (services().length === 0) {
-          <div class="card empty-state">
-            <h3>No services yet</h3>
-            <p>
-              Add the services of the product, for example its web front end and its API, or import
-              one from a devsecops_config.yaml or config.yaml. Each one gets its own pipeline when
-              you save.
-            </p>
-            <div class="empty-actions">
-              <ov-config-import (imported)="importService($event)" />
-              <button type="button" class="btn btn-primary" (click)="addService()">
-                Add service
-              </button>
             </div>
-          </div>
-        } @else {
-          <div class="accordion">
-            @for (
-              service of services();
-              track service;
-              let i = $index, first = $first, last = $last
-            ) {
-              <ov-panel
-                #panel="ovPanel"
-                class="service-panel"
-                [expanded]="expanded() === i"
-                (expandedChange)="panelToggled(i, $event)"
-                [class.has-errors]="showsErrors(service)"
-              >
-                <ov-panel-header>
-                  <span class="panel-title">
-                    <span class="index">{{ i + 1 }}</span>
-                    <span class="mono service-name">{{
-                      service.controls.name.value || 'new-service'
-                    }}</span>
-                    @if (showsErrors(service)) {
-                      <span class="tag error">Needs attention</span>
-                    }
-                  </span>
-                  <span class="panel-description">
-                    <span>{{ toolLabels[service.controls.build.controls.tool.value] }}</span>
-                    @if (!changesDatabase(service)) {
-                      <span class="dot">·</span>
-                      <span>{{
-                        targetLabels[service.controls.deployment.controls.target.value]
-                      }}</span>
-                    }
-                    @if (service.controls.id.value === null) {
-                      <span class="tag new">New</span>
-                    } @else if (pipelinesOf(service); as count) {
-                      <span class="tag">{{ count | counted: 'pipeline' }}</span>
-                    }
-                  </span>
-                  <span class="panel-toggle" aria-hidden="true">{{
-                    panel.expanded() ? 'Close' : 'Edit settings'
-                  }}</span>
-                </ov-panel-header>
-
-                @if (orderNote(i); as note) {
-                  <div class="banner" role="status">{{ note }}</div>
-                }
-                <ov-service-fields
-                  [form]="service"
-                  [productCode]="form.controls.code.value"
-                  [defaults]="settings()"
-                  [submitted]="submitted()"
-                  [autofill]="autofill()"
-                />
-
-                <div class="action-row">
-                  <button
-                    type="button"
-                    class="btn btn-link"
-                    (click)="move(i, -1)"
-                    [disabled]="first"
-                    [attr.aria-label]="
-                      'Move ' + (service.controls.name.value || 'the service') + ' up'
-                    "
-                  >
-                    Move up
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-link"
-                    (click)="move(i, 1)"
-                    [disabled]="last"
-                    [attr.aria-label]="
-                      'Move ' + (service.controls.name.value || 'the service') + ' down'
-                    "
-                  >
-                    Move down
-                  </button>
-                  <span class="spacer"></span>
-                  <button type="button" class="btn btn-link" (click)="duplicate(i)">
-                    Duplicate service
-                  </button>
-                  <button type="button" class="btn btn-link danger" (click)="remove(i)">
-                    Remove service
-                  </button>
-                </div>
-              </ov-panel>
-            }
-          </div>
-        }
-      </section>
+          }
+        </section>
+      }
 
       <div class="save-bar">
         @if (saveError(); as error) {

@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { CONTEXT_DEPARTMENT_KEY as MY_DEPARTMENT_KEY } from '@common/context/oneview-context';
 import { RETRY } from '@common/core/errors';
 import { buttonOf, fieldOf, helpOf, inputOf, text, unexplained } from '@common/testing/dom';
@@ -23,7 +23,9 @@ import {
   servicePipelines,
   serviceTemplate,
 } from '../testing/fixtures';
+import { ImportedConfig } from '../products/config-import';
 import { SelfService } from './self-service';
+import { ServiceDialog } from './service-dialog';
 import { WizardService } from './self-service-model';
 import { answerAutomations } from '../testing/automations';
 
@@ -317,10 +319,12 @@ describe('SelfService', () => {
       'SAST (Static Application Security Tests) - HCL AppScan',
       'OSA (Open Source Analysis) (NexusIQ with Golden Fix and Golden Pull Request)',
       'Security',
+      'Extended',
       'Full',
     ]);
     expect(all('.tile-description')).toEqual([
       'Unit Tests, NexusIQ, SAST, SonarQube',
+      'Started by the Security pipeline: lower test region deployment, regression, performance, smoke, DAST, *higher test region deployment',
       'Static Security (unit test, NexusIQ, SAST, SonarQube) + Extended (lower test region deployment, regression, performance, smoke, DAST, *higher test region deployment)',
     ]);
     expect(page().querySelector('.tile')?.getAttribute('aria-description')).toBe(
@@ -328,6 +332,7 @@ describe('SelfService', () => {
     );
     expect(all('.tile-note')).toEqual([
       '1 of 3 services has it',
+      'No service has it yet',
       'No service has it yet',
       'No service has it yet',
       '2 of 3 services have it',
@@ -433,6 +438,62 @@ describe('SelfService', () => {
         .map((entry) => entry.name),
     ).toEqual(['gui']);
     expect(wizard()['removed']()).toEqual([]);
+  });
+
+  it('offers the import of a devsecops_config.yaml or config.yaml beside adding a service by hand, and opens the imported services one after another', async () => {
+    await chooseProduct(3);
+    await next();
+    wizard()['pipeline'].set('SAST');
+    await next();
+    const imported = (name: string): ImportedConfig => ({
+      file: 'config.yaml',
+      name,
+      service: { ...anotherService(), id: null, name },
+      notes: [],
+      agentLabels: [],
+    });
+    const closed = [0, 1].map(() => new Subject<WizardService | undefined>());
+    const open = vi
+      .spyOn(TestBed.inject(Dialog), 'open')
+      .mockImplementation(
+        () => ({ closed: closed[open.mock.calls.length - 1] }) as unknown as DialogRef<unknown>,
+      );
+    const sources = page().querySelector<HTMLElement>('.service-sources')!;
+
+    expect(text(page().querySelector('.step .lead'))).toContain(
+      'Add a service by hand, or import the services of a devsecops_config.yaml or config.yaml.',
+    );
+    expect(buttonOf(sources, 'Add a service')).toBeDefined();
+    expect(sources.querySelector('ov-config-import')).not.toBeNull();
+
+    wizard()['importService'](imported('gateway'));
+    wizard()['importService'](imported('ledger'));
+
+    expect(open).toHaveBeenCalledOnce();
+    expect(open.mock.calls[0][0]).toBe(ServiceDialog);
+    expect((open.mock.calls[0][1]?.data as { imported: ImportedConfig }).imported.name).toBe(
+      'gateway',
+    );
+
+    closed[0].next(undefined);
+    closed[0].complete();
+
+    expect(open).toHaveBeenCalledTimes(2);
+    expect((open.mock.calls[1][1]?.data as { imported: ImportedConfig }).imported.name).toBe(
+      'ledger',
+    );
+
+    closed[1].next({ ...added, name: 'ledger' });
+    closed[1].complete();
+    await fixture.whenStable();
+
+    expect(
+      wizard()
+        ['services']()
+        .map((entry) => entry.name),
+    ).toEqual(['gui', 'ledger']);
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(wizard().hasUnsavedChanges()).toBe(true);
   });
 
   it('says how a service in the portal changes and sends its new build tool with default build settings', async () => {
@@ -628,6 +689,71 @@ describe('SelfService', () => {
     expect(all('.job-names li')).toEqual(['gui: DevSecOps/CERT/gui-nexusiq']);
     expect(text(page().querySelector('.jenkinsfile .code-block'))).toContain(
       'devSecOpsNexusIqGoldenFixPipeline(',
+    );
+  });
+
+  it('adds an Extended pipeline to the services of a product and says how its job and the Security job name each other', async () => {
+    const security = pipeline({
+      type: 'SECURITY',
+      entryPoint: 'devSecOpsSecurityPipeline',
+      jenkinsJob: 'DevSecOps/CERT/gui-security',
+    });
+    await chooseProduct(3, product(), [servicePipelines({ pipelines: [security] })]);
+    await next();
+
+    expect(all('.tile-note')).toEqual([
+      'No service has it yet',
+      'No service has it yet',
+      'Every service has it',
+      'No service has it yet',
+      'No service has it yet',
+    ]);
+
+    wizard()['pipeline'].set('EXTENDED');
+    await fixture.whenStable();
+
+    expect(all('.prepare li')).toContain(
+      'Whether each service runs on virtual machines or on OpenShift',
+    );
+
+    await next();
+    await next();
+
+    expect(wizard()['step']()).toBe(3);
+    expect(entries()).toEqual([
+      'gui · Gets an Extended pipeline with its own key; nothing else changes.',
+    ]);
+
+    await next();
+    http
+      .expectOne({ method: 'PUT', url: '/api/products/1?pipelineType=EXTENDED' })
+      .flush(product());
+    http.expectOne('/api/products/1/pipelines').flush([
+      servicePipelines({
+        pipelines: [
+          security,
+          pipeline({
+            id: 101,
+            type: 'EXTENDED',
+            entryPoint: 'devSecOpsExtendedPipeline',
+            jenkinsJob: 'DevSecOps/CERT/gui-extended',
+          }),
+        ],
+      }),
+    ]);
+    await fixture.whenStable();
+
+    expect(all('.next-steps > li h3')).toEqual([
+      "Put the Jenkinsfile in each service's repository",
+      'Create a Jenkins job for each service',
+      'Name the Security and the Extended job in each other',
+      'Run each job once',
+      'Connect the tests and the deployment',
+      'Follow the results',
+    ]);
+    expect(all('.job-names li')).toEqual(['gui: DevSecOps/CERT/gui-extended']);
+    expect(text(page().querySelector('.jenkinsfile .code-block'))).toContain(
+      'devSecOpsExtendedPipeline(',
     );
   });
 
@@ -1225,5 +1351,68 @@ describe('SelfService in your department', () => {
     await fixture.whenStable();
 
     expect(wizard()['productForm'].controls.departmentId.value).toBeNull();
+  });
+});
+
+describe('SelfService opened for a product', () => {
+  let fixture: ComponentFixture<SelfService>;
+  let http: HttpTestingController;
+
+  afterEach(() => http.verify());
+
+  const wizard = () => fixture.componentInstance;
+
+  async function open(productId: string) {
+    localStorage.removeItem(MY_DEPARTMENT_KEY);
+    TestBed.configureTestingModule({
+      imports: [SelfService],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(SelfService);
+    fixture.componentRef.setInput('product', productId);
+    fixture.detectChanges();
+    http
+      .expectOne('/api/products')
+      .flush([
+        productSummary(),
+        productSummary({ id: 3, name: 'Ledger', departmentId: 5, departmentName: 'Fund Services' }),
+      ]);
+    http
+      .expectOne('/api/departments')
+      .flush([department(), department({ id: 5, name: 'Fund Services' })]);
+    http.expectOne('/api/settings').flush(globalSettings());
+    answerAutomations(http);
+    http.expectOne('/api/service-template').flush(serviceTemplate());
+    await fixture.whenStable();
+  }
+
+  it('starts with the product of the link, in its business service', async () => {
+    await open('3');
+    http.expectOne('/api/products/3').flush(product({ id: 3, name: 'Ledger', departmentId: 5 }));
+    TestBed.tick();
+    http.expectOne('/api/products/3/pipelines').flush([servicePipelines()]);
+    await fixture.whenStable();
+
+    expect(wizard()['mode']()).toBe('existing');
+    expect(wizard()['productForm'].controls.departmentId.value).toBe(5);
+    expect(wizard()['productId'].value).toBe(3);
+    expect(wizard()['existing']()?.name).toBe('Ledger');
+    expect(wizard().hasUnsavedChanges()).toBe(false);
+
+    wizard()['restart']();
+    TestBed.tick();
+    http.expectOne('/api/products').flush([productSummary()]);
+    await fixture.whenStable();
+
+    expect(wizard()['mode']()).toBe('new');
+    expect(wizard()['productId'].value).toBeNull();
+  });
+
+  it('starts with a new product when the product of the link is not in the portal', async () => {
+    await open('99');
+
+    expect(wizard()['mode']()).toBe('new');
+    expect(wizard()['productId'].value).toBeNull();
   });
 });

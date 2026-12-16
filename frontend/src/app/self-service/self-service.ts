@@ -5,6 +5,7 @@ import {
   computed,
   effect,
   inject,
+  input,
   signal,
   untracked,
 } from '@angular/core';
@@ -42,7 +43,7 @@ import {
   SettingsApi,
 } from '../core/api';
 import { errorMessage, fieldProblems } from '@common/core/errors';
-import { Department, Product } from '../core/models';
+import { Department, Product, ProductSummary } from '../core/models';
 import { Notifier } from '@common/core/notifier';
 import {
   ADMIN,
@@ -53,6 +54,7 @@ import {
 } from '../core/sections';
 import { HasUnsavedChanges } from '@common/core/unsaved-changes';
 import { byDepartment } from '@common/departments/departments';
+import { ConfigImport, ImportedConfig } from '../products/config-import';
 import { jenkinsfile, sharedRunsNote } from '../products/jenkinsfile';
 import { APOLLO_ID_HELP, apolloIdControl, deploysToDv } from '../products/product-form-model';
 import { commaItems, filled, joinWords, max, text } from '@common/shared/form-controls';
@@ -81,6 +83,7 @@ import {
   problemText,
   productRequest,
   reviewEntries,
+  runsTests,
   serviceSummary,
   servicesToStart,
   takesDefaults,
@@ -107,6 +110,7 @@ const STEPS = ['Product', 'Pipeline', 'Services', 'Review', 'Next steps'];
     FORM_FIELD,
     OvLoading,
     ChoiceTiles,
+    ConfigImport,
     JenkinsJobCreator,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -114,6 +118,8 @@ const STEPS = ['Product', 'Pipeline', 'Services', 'Review', 'Next steps'];
   styleUrls: ['../../common/shared/wizard.scss', './self-service.scss'],
 })
 export class SelfService implements HasUnsavedChanges {
+  readonly product = input<string>();
+
   private readonly productsApi = inject(ProductsApi);
   private readonly pipelinesApi = inject(PipelinesApi);
   private readonly dialog = inject(Dialog);
@@ -143,6 +149,10 @@ export class SelfService implements HasUnsavedChanges {
   protected readonly pipelineLabel = computed(() => {
     const pipeline = this.pipeline();
     return pipeline ? pipelineLabel(pipeline) : '';
+  });
+  protected readonly testsAndDeploys = computed(() => {
+    const pipeline = this.pipeline();
+    return pipeline !== null && runsTests(pipeline);
   });
   protected readonly mode = signal<ProductMode>('new');
   protected readonly services = signal<WizardService[]>([]);
@@ -212,6 +222,9 @@ export class SelfService implements HasUnsavedChanges {
   protected readonly saveError = signal<string | null>(null);
   protected readonly saveProblems = signal<string[]>([]);
   protected readonly result = signal<Onboarded | null>(null);
+  private readonly importQueue: ImportedConfig[] = [];
+  private importing = false;
+  private preselected = false;
 
   protected readonly catalogue = rxResource({ stream: () => this.productsApi.list() });
   protected readonly products = computed(() =>
@@ -358,6 +371,14 @@ export class SelfService implements HasUnsavedChanges {
       this.products();
       untracked(() => this.productForm.controls.name.updateValueAndValidity());
     });
+    effect(() => {
+      const wanted = Number(this.product());
+      const summary = this.products().find((candidate) => candidate.id === wanted);
+      const departments = this.departments();
+      if (summary) {
+        untracked(() => this.preselect(summary, departments));
+      }
+    });
     this.productForm.controls.name.valueChanges
       .pipe(
         map((name) => name.trim()),
@@ -437,6 +458,20 @@ export class SelfService implements HasUnsavedChanges {
     }
     this.checked.set(false);
     this.step.update((step) => step + 1);
+  }
+
+  private preselect(summary: ProductSummary, departments: readonly Department[]): void {
+    const departmentId = summary.departmentId;
+    const listed = departments.some((department) => department.id === departmentId);
+    if (this.preselected || (departmentId !== null && !listed)) {
+      return;
+    }
+    this.preselected = true;
+    if (departmentId !== null) {
+      this.productForm.controls.departmentId.setValue(departmentId);
+    }
+    this.chooseMode('existing');
+    this.productId.setValue(summary.id);
   }
 
   protected chooseMode(mode: ProductMode): void {
@@ -526,7 +561,22 @@ export class SelfService implements HasUnsavedChanges {
     }
   }
 
-  protected openService(index: number | null): void {
+  protected importService(imported: ImportedConfig): void {
+    this.importQueue.push(imported);
+    if (!this.importing) {
+      this.openNextImport();
+    }
+  }
+
+  private openNextImport(): void {
+    const imported = this.importQueue.shift();
+    this.importing = imported !== undefined;
+    if (imported) {
+      this.openService(null, imported);
+    }
+  }
+
+  protected openService(index: number | null, imported?: ImportedConfig): void {
     const services = this.services();
     const current = index === null ? null : services[index];
     const stored = current ? this.storedOf(current) : undefined;
@@ -551,18 +601,21 @@ export class SelfService implements HasUnsavedChanges {
           })),
           agents: this.agents,
           autofill: this.autofill(),
+          imported,
         },
       })
       .closed.subscribe((service) => {
-        if (!service) {
-          return;
+        if (service) {
+          this.services.update((list) =>
+            index === null
+              ? [...list, service]
+              : list.map((current, position) => (position === index ? service : current)),
+          );
+          this.changed.set(true);
         }
-        this.services.update((list) =>
-          index === null
-            ? [...list, service]
-            : list.map((current, position) => (position === index ? service : current)),
-        );
-        this.changed.set(true);
+        if (imported) {
+          this.openNextImport();
+        }
       });
   }
 

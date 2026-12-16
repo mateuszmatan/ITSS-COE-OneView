@@ -19,7 +19,6 @@ import {
   service,
   servicePipelines,
 } from '../testing/fixtures';
-import { GeneratedKeys } from './generated-keys';
 import { KeyHistoryDialog } from './key-history-dialog';
 import { PipelineDialog } from './pipeline-dialog';
 import { ProductDetail } from './product-detail';
@@ -270,26 +269,39 @@ describe('ProductDetail', () => {
     ).toEqual(['No Jenkins link More', 'No Jenkins link More']);
   });
 
-  describe('new services', () => {
-    const twoServices = () => [
-      servicePipelines(),
-      servicePipelines({
-        serviceId: 11,
-        serviceName: 'api',
-        pipelines: [pipeline({ id: 110, serviceId: 11, serviceName: 'api' })],
-      }),
-    ];
+  describe('new services and pipelines', () => {
+    const links = (label: string) =>
+      [...page().querySelectorAll<HTMLAnchorElement>('a')]
+        .filter((link) => text(link) === label)
+        .map((link) => link.getAttribute('href'));
 
-    it('announces the key generated for the new service and shows it', async () => {
-      TestBed.inject(GeneratedKeys).record(1, ['gui']);
+    it('sends to Self-service to add them and has no dialog of its own for it', async () => {
       await load();
 
-      const notice = page().querySelector('.generated');
-      expect(notice?.getAttribute('role')).toBe('status');
-      expect(notice?.textContent).toContain('Pipeline key generated for the new service gui.');
-      expect(page().querySelector('.service-title .tag.new')?.textContent).toBe('New');
-      expect(page().querySelector('.key-value')?.textContent?.trim()).toBe(
-        pipeline().activeKey!.value,
+      expect(links('Add services and pipelines')).toEqual(['/self-service?product=1']);
+      expect(text(page().querySelector('.services-intro .section-help:last-of-type'))).toBe(
+        'A new service, or another pipeline for these services, is added in Self-service, by hand or from a devsecops_config.yaml or config.yaml.',
+      );
+      expect(
+        [...page().querySelectorAll('.service-actions button')].map((button) => text(button)),
+      ).toEqual(['Configure service']);
+      expect(page().querySelector('.generated')).toBeNull();
+    });
+
+    it('leads a product without services to Self-service', async () => {
+      await load(product({ services: [] }), []);
+
+      expect(text(page().querySelector('.empty-state p'))).toBe(
+        'Add its services, for example its API or its web front end, in Self-service: by hand, or from a devsecops_config.yaml or config.yaml. Each one gets the pipeline you choose there, with its own key.',
+      );
+      expect(links('Add services and pipelines')).toEqual(['/self-service?product=1']);
+    });
+
+    it('names Self-service for a service without a pipeline', async () => {
+      await load(product(), [servicePipelines({ pipelines: [] })]);
+
+      expect(text(page().querySelector('.no-pipelines'))).toBe(
+        'No pipeline yet, so Jenkins runs no checks for this service. Add one in Self-service.',
       );
     });
   });
@@ -555,22 +567,6 @@ describe('ProductDetail', () => {
       );
     });
 
-    it('asks to copy the new keys into the shared Jenkinsfile of a shared repository', async () => {
-      TestBed.inject(GeneratedKeys).record(1, ['gui', 'api']);
-      await load(product({ services: [service(), anotherService()] }), [
-        servicePipelines(),
-        servicePipelines({
-          serviceId: 11,
-          serviceName: 'api',
-          pipelines: [pipeline({ id: 200, serviceId: 11, serviceName: 'api' })],
-        }),
-      ]);
-
-      expect(text(page().querySelector('.generated .notice-text'))).toBe(
-        'Pipeline keys generated for 2 new services: gui, api. Copy the keys into the Jenkinsfiles: services whose pipelines share a Jenkins job share one Jenkinsfile, shown below.',
-      );
-    });
-
     it.each([
       ['run on other agents', { agentLabels: ['windows'] }],
       ['run in jobs of their own', { jenkinsJob: 'DevSecOps/CERT/api-full' }],
@@ -715,21 +711,13 @@ describe('ProductDetail', () => {
       expect(snack()).toContain('Key invalidated');
     });
 
-    it('adds a pipeline in type order and saves the settings of another', async () => {
+    it('saves the settings of a pipeline', async () => {
       await load();
-      const sast = pipeline({ id: 101, type: 'SAST' });
-      closingWith(sast, { ...sast, description: 'Nightly scan' });
-
-      buttonOf(page(), 'Add pipeline').click();
-      await fixture.whenStable();
-      expect(opened()).toMatchObject({ component: PipelineDialog });
-      expect(
-        [...page().querySelectorAll('.pipeline-title strong')].map((title) => title.textContent),
-      ).toEqual(['Full pipeline', 'SAST scanning pipeline']);
-      expect(snack()).toContain('SAST scanning pipeline added to gui');
+      closingWith({ ...pipeline(), description: 'Nightly scan' });
 
       await menu('Edit pipeline settings');
-      expect((opened(1).data['pipeline'] as Pipeline).id).toBe(100);
+      expect(opened()).toMatchObject({ component: PipelineDialog });
+      expect((opened().data['pipeline'] as Pipeline).id).toBe(100);
       expect(snack()).toContain('Pipeline settings saved');
     });
 

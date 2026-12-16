@@ -6,7 +6,7 @@ import { map } from 'rxjs';
 import { MonitoringApi } from '../core/api';
 import { RETRY, errorMessage } from '@common/core/errors';
 import { ProductHealth, RunResult } from '../core/models';
-import { ADMIN_PRODUCTS, MONITORING, monitoringProduct } from '../core/sections';
+import { MONITORING, SELF_SERVICE, monitoringProduct } from '../core/sections';
 import { byDepartment } from '@common/departments/departments';
 import { BarChart, BarRow } from '../shared/bar-chart';
 import { CountedPipe, RelativeTimePipe, counted } from '@common/shared/formatting';
@@ -50,7 +50,7 @@ export class MonitoringOverview {
   private readonly context = inject(OneViewContext);
 
   protected readonly section = MONITORING;
-  protected readonly newProduct = `${ADMIN_PRODUCTS.path}/new`;
+  protected readonly selfService = SELF_SERVICE;
   protected readonly monitoringProduct = monitoringProduct;
   protected readonly status = rxResource({ stream: () => this.api.status() });
   protected readonly overview = rxResource({ stream: () => this.api.overview() });

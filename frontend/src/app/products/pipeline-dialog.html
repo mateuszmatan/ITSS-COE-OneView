@@ -4,23 +4,14 @@
 <form [formGroup]="form" (ngSubmit)="save()" novalidate>
   <div class="modal-body">
     <p class="intro">
-      @if (editing) {
-        Where and how Jenkins runs this pipeline of
-        <strong class="mono">{{ data.service.serviceName }}</strong
-        >. Its type cannot be changed.
-      } @else {
-        The new pipeline of <strong class="mono">{{ data.service.serviceName }}</strong> gets its
-        own pipeline key: {{ keyMeaning }}.
-      }
+      Where and how Jenkins runs this pipeline of
+      <strong class="mono">{{ pipeline.serviceName }}</strong
+      >. Its type cannot be changed.
     </p>
 
-    @if (types.length === 0) {
-      <div class="banner info">The service already has a pipeline of every type.</div>
-    } @else {
-      <div class="form-fields">
-        <ov-fields [group]="form" [fields]="fields()" />
-      </div>
-    }
+    <div class="form-fields">
+      <ov-fields [group]="form" [fields]="fields" />
+    </div>
 
     @if (error(); as message) {
       <div class="banner" role="alert">{{ message }}</div>
@@ -28,11 +19,11 @@
   </div>
   <div class="modal-footer">
     <button type="button" class="btn btn-link" ovDialogClose>Cancel</button>
-    <button type="submit" class="btn btn-primary" [disabled]="saving() || types.length === 0">
+    <button type="submit" class="btn btn-primary" [disabled]="saving()">
       @if (saving()) {
         <ov-spinner />
       }
-      {{ editing ? 'Save settings' : 'Add pipeline' }}
+      Save settings
     </button>
   </div>
 </form>
