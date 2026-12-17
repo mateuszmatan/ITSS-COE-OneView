@@ -1,5 +1,6 @@
 package com.bbh.itss.coe.oneview.domain.catalog;
 
+import com.bbh.itss.coe.oneview.domain.shared.ValidationProblems;
 import lombok.Getter;
 
 import java.time.Instant;
@@ -54,6 +55,13 @@ public final class Product {
                        ProductDirectory directory) {
         requireReadAt(expectedVersion, version);
         change(details, services, directory);
+    }
+
+    public void assignApolloId(String apolloId, ProductDirectory directory) {
+        ProductDetails changed = details.withApolloId(apolloId);
+        changed.validateApolloId(new ValidationProblems()).throwIfAny();
+        changed.requireUniqueApolloId(id, directory);
+        this.details = changed;
     }
 
     private void change(ProductDetails details, List<ServiceDraft> drafts, ProductDirectory directory) {

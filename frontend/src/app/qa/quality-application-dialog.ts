@@ -2,11 +2,23 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { EMPTY, Observable, catchError, finalize, ignoreElements, tap, throwError } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  catchError,
+  finalize,
+  ignoreElements,
+  of,
+  switchMap,
+  tap,
+  throwError,
+} from 'rxjs';
 import { errorMessage } from '@common/core/errors';
 import { Field, Fields, check, count, line, mono } from '@common/shared/fields';
 import {
   HTTP_URL_ERROR,
+  VALUES_NOT_ACCEPTED,
+  applyFieldProblems,
   flag,
   integer,
   max,
@@ -18,8 +30,16 @@ import {
   url,
 } from '@common/shared/form-controls';
 import { DIALOG } from '@common/ui/dialog';
-import { QualityApi } from '../core/api';
-import { QualityApplication, QualityTargets } from '../core/models';
+import { matching } from '../shared/database-rules';
+import {
+  APOLLO_ID,
+  APOLLO_ID_ERROR,
+  APOLLO_ID_HELP,
+  APOLLO_ID_HINT,
+  APOLLO_ID_MAX,
+} from './qa-admin-texts';
+import { QualityApi } from './qa-api';
+import { ProductApolloId, QualityApplication, QualityTargets } from './qa-models';
 import { TARGET_FIELDS, targetText } from './quality-texts';
 
 export interface QualityApplicationDialogData {
@@ -29,8 +49,16 @@ export interface QualityApplicationDialogData {
 }
 
 const PROFILE_FIELDS: readonly Field[] = [
-  check('enabled', 'Takes part in the QM Metric Tool', '', 12, {
-    help: 'An application that takes part shows its QA lead, its quality targets and its dashboard in the QM Metric Tool, and is counted in the summaries of its business service and of BBH.',
+  check('enabled', 'Takes part in QM Metrics', '', 12, {
+    help: 'An application that takes part has its own dashboard in QM Metrics and is counted in the figures of its business service and of BBH.',
+  }),
+  check('visible', 'Visible in QM Metrics', '', 12, {
+    help: 'A hidden application is in no dashboard and in no figure of QM Metrics, and its own dashboard cannot be opened. Its set-up, its targets and its Apollo ID are kept. Hide an application that must not be shown, for example one that is being retired.',
+  }),
+  mono('apolloId', 'Apollo ID', '', 6, {
+    placeholder: 'APM0012345',
+    hint: APOLLO_ID_HINT,
+    help: APOLLO_ID_HELP,
   }),
   line('qaLead', 'QA lead', '', 6, {
     placeholder: 'Ann Lee',
@@ -44,12 +72,15 @@ const PROFILE_FIELDS: readonly Field[] = [
     placeholder: 'CERT',
     help: 'The project of the defect tracker, for example the Jira project, that holds the defects of the application.',
   }),
-  line('dashboardUrl', 'Grafana dashboard', '', 6, {
+  line('dashboardUrl', 'Grafana dashboard', '', 12, {
     placeholder: 'https://grafana.bbh.com/d/cert-quality',
     error: HTTP_URL_ERROR,
-    help: 'The address of the Grafana dashboard with the quality metrics of the application, drawn from InfluxDB.',
+    hint: 'Only when the application has a dashboard of its own',
+    help: 'The address of the Grafana dashboard that holds the quality charts of this application alone. Leave it empty to use the default quality dashboard set on the Grafana panels tab. A chart with a dashboard of its own keeps that one.',
   }),
 ];
+
+const APOLLO_ID_SAVED = 'The Apollo ID was saved; the rest was not.';
 
 @Component({
   selector: 'ov-quality-application-dialog',
@@ -89,7 +120,7 @@ const PROFILE_FIELDS: readonly Field[] = [
   `,
   styles: `
     .modal-body {
-      width: min(640px, 86vw);
+      width: min(720px, 86vw);
     }
 
     .intro {
@@ -114,11 +145,12 @@ export class QualityApplicationDialog {
   private readonly api = inject(QualityApi);
 
   protected readonly application = this.data.application;
-  protected readonly version = signal(this.application.version);
+  private readonly current = signal(this.application);
+  protected readonly version = computed(() => this.current().version);
   protected readonly title = computed(() =>
     this.version() === null
-      ? `Set up ${this.application.name} in the QM Metric Tool`
-      : `${this.application.name} in the QM Metric Tool`,
+      ? `Set up ${this.application.name} in QM Metrics`
+      : `${this.application.name} in QM Metrics`,
   );
   protected readonly profileFields = PROFILE_FIELDS;
   protected readonly targetFields: readonly Field[] = TARGET_FIELDS.map((field) =>
@@ -134,6 +166,8 @@ export class QualityApplicationDialog {
   private readonly values = valuesOf(this.application);
   protected readonly form = new FormGroup({
     enabled: flag(this.values.enabled),
+    visible: flag(this.values.visible),
+    apolloId: text(this.values.apolloId, matching(APOLLO_ID, APOLLO_ID_ERROR), max(APOLLO_ID_MAX)),
     qaLead: text(this.values.qaLead, max(200)),
     sonarProjectKey: text(this.values.sonarProjectKey, max(400)),
     defectProjectKey: text(this.values.defectProjectKey, max(100)),
@@ -154,12 +188,49 @@ export class QualityApplicationDialog {
     if (this.form.invalid || this.saving()) {
       return;
     }
-    const value = this.form.getRawValue();
+    const apolloId = optional(this.form.controls.apolloId.value);
+    const mapped = apolloId !== this.current().apolloId;
     this.saving.set(true);
     this.error.set(null);
-    this.api
+    const mapping: Observable<unknown> = mapped ? this.mapApolloId(apolloId) : of(null);
+    mapping
+      .pipe(
+        switchMap(() => this.change(mapped)),
+        finalize(() => this.saving.set(false)),
+      )
+      .subscribe((saved) => this.dialogRef.close(saved));
+  }
+
+  private mapApolloId(apolloId: string | null): Observable<ProductApolloId> {
+    return this.api.changeApolloId(this.application.productId, apolloId).pipe(
+      tap((saved) => {
+        this.current.update((application) => ({ ...application, apolloId: saved.apolloId }));
+        this.data.reloaded?.(this.current());
+      }),
+      catchError((error) => {
+        this.error.set(this.apolloIdProblem(error));
+        return EMPTY;
+      }),
+    );
+  }
+
+  private apolloIdProblem(error: unknown): string {
+    if (error instanceof HttpErrorResponse && error.status === 409) {
+      applyFieldProblems(this.form, [{ field: 'apolloId', message: errorMessage(error) }]);
+      return VALUES_NOT_ACCEPTED;
+    }
+    const failure = saveFailure(this.form, error, '');
+    return failure.message === VALUES_NOT_ACCEPTED
+      ? failureText(failure)
+      : `The Apollo ID could not be saved, so nothing was saved. ${failureText(failure)}`;
+  }
+
+  private change(mapped: boolean): Observable<QualityApplication> {
+    const value = this.form.getRawValue();
+    return this.api
       .change(this.application.productId, {
         enabled: value.enabled,
+        visible: value.visible,
         qaLead: optional(value.qaLead),
         sonarProjectKey: optional(value.sonarProjectKey),
         defectProjectKey: optional(value.defectProjectKey),
@@ -170,29 +241,33 @@ export class QualityApplicationDialog {
       .pipe(
         catchError((error) =>
           error instanceof HttpErrorResponse && error.status === 409
-            ? this.reload()
+            ? this.reload(mapped)
             : throwError(() => error),
         ),
-        finalize(() => this.saving.set(false)),
-      )
-      .subscribe({
-        next: (saved) => this.dialogRef.close(saved),
-        error: (error) => this.error.set(failureText(saveFailure(this.form, error, this.stale))),
-      });
+        catchError((error) => {
+          this.error.set(partly(mapped, failureText(saveFailure(this.form, error, this.stale))));
+          return EMPTY;
+        }),
+      );
   }
 
-  private reload(): Observable<never> {
+  private reload(mapped: boolean): Observable<never> {
     return this.api.application(this.application.productId).pipe(
       tap((current) => {
-        this.version.set(current.version);
+        this.current.set(current);
         this.form.reset(valuesOf(current));
         this.data.reloaded?.(current);
         this.error.set(
-          `${this.stale} The form now shows their changes: make your change again, then save.`,
+          partly(
+            mapped,
+            `${this.stale} The form now shows their changes: make your change again, then save.`,
+          ),
         );
       }),
       catchError((error) => {
-        this.error.set(`${this.stale} Their changes could not be loaded: ${errorMessage(error)}`);
+        this.error.set(
+          partly(mapped, `${this.stale} Their changes could not be loaded: ${errorMessage(error)}`),
+        );
         return EMPTY;
       }),
       ignoreElements(),
@@ -200,9 +275,15 @@ export class QualityApplicationDialog {
   }
 }
 
+function partly(mapped: boolean, message: string): string {
+  return mapped ? `${APOLLO_ID_SAVED} ${message}` : message;
+}
+
 function valuesOf(application: QualityApplication) {
   return {
     enabled: application.version === null ? true : application.enabled,
+    visible: application.visible,
+    apolloId: application.apolloId ?? '',
     qaLead: application.qaLead ?? '',
     sonarProjectKey: application.sonarProjectKey ?? '',
     defectProjectKey: application.defectProjectKey ?? '',

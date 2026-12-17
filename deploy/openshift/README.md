@@ -63,6 +63,14 @@ with one pod, its Service and its Route, so it sits next to the other applicatio
    oc create secret generic oneview-influx --from-literal=INFLUX_TOKEN='<token>'
    ```
 
+   Optionally create `oneview-agile` to let Agile COE deliver its e-mails through the Power Automate flow. The address
+   of the flow carries the signature that authorises a call, so it is a Secret and never a ConfigMap literal. Without
+   the Secret, Agile COE records its notifications and does not send them.
+
+   ```bash
+   oc create secret generic oneview-agile --from-literal=ONEVIEW_AGILE_DELIVERY_URL='<address of the flow>'
+   ```
+
 3. Apply the overlay from its folder, where step 1 left you. `oc rollout restart` starts a new pod, which pulls an image
    rebuilt under the same tag and reads changed Secrets; `oc apply` alone rolls the pod only when the Deployment or the
    ConfigMap changed.
@@ -85,5 +93,6 @@ The pod reads the variables of [Running locally](../../README.md#running-locally
 | `DB_POOL_SIZE` | ConfigMap (optional) |
 | `INFLUX_URL`, `INFLUX_ORG`, `INFLUX_BUCKET`, `GRAFANA_*` | ConfigMap |
 | `INFLUX_TOKEN` | Secret `oneview-influx` (optional) |
+| `ONEVIEW_AGILE_DELIVERY_URL` | Secret `oneview-agile` (optional) |
 
 Jenkins reaches OneView through its route: a Jenkins administrator sets the global environment variable `ONEVIEW_URL` to the route's address, for example `https://oneview.apps.bbh.com`, and DSOEnhanced fetches each pipeline's configuration from `/api/dso/config/<key>?format=json` and posts the report of each run to `/api/dso/reports`. The route must therefore be reachable from the agents that read OneView (the label in `ONEVIEW_AGENT`, `linux-agent` when it is not set) and from the agents that run the pipelines. A Jenkins that still sets `DSO_PORTAL_URL`, the former name of the variable, keeps working: the library reads it while `ONEVIEW_URL` is not set and names the new variable in the console of the build. When the route moves from a `dso-portal` host to the `oneview` host, change the value of the variable in the same step. A job pinned to a release of the library from before the new name reads only `DSO_PORTAL_URL`: keep both variables set to the same address until no job uses such a release.

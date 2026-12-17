@@ -1,0 +1,76 @@
+[
+  {
+    "code": "VD",
+    "name": "Value Delivery",
+    "questions": [
+      { "code": "Q10", "title": "Business value measurement", "shortTitle": null, "recommendation": "Meet with Product Management to align on how business value is defined and measured", "teamControlled": false },
+      { "code": "Q11", "title": "The team is producing better product(s)/set of systems than before (e.g. a year ago)", "shortTitle": "Better products than before", "recommendation": "Share customer satisfaction and quality trends with the team regularly", "teamControlled": false },
+      { "code": "Q12", "title": "Customer usage", "shortTitle": null, "recommendation": "Make product usage data visible to the team", "teamControlled": false },
+      { "code": "Q13", "title": "Delivery Duration", "shortTitle": null, "recommendation": "Measure cycle time from Ready to Done and remove the biggest delays", "teamControlled": true },
+      { "code": "Q14", "title": "Proven Value", "shortTitle": null, "recommendation": "Involve users earlier through prototypes and regular feedback sessions", "teamControlled": false },
+      { "code": "Q15", "title": "Earliest Value", "shortTitle": null, "recommendation": "Work with Product Owners on MVP definition and incremental release roadmap", "teamControlled": false }
+    ]
+  },
+  {
+    "code": "AR",
+    "name": "Adaptability & Responsiveness to Change",
+    "questions": [
+      { "code": "Q17", "title": "Process of changes in requirements", "shortTitle": null, "recommendation": "Simplify the change process for requirements and agree lightweight change rules", "teamControlled": true },
+      { "code": "Q18", "title": "Dealing with scope that cannot be met in allotted time", "shortTitle": "Dealing with scope vs. time", "recommendation": "Make scope trade-offs transparent and prioritize together with stakeholders", "teamControlled": true },
+      { "code": "Q19", "title": "Design and architecture approach", "shortTitle": null, "recommendation": "Align the team on the design and architecture approach (e.g. review of the last few features)", "teamControlled": true },
+      { "code": "Q20", "title": "Scope, schedule and resource flexibility", "shortTitle": null, "recommendation": "Agree with stakeholders which of scope/schedule is flexible per initiative", "teamControlled": false }
+    ]
+  },
+  {
+    "code": "TE",
+    "name": "Team Empowerment",
+    "questions": [
+      { "code": "Q22", "title": "Knowledge gaps", "shortTitle": null, "recommendation": "Build a competency matrix and plan knowledge sharing sessions", "teamControlled": true },
+      { "code": "Q23", "title": "Team members are dedicated full time to their team and their role", "shortTitle": "Full-time dedication", "recommendation": "Stabilize team composition and reduce rotation", "teamControlled": false },
+      { "code": "Q24", "title": "Estimates", "shortTitle": null, "recommendation": "Use estimates as forecasts based on team data (throughput, velocity)", "teamControlled": true },
+      { "code": "Q25", "title": "Work in progress limits", "shortTitle": null, "recommendation": "Introduce and respect WIP limits to build a 'stop starting, start finishing' approach", "teamControlled": true },
+      { "code": "Q26", "title": "Work progress synchronization within the team", "shortTitle": "Work progress synchronization", "recommendation": "Refocus daily meetings on progress toward the goal and early impediment detection", "teamControlled": true },
+      { "code": "Q27", "title": "Communication outside the team", "shortTitle": null, "recommendation": "Agree communication channels and working agreements with other teams", "teamControlled": true },
+      { "code": "Q28", "title": "Team decisiveness", "shortTitle": null, "recommendation": "Clarify which delivery decisions the team can make without escalation", "teamControlled": false },
+      { "code": "Q29", "title": "Cross-functionality", "shortTitle": null, "recommendation": "Plan cross-training (pairing, shadowing) for critical skills", "teamControlled": true },
+      { "code": "Q30", "title": "Progress tracking", "shortTitle": null, "recommendation": "Make progress data (burnup, CFD) part of team inspection and adaptation", "teamControlled": true }
+    ]
+  },
+  {
+    "code": "OL",
+    "name": "Organizational & Leadership Support",
+    "questions": [
+      { "code": "Q32", "title": "Keeping sustainable pace", "shortTitle": null, "recommendation": "Address workload peaks and overtime together with leadership", "teamControlled": false },
+      { "code": "Q33", "title": "Roles and responsibilities", "shortTitle": null, "recommendation": "Clarify roles and decision rights (e.g. RACI) including Product Owner accountability", "teamControlled": false },
+      { "code": "Q34", "title": "Product vision", "shortTitle": null, "recommendation": "Facilitate a product vision and roadmap session with Product Owners/Managers", "teamControlled": false },
+      { "code": "Q35", "title": "Promoting team behavior", "shortTitle": null, "recommendation": "Recognize team (not only individual) achievements", "teamControlled": false },
+      { "code": "Q36", "title": "Tools and environment", "shortTitle": null, "recommendation": "Address tooling and environment pain points (integration, stability)", "teamControlled": false },
+      { "code": "Q37", "title": "Formal documentation as an element of communication", "shortTitle": "Formal documentation", "recommendation": "Favor direct conversations; keep documents as summaries of agreements", "teamControlled": true },
+      { "code": "Q38", "title": "Attitude to changes", "shortTitle": null, "recommendation": "Present pivots to leadership as learning opportunities, backed by evidence", "teamControlled": false },
+      { "code": "Q39", "title": "Impediments transparency", "shortTitle": null, "recommendation": "Introduce a visible impediment board with clear owners and escalation path", "teamControlled": true },
+      { "code": "Q40", "title": "Self-organization boundaries", "shortTitle": null, "recommendation": "Co-create decision-making boundaries with leaders (e.g. delegation board)", "teamControlled": false }
+    ]
+  },
+  {
+    "code": "TX",
+    "name": "Technical Excellence",
+    "questions": [
+      { "code": "Q42", "title": "NFR (non-functional requirements) approach", "shortTitle": "NFR approach", "recommendation": "Define non-functional requirements in parallel with functional ones", "teamControlled": true },
+      { "code": "Q43", "title": "Teamworking", "shortTitle": null, "recommendation": "Encourage pairing/mobbing and collaborative techniques (SBE, BDD)", "teamControlled": true },
+      { "code": "Q44", "title": "Quality assurance standard", "shortTitle": null, "recommendation": "Make QA standard and testing strategy part of the Definition of Done", "teamControlled": true },
+      { "code": "Q45", "title": "Work automation", "shortTitle": null, "recommendation": "Extend test and deployment automation in the pipeline", "teamControlled": true },
+      { "code": "Q46", "title": "Technical debt management", "shortTitle": null, "recommendation": "Make technical debt visible and reserve capacity to reduce it", "teamControlled": true },
+      { "code": "Q47", "title": "Testing approach", "shortTitle": null, "recommendation": "Shift testing left - test within each increment, not only before release", "teamControlled": true }
+    ]
+  },
+  {
+    "code": "CI",
+    "name": "Continuous Improvements",
+    "questions": [
+      { "code": "Q49", "title": "Process adaptation", "shortTitle": null, "recommendation": "Run regular process reviews where everyone's ideas are welcome", "teamControlled": true },
+      { "code": "Q50", "title": "Improvements approach", "shortTitle": null, "recommendation": "Track retrospective actions to completion and review their effect", "teamControlled": true },
+      { "code": "Q51", "title": "Product / increment progress review", "shortTitle": "Increment review", "recommendation": "Engage stakeholders in regular increment reviews to get actionable feedback", "teamControlled": false },
+      { "code": "Q52", "title": "Space for experiments", "shortTitle": null, "recommendation": "Protect capacity for experiments, spikes and prototypes", "teamControlled": true }
+    ]
+  }
+]

@@ -1,0 +1,74 @@
+.ov-qa-chart {
+  display: block;
+  min-width: 0;
+  --series: var(--ov-navy);
+}
+
+.ov-qa-chart .legend {
+  margin-top: 6px;
+}
+
+.ov-qa-chart .highcharts-axis-labels text {
+  fill: var(--ov-muted);
+  font-size: 11px;
+}
+
+.ov-qa-chart .highcharts-grid-line {
+  stroke: var(--ov-border);
+}
+
+.ov-qa-chart .highcharts-axis-line,
+.ov-qa-chart .highcharts-tick {
+  stroke: var(--ov-border);
+}
+
+.ov-qa-chart .passed,
+.ov-qa-chart .resolved-defects,
+.ov-qa-chart .pass-rate {
+  --series: var(--ov-run-success);
+}
+
+.ov-qa-chart .failed,
+.ov-qa-chart .critical {
+  --series: var(--ov-danger);
+}
+
+.ov-qa-chart .automated,
+.ov-qa-chart .executions,
+.ov-qa-chart .coverage,
+.ov-qa-chart .open-defects {
+  --series: var(--ov-navy);
+}
+
+.ov-qa-chart .manual,
+.ov-qa-chart .medium {
+  --series: var(--ov-run-deploy);
+}
+
+.ov-qa-chart .new-defects,
+.ov-qa-chart .high {
+  --series: var(--ov-run-unstable);
+}
+
+.ov-qa-chart .other-defects,
+.ov-qa-chart .low {
+  --series: var(--ov-run-idle);
+}
+
+.ov-qa-chart .highcharts-series .highcharts-point,
+.ov-qa-chart .highcharts-markers .highcharts-point {
+  fill: var(--series);
+  stroke: var(--ov-card);
+}
+
+.ov-qa-chart .highcharts-series .highcharts-graph {
+  stroke: var(--series);
+}
+
+.ov-qa-chart .highcharts-halo {
+  fill: var(--series);
+}
+
+.ov-qa-chart .legend .swatch {
+  background: var(--series);
+}

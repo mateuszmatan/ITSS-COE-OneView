@@ -10,6 +10,7 @@ class StubResponse {
     int status
     String contentType
     String body
+    String disposition
 
     static StubResponse json(Object value, int status = 200) {
         new StubResponse(status: status, contentType: 'application/json', body: toJson(value))
@@ -26,6 +27,11 @@ class StubResponse {
 
     static StubResponse html(String text) {
         new StubResponse(status: 200, contentType: 'text/html', body: text)
+    }
+
+    static StubResponse file(String contentType, String fileName, String text) {
+        new StubResponse(status: 200, contentType: contentType, body: text,
+                disposition: "attachment; filename=\"${fileName}\"; filename*=UTF-8''${URLEncoder.encode(fileName, 'UTF-8').replace('+', '%20')}".toString())
     }
 
     static StubResponse empty(int status = 204) {

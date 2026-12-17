@@ -1,0 +1,67 @@
+<section class="card business-services">
+  <header class="list-header">
+    <div class="list-title">
+      <h2>Business services and their line of business</h2>
+      @if (businessServices.hasValue()) {
+        <span class="summary">{{ summary() }}</span>
+      }
+    </div>
+  </header>
+  <p class="section-help">
+    The line of business (LOB) groups the business services in QM Metrics: the overview of all
+    business services can be narrowed to one LOB, and every application shows the LOB of its
+    business service. Business services themselves are added and renamed in the Catalog.
+  </p>
+
+  @if (businessServices.isLoading()) {
+    <ov-loading />
+  }
+
+  @if (businessServices.error(); as error) {
+    <ov-load-error
+      what="The business services"
+      [error]="error"
+      (retry)="businessServices.reload()"
+    />
+  } @else if (businessServices.hasValue()) {
+    @if (businessServices.value().length === 0) {
+      <div class="empty-state">
+        <h3>No business services yet</h3>
+        <p>Add the business services of BBH in the Catalog; they are listed here at once.</p>
+        <a class="btn btn-primary" [routerLink]="catalog.path">Open {{ catalog.label }}</a>
+      </div>
+    } @else {
+      <ov-grid
+        label="Business services"
+        [rows]="businessServices.value()"
+        [columns]="columns"
+        [rowId]="rowId"
+      >
+        <ng-template ovCell="name" let-service>
+          <span class="name">{{ service.name }}</span>
+        </ng-template>
+        <ng-template ovCell="lineOfBusiness" let-service>
+          @if (service.lineOfBusiness) {
+            {{ service.lineOfBusiness }}
+          } @else {
+            <span class="muted">{{ notAssigned }}</span>
+          }
+        </ng-template>
+        <ng-template ovCell="actions" let-service>
+          <span class="actions">
+            <button
+              type="button"
+              class="btn btn-link"
+              [attr.aria-label]="
+                (service.lineOfBusiness ? 'Change the LOB of ' : 'Set the LOB of ') + service.name
+              "
+              (click)="edit(service)"
+            >
+              {{ service.lineOfBusiness ? 'Change LOB' : 'Set LOB' }}
+            </button>
+          </span>
+        </ng-template>
+      </ov-grid>
+    }
+  }
+</section>

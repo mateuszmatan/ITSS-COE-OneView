@@ -2,8 +2,20 @@ package com.bbh.itss.coe.oneview.config
 
 import com.bbh.itss.coe.oneview.application.UseCase
 import com.bbh.itss.coe.oneview.application.actionlog.port.out.ActionLogRepositoryPort
+import com.bbh.itss.coe.oneview.application.agile.port.out.AgileAccessRepositoryPort
+import com.bbh.itss.coe.oneview.application.agile.port.out.AgileDashboardRepositoryPort
+import com.bbh.itss.coe.oneview.application.agile.port.out.AgileMetricRepositoryPort
+import com.bbh.itss.coe.oneview.application.agile.port.out.AgileModelRepositoryPort
 import com.bbh.itss.coe.oneview.application.agile.port.out.AgileRepositoryPort
+import com.bbh.itss.coe.oneview.application.agile.port.out.AssessmentDocumentPort
+import com.bbh.itss.coe.oneview.application.agile.port.out.AssessmentLookupPort
+import com.bbh.itss.coe.oneview.application.agile.port.out.AssessmentRepositoryPort
+import com.bbh.itss.coe.oneview.application.agile.port.out.MetricsCataloguePort
+import com.bbh.itss.coe.oneview.application.agile.port.out.NotificationDeliveryPort
+import com.bbh.itss.coe.oneview.application.agile.port.out.NotificationRepositoryPort
+import com.bbh.itss.coe.oneview.application.agile.port.out.ReportRepositoryPort
 import com.bbh.itss.coe.oneview.application.automation.port.out.GenericUserSecretPort
+import com.bbh.itss.coe.oneview.application.qa.port.out.QualityMetricsPort
 import com.bbh.itss.coe.oneview.application.qa.port.out.QualityRepositoryPort
 import com.bbh.itss.coe.oneview.application.catalog.port.in.ProductsUseCase
 import com.bbh.itss.coe.oneview.application.catalog.port.out.DepartmentRepositoryPort
@@ -82,7 +94,19 @@ class UseCaseConfigurationSpec extends Specification {
     BitbucketRepositoryPort bitbucketRepository = Mock()
     PullRequestDecorationPort decorations = Mock()
     QualityRepositoryPort quality = Mock()
+    QualityMetricsPort qualityMetrics = Mock()
     AgileRepositoryPort agile = Mock()
+    AgileAccessRepositoryPort agileRoles = Mock()
+    AgileModelRepositoryPort agileModel = Mock()
+    AssessmentLookupPort agileAssessments = Mock()
+    NotificationDeliveryPort agileDelivery = Mock()
+    AssessmentRepositoryPort agileAssessmentRecords = Mock()
+    NotificationRepositoryPort agileNotifications = Mock()
+    ReportRepositoryPort agileReports = Mock()
+    AssessmentDocumentPort agileDocuments = Mock()
+    AgileMetricRepositoryPort agileMetrics = Mock()
+    MetricsCataloguePort agileCatalogue = Mock()
+    AgileDashboardRepositoryPort agileDashboards = Mock()
     JenkinsAutomationRepositoryPort jenkinsAutomation = Mock()
     BitbucketAutomationRepositoryPort bitbucketAutomation = Mock()
     GenericUserSecretPort secrets = Mock()
@@ -106,7 +130,19 @@ class UseCaseConfigurationSpec extends Specification {
             .withBean(BitbucketRepositoryPort, { bitbucketRepository } as Supplier<BitbucketRepositoryPort>)
             .withBean(PullRequestDecorationPort, { decorations } as Supplier<PullRequestDecorationPort>)
             .withBean(QualityRepositoryPort, { quality } as Supplier<QualityRepositoryPort>)
+            .withBean(QualityMetricsPort, { qualityMetrics } as Supplier<QualityMetricsPort>)
             .withBean(AgileRepositoryPort, { agile } as Supplier<AgileRepositoryPort>)
+            .withBean(AgileAccessRepositoryPort, { agileRoles } as Supplier<AgileAccessRepositoryPort>)
+            .withBean(AgileModelRepositoryPort, { agileModel } as Supplier<AgileModelRepositoryPort>)
+            .withBean(AssessmentLookupPort, { agileAssessments } as Supplier<AssessmentLookupPort>)
+            .withBean(NotificationDeliveryPort, { agileDelivery } as Supplier<NotificationDeliveryPort>)
+            .withBean(AssessmentRepositoryPort, { agileAssessmentRecords } as Supplier<AssessmentRepositoryPort>)
+            .withBean(NotificationRepositoryPort, { agileNotifications } as Supplier<NotificationRepositoryPort>)
+            .withBean(ReportRepositoryPort, { agileReports } as Supplier<ReportRepositoryPort>)
+            .withBean(AssessmentDocumentPort, { agileDocuments } as Supplier<AssessmentDocumentPort>)
+            .withBean(AgileMetricRepositoryPort, { agileMetrics } as Supplier<AgileMetricRepositoryPort>)
+            .withBean(MetricsCataloguePort, { agileCatalogue } as Supplier<MetricsCataloguePort>)
+            .withBean(AgileDashboardRepositoryPort, { agileDashboards } as Supplier<AgileDashboardRepositoryPort>)
             .withBean(JenkinsAutomationRepositoryPort, { jenkinsAutomation } as Supplier<JenkinsAutomationRepositoryPort>)
             .withBean(BitbucketAutomationRepositoryPort,
                     { bitbucketAutomation } as Supplier<BitbucketAutomationRepositoryPort>)
@@ -124,7 +160,13 @@ class UseCaseConfigurationSpec extends Specification {
                                          'monitoringTargetsService', 'serviceTemplateService', 'actionLogService',
                                          'pipelineReportService', 'sammMaturityService', 'inspectSourcesService',
                                          'pullRequestDecorationService', 'qualityManagementService',
-                                         'agileAssessmentService', 'jenkinsAutomationService',
+                                         'qualityDashboardService', 'apolloIdService',
+                                         'agileAccessService', 'agileConfigurationService',
+                                         'agileModelService', 'agileAssessmentService',
+                                         'agileQuestionnaireService', 'agileReportService',
+                                         'agileDashboardService', 'agileMetricsService',
+                                         'agileDeliveryService',
+                                         'jenkinsAutomationService',
                                          'jenkinsJobService', 'bitbucketAutomationService'] as Set
             useCases.values().each { useCase ->
                 assert isAopProxy(useCase)

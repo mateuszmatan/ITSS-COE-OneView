@@ -1,0 +1,128 @@
+@if (!denied()) {
+  <ov-agile-filters
+    [periods]="periods()"
+    [period]="period()"
+    [status]="status()"
+    [pillars]="pillars()"
+    [pillar]="pillar()"
+    [departments]="departments()"
+  >
+    <button
+      type="button"
+      class="btn btn-outline-primary refresh"
+      [disabled]="resource.isLoading()"
+      (click)="resource.reload()"
+    >
+      Refresh
+    </button>
+  </ov-agile-filters>
+}
+
+@if (resource.isLoading()) {
+  <ov-loading class="loading" />
+}
+
+@if (denied()) {
+  <ov-agile-no-access [error]="resource.error()" [access]="access()" />
+} @else if (resource.error(); as error) {
+  <ov-load-error what="Agile COE" [error]="error" (retry)="resource.reload()" />
+} @else if (data(); as d) {
+  @if (d.totals.products === 0) {
+    <section class="card empty-state">
+      @if (filtered()) {
+        <h3>No products match the filters</h3>
+        <p>Choose another pillar, assessment period or assessment status in the filters above.</p>
+      } @else {
+        <h3>No products take part in Agile COE yet</h3>
+        <p>
+          An administrator sets up the teams of the products and the pillars of the departments in
+          OneView Admin.
+        </p>
+        @if (access()?.configure) {
+          <a class="btn btn-primary" [routerLink]="adminPath">Open OneView Admin</a>
+        }
+      }
+    </section>
+  } @else {
+    @if (d.sample) {
+      <ov-sample-data />
+    }
+    <ov-kpi-cards [items]="kpis()" label="Agile maturity of all departments" />
+
+    <div class="charts paired">
+      <section class="card chart radar wide">
+        <header class="card-header">
+          <h2>{{ radar().title }}</h2>
+          <span class="muted">Scale 0 to 4</span>
+        </header>
+        <div class="overview">
+          <div class="overview-part">
+            @if (radar().empty; as nothing) {
+              <p class="chart-empty">{{ nothing }}</p>
+            } @else {
+              <ov-radar-chart
+                [axes]="radar().axes"
+                [label]="radar().summary"
+                [seriesLabel]="radar().seriesLabel"
+              />
+            }
+          </div>
+          <div class="overview-part">
+            <h3 class="sub-chart">{{ distribution().title }}</h3>
+            <ov-agile-chart [chart]="distribution()" />
+          </div>
+        </div>
+      </section>
+      @for (chart of charts(); track chart.title; let last = $last) {
+        <section class="card chart" [class.wide]="last">
+          <header class="card-header">
+            <h2>{{ chart.title }}</h2>
+          </header>
+          <ov-agile-chart [chart]="chart" />
+        </section>
+      }
+    </div>
+
+    <section class="card table">
+      <header class="card-header">
+        <h2>Departments</h2>
+        <span class="muted">{{ summary() }}</span>
+      </header>
+      <p class="section-help">
+        Open a department to see its products. In progress counts the assessments whose
+        questionnaire is open, that are ready for review, whose report is requested or that are
+        under review. Participation is the share of the invited people who responded.
+      </p>
+      <ov-grid
+        label="Departments"
+        [rows]="d.departments"
+        [columns]="columns"
+        [rowId]="rowId"
+        [rowClass]="rowClass"
+        (rowClick)="open($event)"
+      >
+        <ng-template ovCell="name" let-row>
+          @if (row.departmentId === null) {
+            <span class="name plain">{{ row.name }}</span>
+          } @else {
+            <button
+              type="button"
+              class="text-link name"
+              [attr.aria-label]="'Open the dashboard of ' + row.name"
+              (click)="open(row)"
+            >
+              {{ row.name }}
+            </button>
+          }
+        </ng-template>
+        <ng-template ovCell="pillar" let-row>
+          @if (row.pillar) {
+            {{ row.pillar }}
+          } @else {
+            <span class="muted">{{ noPillar }}</span>
+          }
+        </ng-template>
+      </ov-grid>
+    </section>
+  }
+}

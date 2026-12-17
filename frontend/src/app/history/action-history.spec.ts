@@ -4,10 +4,58 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { OneViewContext } from '@common/context/oneview-context';
 import { of } from 'rxjs';
+import { labelOf } from '@common/shared/formatting';
 import { fieldOf, helpOf, unexplained } from '@common/testing/dom';
 import { ActionHistoryApi } from '../core/api';
 import { ActionLog } from '../core/models';
-import { ActionHistoryPage, actionInScope } from './action-history';
+import {
+  ACTION_OPTIONS,
+  ActionHistoryPage,
+  RESOURCE_OPTIONS,
+  actionInScope,
+} from './action-history';
+
+declare const process: {
+  getBuiltinModule(id: 'node:fs'): {
+    readFileSync(path: string, encoding: 'utf8'): string;
+    readdirSync(path: string, options: { recursive: true; encoding: 'utf8' }): string[];
+  };
+};
+
+const BACKEND = '../backend/src/main/java';
+
+function backendSources(): string[] {
+  const fs = process.getBuiltinModule('node:fs');
+  return fs
+    .readdirSync(BACKEND, { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('.java'))
+    .map((file) => fs.readFileSync(`${BACKEND}/${file}`, 'utf8'));
+}
+
+function recordedTypes(): { actions: string[]; resources: string[] } {
+  const actions = new Set<string>();
+  const resources = new Set<string>();
+  const literal = /\b(?:ActionRecord\.of|record|productRecord)\(\s*"([A-Z_]+)"/g;
+  const call = /\b(?:ActionRecord\.of|record|productRecord)\(\s*([^,()]+),\s*([A-Z_]+|"[A-Z_]+")/g;
+  for (const source of backendSources()) {
+    const constants = new Map(
+      [...source.matchAll(/static final String ([A-Z_]+) = "([A-Z_]+)";/g)].map((match) => [
+        match[1],
+        match[2],
+      ]),
+    );
+    for (const [, action] of source.matchAll(literal)) {
+      actions.add(action);
+    }
+    for (const [, , resource] of source.matchAll(call)) {
+      const name = resource.startsWith('"') ? resource.slice(1, -1) : constants.get(resource);
+      if (name) {
+        resources.add(name);
+      }
+    }
+  }
+  return { actions: [...actions].sort(), resources: [...resources].sort() };
+}
 
 const SAMPLE_LOGS: ActionLog[] = [
   {
@@ -147,5 +195,73 @@ describe('ActionHistoryPage', () => {
     expect(actionInScope(old, 3, null, null)).toBe(false);
     expect(actionInScope(old, 3, 11, 'Corporate Technology')).toBe(false);
     expect(actionInScope(old, null, null, null)).toBe(true);
+  });
+});
+
+describe('the words of the actions of QM Metrics and Agile COE', () => {
+  it('has a label for every action type and resource type that the backend records', () => {
+    const { actions, resources } = recordedTypes();
+    const labelled = (options: { value: string }[]) =>
+      new Set(options.map((option) => option.value));
+
+    expect(actions).toContain('CREATE_JENKINS_JOB');
+    expect(actions).toContain('UPLOAD_AGILE_REPORT');
+    expect(actions.length).toBeGreaterThan(40);
+    expect(resources).toContain('PIPELINE_KEY');
+    expect(resources).toContain('AGILE_METRIC');
+    expect(actions.filter((action) => !labelled(ACTION_OPTIONS).has(action))).toEqual([]);
+    expect(resources.filter((resource) => !labelled(RESOURCE_OPTIONS).has(resource))).toEqual([]);
+    expect(
+      ['CREATE_JENKINS_JOB', 'UPDATE_JENKINS_AUTOMATION', 'UPDATE_BITBUCKET_AUTOMATION'].map(
+        (action) => labelOf(ACTION_OPTIONS, action),
+      ),
+    ).toEqual(['Create Jenkins job', 'Update Jenkins automation', 'Update Bitbucket automation']);
+  });
+
+  it('names every action and resource the two modules record', () => {
+    expect(
+      [
+        'UPDATE_QA_BUSINESS_SERVICE',
+        'UPDATE_QA_GRAFANA',
+        'UPDATE_APOLLO_ID',
+        'CREATE_AGILE_QUESTION',
+        'UPDATE_AGILE_QUESTION_WORDING',
+        'UPDATE_AGILE_PERMISSIONS',
+        'TEST_AGILE_DELIVERY',
+        'REMIND_AGILE_PARTICIPANTS',
+        'UPLOAD_AGILE_REPORT',
+        'RECORD_AGILE_METRIC_VALUE',
+      ].map((action) => labelOf(ACTION_OPTIONS, action)),
+    ).toEqual([
+      'Update QM Metrics business service',
+      'Update QM Metrics Grafana panels',
+      'Update Apollo ID',
+      'Add question',
+      'Update department wording',
+      'Update permissions of the roles',
+      'Send test notification',
+      'Send reminder',
+      'Upload report',
+      'Record metric value',
+    ]);
+    expect(
+      [
+        'QA_BUSINESS_SERVICE',
+        'AGILE_ROLE',
+        'AGILE_PARTICIPANTS',
+        'AGILE_REPORT',
+        'AGILE_METRIC',
+      ].map((resource) => labelOf(RESOURCE_OPTIONS, resource)),
+    ).toEqual([
+      'QM Metrics business service',
+      'Agile COE role',
+      'Participants',
+      'Maturity report',
+      'Team metric',
+    ]);
+    expect(new Set(ACTION_OPTIONS.map((option) => option.label)).size).toBe(ACTION_OPTIONS.length);
+    expect(new Set(RESOURCE_OPTIONS.map((option) => option.label)).size).toBe(
+      RESOURCE_OPTIONS.length,
+    );
   });
 });

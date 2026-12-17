@@ -1,20 +1,56 @@
 package com.bbh.itss.coe.oneview.adapter.out.persistence;
 
 import com.bbh.itss.coe.oneview.application.agile.port.out.AgileRepositoryPort;
-import com.bbh.itss.coe.oneview.domain.agile.AgileAssessment;
+import com.bbh.itss.coe.oneview.domain.agile.AgileDepartment;
 import com.bbh.itss.coe.oneview.domain.agile.AgileProfile;
+import com.bbh.itss.coe.oneview.domain.agile.AgileSettings;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Optional;
 
+import static com.bbh.itss.coe.oneview.adapter.out.persistence.SingletonEntity.ID;
+
 @Component
 @RequiredArgsConstructor
 class AgilePersistenceAdapter implements AgileRepositoryPort {
 
+    private final AgileSettingsJpaRepository settings;
+    private final AgileDepartmentJpaRepository departments;
     private final AgileApplicationJpaRepository applications;
-    private final AgileAssessmentJpaRepository assessments;
+
+    @Override
+    public Optional<AgileSettings> loadSettings() {
+        return settings.findById(ID).map(AgileSettingsEntity::toDomain);
+    }
+
+    @Override
+    public AgileSettings saveSettings(AgileSettings changed) {
+        AgileSettingsEntity entity = settings.findById(ID).orElseGet(AgileSettingsEntity::create);
+        entity.requireVersion(changed.version());
+        entity.apply(changed);
+        return settings.saveAndFlush(entity).toDomain();
+    }
+
+    @Override
+    public List<AgileDepartment> findDepartments() {
+        return departments.findAll().stream().map(AgileDepartmentEntity::toDomain).toList();
+    }
+
+    @Override
+    public Optional<AgileDepartment> loadDepartment(long departmentId) {
+        return departments.findById(departmentId).map(AgileDepartmentEntity::toDomain);
+    }
+
+    @Override
+    public AgileDepartment saveDepartment(AgileDepartment department) {
+        AgileDepartmentEntity entity = departments.findById(department.departmentId())
+                .orElseGet(() -> new AgileDepartmentEntity(department.departmentId()));
+        entity.requireVersion(department.version());
+        entity.apply(department);
+        return departments.saveAndFlush(entity).toDomain();
+    }
 
     @Override
     public List<AgileProfile> findProfiles() {
@@ -33,32 +69,5 @@ class AgilePersistenceAdapter implements AgileRepositoryPort {
         entity.requireVersion(profile.version());
         entity.apply(profile);
         return applications.saveAndFlush(entity).toDomain();
-    }
-
-    @Override
-    public List<AgileAssessment> findAssessments() {
-        return assessments.findAllByOrderByAssessedOnDescIdDesc().stream()
-                .map(AgileAssessmentEntity::toDomain).toList();
-    }
-
-    @Override
-    public List<AgileAssessment> findAssessments(long productId) {
-        return assessments.findByProductIdOrderByAssessedOnDescIdDesc(productId).stream()
-                .map(AgileAssessmentEntity::toDomain).toList();
-    }
-
-    @Override
-    public Optional<AgileAssessment> loadAssessment(long id) {
-        return assessments.findById(id).map(AgileAssessmentEntity::toDomain);
-    }
-
-    @Override
-    public AgileAssessment saveAssessment(AgileAssessment assessment) {
-        return assessments.saveAndFlush(AgileAssessmentEntity.of(assessment)).toDomain();
-    }
-
-    @Override
-    public void deleteAssessment(long id) {
-        assessments.findById(id).ifPresent(assessments::delete);
     }
 }

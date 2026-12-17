@@ -15,27 +15,45 @@ class QualityProfileSpec extends Specification {
 
     def "an application never set up takes no part and sets no target of its own"() {
         expect:
-        QualityProfile.none(7L) == new QualityProfile(7L, false, null, null, null, null, QualityTargets.NONE, null, null)
+        QualityProfile.none(7L) == new QualityProfile(7L, false, true, null, null, null, null, QualityTargets.NONE, null, null)
         QualityProfile.none(7L).effectiveTargets(QualityDefaults.INITIAL) == QualityTargets.BBH
+        !QualityProfile.none(7L).setUp()
+    }
+
+    def "an application is counted in the dashboards only while it takes part and is not hidden"() {
+        expect:
+        new QualityProfile(7L, enabled, visible, null, null, null, null, null, 0L, SAVED).counted() == counted
+
+        where:
+        enabled | visible || counted
+        true    | true    || true
+        true    | false   || false
+        false   | true    || false
+        false   | false   || false
+    }
+
+    def "a profile is set up once it is saved"() {
+        expect:
+        new QualityProfile(7L, false, true, null, null, null, null, null, 0L, SAVED).setUp()
     }
 
     def "a profile keeps its texts trimmed, blank ones as none, and missing targets as none"() {
         expect:
-        new QualityProfile(7L, true, ' Anna QA ', ' bbh:ledger ', '  ', null, null, null, null) ==
-                new QualityProfile(7L, true, 'Anna QA', 'bbh:ledger', null, null, QualityTargets.NONE, null, null)
+        new QualityProfile(7L, true, true, ' Anna QA ', ' bbh:ledger ', '  ', null, null, null, null) ==
+                new QualityProfile(7L, true, true, 'Anna QA', 'bbh:ledger', null, null, QualityTargets.NONE, null, null)
     }
 
     def "a change keeps the application, the version and the save time and takes everything else"() {
         given:
-        def stored = new QualityProfile(7L, false, 'Anna', null, null, null, QualityTargets.NONE, 2L, SAVED)
-        def changed = new QualityProfile(99L, true, 'Piotr', 'bbh:ledger', 'LEDGER',
+        def stored = new QualityProfile(7L, false, true, 'Anna', null, null, null, QualityTargets.NONE, 2L, SAVED)
+        def changed = new QualityProfile(99L, true, false, 'Piotr', 'bbh:ledger', 'LEDGER',
                 'https://grafana.bbh.com/d/qa?var-app=ledger', new QualityTargets(70, null, 1), 99L, Instant.EPOCH)
 
         when:
         def next = stored.change(2L, changed)
 
         then:
-        next == new QualityProfile(7L, true, 'Piotr', 'bbh:ledger', 'LEDGER',
+        next == new QualityProfile(7L, true, false, 'Piotr', 'bbh:ledger', 'LEDGER',
                 'https://grafana.bbh.com/d/qa?var-app=ledger', new QualityTargets(70, null, 1), 2L, SAVED)
         next.effectiveTargets(new QualityDefaults(new QualityTargets(85, 90, 0), 4L, SAVED)) ==
                 new QualityTargets(70, 90, 1)
@@ -68,7 +86,7 @@ class QualityProfileSpec extends Specification {
 
     def "a profile read at #based is not changed"() {
         when:
-        new QualityProfile(7L, true, null, null, null, null, null, stored, SAVED).change(expected, profile())
+        new QualityProfile(7L, true, true, null, null, null, null, null, stored, SAVED).change(expected, profile())
 
         then:
         def e = thrown(IllegalStateException)
@@ -82,10 +100,10 @@ class QualityProfileSpec extends Specification {
     }
 
     private static QualityProfile profile(Map changes = [:]) {
-        Map values = [enabled: true, qaLead: 'Anna', sonarProjectKey: null, defectProjectKey: null, dashboardUrl: null,
-                      targets: QualityTargets.NONE] + changes
-        new QualityProfile(7L, values.enabled as boolean, values.qaLead as String, values.sonarProjectKey as String,
-                values.defectProjectKey as String, values.dashboardUrl as String, values.targets as QualityTargets,
-                null, null)
+        Map values = [enabled: true, visible: true, qaLead: 'Anna', sonarProjectKey: null, defectProjectKey: null,
+                      dashboardUrl: null, targets: QualityTargets.NONE] + changes
+        new QualityProfile(7L, values.enabled as boolean, values.visible as boolean, values.qaLead as String,
+                values.sonarProjectKey as String, values.defectProjectKey as String, values.dashboardUrl as String,
+                values.targets as QualityTargets, null, null)
     }
 }

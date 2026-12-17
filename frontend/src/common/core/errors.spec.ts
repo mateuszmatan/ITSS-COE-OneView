@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { RETRY, errorMessage, fieldProblems } from './errors';
+import { RETRY, errorMessage, fieldProblems, notFound } from './errors';
 
 describe('errorMessage', () => {
   it('uses the detail of the problem the API returned', () => {
@@ -73,5 +73,13 @@ describe('fieldProblems', () => {
       fieldProblems(new HttpErrorResponse({ status: 400, error: { detail: 'Malformed request' } })),
     ).toEqual([]);
     expect(fieldProblems(new Error('boom'))).toEqual([]);
+  });
+});
+
+describe('notFound', () => {
+  it('is true only for a 404 response', () => {
+    expect(notFound(new HttpErrorResponse({ status: 404 }))).toBe(true);
+    expect(notFound(new HttpErrorResponse({ status: 403 }))).toBe(false);
+    expect(notFound(new Error('404'))).toBe(false);
   });
 });

@@ -26,9 +26,12 @@
     @if (conflict()) {
       <div class="banner danger conflict" role="alert">
         <div class="banner-text">
-          <strong>Someone else saved the BBH targets after you opened this page.</strong>
-          Your changes were not saved, so nothing was overwritten. Reload to get the current
-          targets, then make your changes again.
+          <strong
+            >Someone else saved the BBH targets or the Grafana panels after you opened this
+            page.</strong
+          >
+          The two are stored together. Your changes were not saved, so nothing was overwritten.
+          Reload to get the current targets, then make your changes again.
         </div>
         <button type="button" class="btn btn-primary" (click)="reload()">Reload</button>
       </div>
@@ -69,8 +72,10 @@
     </div>
   </header>
   <p class="section-help">
-    Set up every application with its QA lead, where its results are and, where it needs them, its
-    own targets. Choose a business service or an application above to narrow the list.
+    Every product of the catalog is an application of QM Metrics. Set it up with its Apollo ID, its
+    QA lead, where its results are and, where it needs them, its own targets, or hide it. The LOB is
+    the one of its business service; change it on the Business services tab. Choose a business
+    service or an application above to narrow the list.
   </p>
 
   @if (applications.isLoading()) {
@@ -92,8 +97,36 @@
     } @else {
       <ov-grid label="Applications" [rows]="scoped()" [columns]="columns()" [rowId]="rowId">
         <ng-template ovCell="name" let-application>
-          <span class="name">{{ application.name }}</span
+          <button
+            type="button"
+            class="text-link name"
+            [attr.aria-label]="'Open the QM Metrics settings of ' + application.name"
+            (click)="edit(application)"
+          >
+            {{ application.name }}</button
           >&ngsp;<span class="mono muted code">{{ application.code }}</span>
+        </ng-template>
+        <ng-template ovCell="apolloId" let-application>
+          @if (application.apolloId) {
+            <span class="mono">{{ application.apolloId }}</span>
+          } @else {
+            <span class="muted">{{ notMapped }}</span>
+          }
+        </ng-template>
+        <ng-template ovCell="lineOfBusiness" let-application>
+          @if (application.lineOfBusiness) {
+            {{ application.lineOfBusiness }}
+          } @else {
+            <span class="muted">{{ notAssigned }}</span>
+          }
+        </ng-template>
+        <ng-template ovCell="visible" let-application>
+          <span
+            class="chip"
+            [class.neutral]="application.visible"
+            [class.warning]="!application.visible"
+            >{{ visibility(application) }}</span
+          >
         </ng-template>
         <ng-template ovCell="enabled" let-application>
           <span

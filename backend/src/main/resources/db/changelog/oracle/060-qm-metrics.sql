@@ -1,0 +1,41 @@
+--liquibase formatted sql
+
+--changeset oneview:060-qa-application-visible dbms:oracle,h2
+ALTER TABLE QA_APPLICATION ADD (VISIBLE NUMBER(1) DEFAULT 1 NOT NULL);
+--rollback ALTER TABLE QA_APPLICATION DROP (VISIBLE);
+
+--changeset oneview:060-qa-application-visible-check dbms:oracle,h2
+ALTER TABLE QA_APPLICATION ADD CONSTRAINT CK_QA_APPLICATION_VISIBLE CHECK (VISIBLE IN (0, 1));
+--rollback ALTER TABLE QA_APPLICATION DROP CONSTRAINT CK_QA_APPLICATION_VISIBLE;
+
+--changeset oneview:060-qa-settings-grafana dbms:oracle,h2
+ALTER TABLE QA_SETTINGS ADD (
+    DASHBOARD_URL               VARCHAR2(1000),
+    DASHBOARD_VARIABLE          VARCHAR2(100)
+);
+--rollback ALTER TABLE QA_SETTINGS DROP (DASHBOARD_URL, DASHBOARD_VARIABLE);
+
+--changeset oneview:060-qa-department dbms:oracle,h2
+CREATE TABLE QA_DEPARTMENT (
+    DEPARTMENT_ID               NUMBER(19)      NOT NULL,
+    LINE_OF_BUSINESS            VARCHAR2(200),
+    CREATED_AT                  TIMESTAMP       NOT NULL,
+    UPDATED_AT                  TIMESTAMP       NOT NULL,
+    VERSION                     NUMBER(19)      DEFAULT 0 NOT NULL,
+    CONSTRAINT PK_QA_DEPARTMENT PRIMARY KEY (DEPARTMENT_ID),
+    CONSTRAINT FK_QA_DEPARTMENT_DEPARTMENT FOREIGN KEY (DEPARTMENT_ID) REFERENCES DSO_DEPARTMENT (ID) ON DELETE CASCADE
+);
+--rollback DROP TABLE QA_DEPARTMENT;
+
+--changeset oneview:060-qa-panel dbms:oracle,h2
+CREATE TABLE QA_PANEL (
+    CHART                       VARCHAR2(60)    NOT NULL,
+    PANEL_ID                    NUMBER(10)      NOT NULL,
+    DASHBOARD_URL               VARCHAR2(1000),
+    CREATED_AT                  TIMESTAMP       NOT NULL,
+    UPDATED_AT                  TIMESTAMP       NOT NULL,
+    VERSION                     NUMBER(19)      DEFAULT 0 NOT NULL,
+    CONSTRAINT PK_QA_PANEL PRIMARY KEY (CHART),
+    CONSTRAINT CK_QA_PANEL_ID CHECK (PANEL_ID > 0)
+);
+--rollback DROP TABLE QA_PANEL;

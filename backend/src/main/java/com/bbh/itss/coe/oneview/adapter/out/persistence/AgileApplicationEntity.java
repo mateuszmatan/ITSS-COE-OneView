@@ -20,13 +20,14 @@ public class AgileApplicationEntity extends ProductOwnedEntity {
     @Enumerated(STRING)
     private AgileFramework framework;
     private String coach;
+    private String coachEmail;
 
     AgileApplicationEntity(long productId) {
         super(productId);
     }
 
     AgileProfile toDomain() {
-        return new AgileProfile(getId(), enabled, teamName, framework, coach, version(), updatedAt());
+        return new AgileProfile(getId(), enabled, teamName, framework, coach, coachEmail, version(), updatedAt());
     }
 
     void apply(AgileProfile profile) {
@@ -34,5 +35,6 @@ public class AgileApplicationEntity extends ProductOwnedEntity {
         teamName = profile.teamName();
         framework = profile.framework();
         coach = profile.coach();
+        coachEmail = profile.coachEmail();
     }
 }

@@ -29,6 +29,17 @@ class SinglePageAppForwardingSpec extends Specification {
         path << ['/pipelines', '/pipelines/7', '/admin', '/admin/products/12/edit']
     }
 
+    def "the questionnaire of Agile COE at #path is served by the Angular index page"() {
+        given:
+        def agile = mvcWithPages('agile')
+
+        expect:
+        agile.perform(get(path)).andReturn().response.forwardedUrl == '/index.html'
+
+        where:
+        path << ['/agile', '/agile/questionnaire', '/agile/questionnaire/k3J9xQ2mZpL7vR4tN8wY1aB5cD6eF0gH-_iJkLmNoPq']
+    }
+
     def "#path is left to the API, the static resources and the pages of the other application"() {
         expect:
         mvc.perform(get(path)).andReturn().response.status == 404

@@ -69,9 +69,15 @@
   color: var(--ov-navy);
 }
 
+button.name {
+  font-size: inherit;
+  text-align: left;
+}
+
 .code {
   margin-left: 6px;
   font-size: 11.5px;
+  white-space: nowrap;
 }
 
 .actions {
@@ -79,4 +85,57 @@
   justify-content: flex-end;
   width: 100%;
   white-space: nowrap;
+}
+
+.grafana .form-fields {
+  max-width: 1000px;
+  padding: 6px 12px 12px;
+}
+
+.category .list-header {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ov-border);
+}
+
+.chart {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 120px minmax(0, 2fr);
+  gap: 2px 12px;
+  align-items: start;
+  padding: 8px 12px;
+  border-top: 1px solid var(--ov-border);
+
+  &:first-of-type {
+    border-top: 0;
+  }
+}
+
+.chart-title {
+  margin: 20px 0 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ov-navy);
+}
+
+.fate {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  color: var(--ov-muted);
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .grafana .form-fields > * {
+    grid-column: 1 / -1;
+  }
+
+  .chart {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+
+  .chart-title {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
 }

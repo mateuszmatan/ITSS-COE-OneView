@@ -1,17 +1,16 @@
 package com.bbh.itss.coe.oneview.frontend.support
 
 import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
 import java.util.concurrent.CopyOnWriteArrayList
 
 import static com.bbh.itss.coe.oneview.frontend.support.StubResponse.html
 import static com.bbh.itss.coe.oneview.frontend.support.StubResponse.json
 import static com.bbh.itss.coe.oneview.frontend.support.StubResponse.problem
 import static com.bbh.itss.coe.oneview.frontend.support.StubResponse.yaml
-import static java.math.RoundingMode.HALF_UP
 
 class OneViewStubApi extends StubApi {
+
+    AgileStub agile
 
     static final String REPORT_HTML = '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Pipeline report</title></head><body><p>No report has been uploaded for this pipeline yet.</p></body></html>'
 
@@ -144,71 +143,146 @@ class OneViewStubApi extends StubApi {
             if (sent.version != application.version) {
                 return problem(409, 'Conflict', "${application.name} was changed by someone else")
             }
-            application.putAll(sent.subMap(['enabled', 'qaLead', 'sonarProjectKey', 'defectProjectKey', 'dashboardUrl', 'targets']))
+            application.putAll(sent.subMap(['enabled', 'visible', 'qaLead', 'sonarProjectKey', 'defectProjectKey', 'dashboardUrl', 'targets']))
             application.putAll(effectiveTargets: effectiveTargets(application.targets as Map, defaults.targets as Map),
-                    version: nextVersion(application.version), updatedAt: now())
+                    setUp: true, version: nextVersion(application.version), updatedAt: now())
             json(application)
+        }
+        def assigned = [:] as Map<Object, Map>
+        applications.findAll { it.lineOfBusiness }.each { assigned[it.departmentId] = [lineOfBusiness: it.lineOfBusiness, version: 0] }
+        installQualityDashboards(applications, assigned)
+        installQualityAdministration(applications, defaults, assigned)
+    }
+
+    void installQualityDashboards(List<Map> applications, Map<Object, Map> assigned) {
+        def metrics = fixture('qa-metrics.json') as Map
+        def counted = { Map application -> application.enabled && application.visible != false }
+        def totalsOf = { int count -> qualityTotals(metrics.totals as Map, count) }
+        def rangeOf = { RecordedRequest request -> request.params().range ?: '30d' }
+        get('/api/qa/summary') { RecordedRequest request ->
+            def departmentId = request.params().departmentId as Integer
+            def productId = request.params().productId as Integer
+            if (productId == null && departmentId != null && !departments.any { it.id == departmentId }) {
+                return problem(404, 'Not found', "Business service $departmentId does not exist")
+            }
+            def scoped = applications.findAll {
+                productId != null ? it.productId == productId : (departmentId == null || it.departmentId == departmentId)
+            }
+            def shown = scoped.findAll { it.visible != false }
+            def taking = shown.findAll(counted)
+            def totals = totalsOf(taking.size())
+            json([source            : 'SAMPLE', applications: taking.size(), notSetUp: shown.size() - taking.size(),
+                  automationCoverage: totals.automationCoverage, openDefects: totals.openDefects, status: totals.status])
+        }
+        get('/api/qa/dashboard') { RecordedRequest request ->
+            def lineOfBusiness = request.params().lineOfBusiness
+            def taking = applications.findAll(counted).findAll { !lineOfBusiness || it.lineOfBusiness == lineOfBusiness }
+            def services = departments.sort(false) { (it.name as String).toLowerCase() }.collect { Map department ->
+                [departmentId: department.id, name: department.name, lineOfBusiness: assigned[department.id]?.lineOfBusiness]
+            }
+            def rows = services.findAll { !lineOfBusiness || it.lineOfBusiness == lineOfBusiness }.collect { Map service ->
+                service + [totals: totalsOf(taking.count { it.departmentId == service.departmentId } as int)]
+            }
+            def unassigned = taking.count { it.departmentId == null } as int
+            if (unassigned) {
+                rows << [departmentId: null, name: 'No business service', lineOfBusiness: null, totals: totalsOf(unassigned)]
+            }
+            json([range          : rangeOf(request), source: 'SAMPLE',
+                  linesOfBusiness: services.collect { it.lineOfBusiness }.findAll().unique().sort(),
+                  totals         : totalsOf(taking.size()), trend: taking ? metrics.trend : [], businessServices: rows])
+        }
+        get('/api/qa/dashboard/business-services/(\\d+)') { RecordedRequest request, List<String> ids ->
+            def department = departments.find { it.id == ids[0] as int }
+            if (!department) {
+                return problem(404, 'Not found', "Business service ${ids[0]} does not exist")
+            }
+            def members = applications.findAll { it.departmentId == department.id }
+            def taking = members.findAll(counted)
+            json([range          : rangeOf(request), source: 'SAMPLE',
+                  businessService: [departmentId: department.id, name: department.name, lineOfBusiness: members ? members[0].lineOfBusiness : null],
+                  totals         : totalsOf(taking.size()), trend: taking ? metrics.trend : [],
+                  applications   : taking.collect { it.subMap(['productId', 'name', 'code', 'apolloId']) + [totals: totalsOf(1)] }])
+        }
+        get('/api/qa/dashboard/applications/(\\d+)') { RecordedRequest request, List<String> ids ->
+            def application = applications.find { it.productId == ids[0] as int }
+            if (!application) {
+                return problem(404, 'Not found', "Product ${ids[0]} does not exist")
+            }
+            if (application.visible == false) {
+                return problem(404, 'Not found', "${application.name} is not shown in QM Metrics")
+            }
+            def taking = application.enabled as boolean
+            def targets = application.effectiveTargets as Map
+            json([range            : rangeOf(request), source: 'SAMPLE',
+                  application      : application.subMap(['productId', 'name', 'code', 'apolloId', 'departmentId', 'departmentName',
+                                                         'lineOfBusiness', 'qaLead', 'enabled']),
+                  totals           : totalsOf(taking ? 1 : 0), trend: taking ? metrics.trend : [],
+                  defectsBySeverity: (metrics.defectsBySeverity as List<Map>).collect { taking ? it : it + [count: 0] },
+                  targets          : [coverageTarget    : targets.coveragePercent, passRateTarget: targets.passRatePercent,
+                                      maxCriticalDefects: targets.maxCriticalDefects],
+                  panels           : metrics.panels])
+        }
+    }
+
+    void installQualityAdministration(List<Map> applications, Map defaults, Map<Object, Map> assigned) {
+        def businessService = { Map department ->
+            def own = assigned[department.id] ?: [lineOfBusiness: null, version: null]
+            [departmentId    : department.id, name: department.name, lineOfBusiness: own.lineOfBusiness,
+             applicationCount: applications.count { it.departmentId == department.id }, version: own.version]
+        }
+        get('/api/qa/business-services') {
+            json(departments.sort(false) { (it.name as String).toLowerCase() }.collect(businessService))
+        }
+        on('PUT', '/api/qa/business-services/(\\d+)') { RecordedRequest request, List<String> ids ->
+            def department = departments.find { it.id == ids[0] as int }
+            if (!department) {
+                return problem(404, 'Not found', "Business service ${ids[0]} does not exist")
+            }
+            def sent = request.json() as Map
+            def current = businessService(department)
+            if (sent.version != current.version) {
+                return problem(409, 'Conflict', "The line of business of ${department.name} was changed by someone else")
+            }
+            assigned[department.id] = [lineOfBusiness: sent.lineOfBusiness, version: nextVersion(current.version)]
+            applications.findAll { it.departmentId == department.id }.each { it.lineOfBusiness = sent.lineOfBusiness }
+            json(businessService(department))
+        }
+        def grafana = [dashboardUrl: null, variable: null,
+                       panels      : (fixture('qa-metrics.json').panels as List<Map>).collect {
+                           it.subMap(['chart', 'category', 'title']) + [panelId: null, dashboardUrl: null]
+                       }]
+        get('/api/qa/grafana') { json(grafana + [version: defaults.version]) }
+        on('PUT', '/api/qa/grafana') { RecordedRequest request ->
+            def sent = request.json() as Map
+            if (sent.version != defaults.version) {
+                return problem(409, 'Conflict', 'The Grafana panels were changed by someone else')
+            }
+            grafana.putAll(dashboardUrl: sent.dashboardUrl, variable: sent.variable)
+            (sent.panels as List<Map>).each { Map panel ->
+                def mapping = (grafana.panels as List<Map>).find { it.chart == panel.chart }
+                mapping?.putAll(panelId: panel.panelId, dashboardUrl: panel.panelId == null ? null : panel.dashboardUrl)
+            }
+            defaults.putAll(version: nextVersion(defaults.version), updatedAt: now())
+            json(grafana + [version: defaults.version])
+        }
+        on('PUT', '/api/products/(\\d+)/apollo-id') { RecordedRequest request, List<String> ids ->
+            def application = applications.find { it.productId == ids[0] as int }
+            if (!application) {
+                return problem(404, 'Not found', "Product ${ids[0]} does not exist")
+            }
+            def apolloId = (request.json().apolloId as String)?.trim() ?: null
+            def other = apolloId ? applications.find { it.productId != application.productId && it.apolloId == apolloId } : null
+            if (other) {
+                return problem(409, 'Conflict', "Apollo ID $apolloId is already used by ${other.name}")
+            }
+            application.apolloId = apolloId
+            json([productId: application.productId, apolloId: apolloId])
         }
     }
 
     void installAgile() {
-        def applications = new CopyOnWriteArrayList<Map>(fixture('agile-applications.json') as List<Map>)
-        long nextAssessmentId = 100
-        def application = { String id -> applications.find { it.productId == id as int } }
-        get('/api/agile/model') { json(fixture('agile-model.json')) }
-        get('/api/agile/applications') { json(applications) }
-        get('/api/agile/applications/(\\d+)') { RecordedRequest request, List<String> ids ->
-            application(ids[0]) ? json(application(ids[0])) : problem(404, 'Not found', "Product ${ids[0]} does not exist")
-        }
-        on('PUT', '/api/agile/applications/(\\d+)') { RecordedRequest request, List<String> ids ->
-            def team = application(ids[0])
-            if (!team) {
-                return problem(404, 'Not found', "Product ${ids[0]} does not exist")
-            }
-            def sent = request.json() as Map
-            if (sent.version != team.version) {
-                return problem(409, 'Conflict', "The team of ${team.name} was changed by someone else")
-            }
-            team.putAll(sent.subMap(['enabled', 'teamName', 'framework', 'coach']))
-            team.putAll(version: nextVersion(team.version), updatedAt: now())
-            json(team)
-        }
-        on('POST', '/api/agile/applications/(\\d+)/assessments') { RecordedRequest request, List<String> ids ->
-            def team = application(ids[0])
-            if (!team) {
-                return problem(404, 'Not found', "Product ${ids[0]} does not exist")
-            }
-            if (!team.enabled) {
-                return problem(409, 'Conflict', (team.version == null ? "Set up the team of ${team.name} first"
-                        : "Edit the team of ${team.name} and tick Takes part first") +
-                        ': only a team that takes part is assessed.')
-            }
-            def sent = request.json() as Map
-            if (sent.assessedOn && LocalDate.parse(sent.assessedOn as String).isAfter(LocalDate.now(ZoneOffset.ofHours(14)))) {
-                return problem(400, 'Validation failed', 'The request has invalid fields',
-                        [errors: [[field: 'assessedOn', message: 'must not be in the future']]])
-            }
-            def levels = sent.levels as Map<String, Integer>
-            def assessment = [id          : nextAssessmentId++, productId: team.productId, assessedOn: sent.assessedOn,
-                              assessor    : sent.assessor, levels: levels,
-                              overallLevel: (levels.values().sum() as BigDecimal).divide(levels.size() as BigDecimal, 1, HALF_UP),
-                              notes       : sent.notes]
-            team.assessments = (([assessment] + (team.assessments as List<Map>)) as List<Map>)
-                    .sort { Map a, Map b -> (b.assessedOn as String) <=> (a.assessedOn as String) ?: (b.id as long) <=> (a.id as long) }
-            json(assessment, 201)
-        }
-        get('/api/agile/assessments/(\\d+)') { RecordedRequest request, List<String> ids ->
-            def assessment = applications.collectMany { it.assessments as List<Map> }.find { it.id == ids[0] as long }
-            assessment ? json(assessment) : problem(404, 'Not found', "Assessment ${ids[0]} does not exist")
-        }
-        on('DELETE', '/api/agile/assessments/(\\d+)') { RecordedRequest request, List<String> ids ->
-            def team = applications.find { (it.assessments as List<Map>).any { it.id == ids[0] as long } }
-            if (!team) {
-                return problem(404, 'Not found', "Assessment ${ids[0]} does not exist")
-            }
-            team.assessments = (team.assessments as List<Map>).findAll { it.id != ids[0] as long }
-            StubResponse.empty()
-        }
+        agile = new AgileStub(this)
+        agile.install()
     }
 
     static StubResponse pullRequestDecorations(String id, Map<String, String> params) {
@@ -234,6 +308,16 @@ class OneViewStubApi extends StubApi {
         }
         overview + [applications: applications, departments: departments, totalApplications: applications.size(),
                     totalDepartments: departments.size()]
+    }
+
+    static Map qualityTotals(Map sample, int count) {
+        if (count == 0) {
+            return sample.collectEntries { key, value -> [(key): value instanceof Number ? 0 : null] } +
+                    [passRate: null, automationCoverage: null, status: 'NO_DATA']
+        }
+        sample.collectEntries { key, value ->
+            [(key): value instanceof Number && !(key in ['passRate', 'automationCoverage']) ? value * count : value]
+        }
     }
 
     static Map effectiveTargets(Map own, Map bbh) {

@@ -59,7 +59,11 @@ class GuiServer implements AutoCloseable {
             def path = exchange.requestURI.rawPath
             if (path.startsWith('/api/')) {
                 def body = exchange.requestBody.getText(UTF_8.name())
-                def response = api.handle(exchange.requestMethod, path, exchange.requestURI.rawQuery, body)
+                def headers = exchange.requestHeaders.collectEntries { name, values -> [(name.toLowerCase()): values ? values[0] : ''] } as Map<String, String>
+                def response = api.handle(exchange.requestMethod, path, exchange.requestURI.rawQuery, body, headers)
+                if (response.disposition) {
+                    exchange.responseHeaders.set('Content-Disposition', response.disposition)
+                }
                 send(exchange, response.status, response.contentType, response.body.getBytes(UTF_8))
             } else {
                 def file = resolve(path)

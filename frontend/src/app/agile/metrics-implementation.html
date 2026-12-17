@@ -1,0 +1,271 @@
+@if (readOnly(); as note) {
+  <div class="banner info read-only" role="note">
+    <span class="banner-text">{{ note }}</span>
+  </div>
+}
+
+<div class="columns" [formGroup]="form">
+  <section class="box details" [attr.aria-labelledby]="ids + '-details'">
+    <h3 [id]="ids + '-details'">Status</h3>
+    <ov-toggle-group
+      class="status-choice"
+      formControlName="status"
+      [attr.aria-labelledby]="ids + '-details'"
+    >
+      @for (status of statuses; track status) {
+        <button [ovToggle]="status">{{ statusLabel(status) }}</button>
+      }
+    </ov-toggle-group>
+    <div class="form-fields">
+      <ov-form-field
+        class="span-6"
+        help="The person or role who keeps the metric up to date for the team, for example the scrum master."
+      >
+        <ov-label>Owner</ov-label>
+        <input ovInput formControlName="owner" placeholder="Scrum master" />
+        <ov-error>{{ errorText(form.controls.owner) }}</ov-error>
+      </ov-form-field>
+      <ov-form-field
+        class="span-6"
+        help="The day from which the team measures the metric. Choosing Implemented fills in today when the day is empty."
+      >
+        <ov-label>Implemented since</ov-label>
+        <input ovInput type="date" formControlName="implementedSince" />
+        <ov-error>{{ errorText(form.controls.implementedSince) }}</ov-error>
+      </ov-form-field>
+      <ov-form-field
+        class="span-12"
+        help="How the team measures the metric: definitions, agreements and where the figures come from."
+      >
+        <ov-label>Notes</ov-label>
+        <textarea ovInput rows="3" formControlName="notes"></textarea>
+        <ov-hint>Optional, at most {{ limits.notes }} characters</ov-hint>
+        <ov-error>{{ errorText(form.controls.notes) }}</ov-error>
+      </ov-form-field>
+    </div>
+  </section>
+
+  <section class="box evidence-box" [attr.aria-labelledby]="ids + '-evidence'">
+    <h3 [id]="ids + '-evidence'">Evidence</h3>
+    @for (item of evidence(); track $index; let index = $index) {
+      <div class="evidence-row">
+        <ov-agile-metric-evidence [evidence]="item" />
+        @if (canPreview(item)) {
+          <button
+            type="button"
+            class="text-link preview"
+            [attr.aria-expanded]="previewed() === index"
+            [attr.aria-label]="
+              (previewed() === index ? 'Hide the preview of ' : 'Preview ') + evidenceText(item)
+            "
+            (click)="togglePreview(index)"
+          >
+            {{ previewed() === index ? 'Hide preview' : 'Preview' }}
+          </button>
+        }
+        @if (!blocked()) {
+          <button
+            type="button"
+            class="text-link danger remove"
+            [attr.aria-label]="'Remove the evidence ' + evidenceText(item)"
+            (click)="removeEvidence(index)"
+          >
+            Remove
+          </button>
+        }
+      </div>
+      @if (previewed() === index) {
+        <ov-agile-metric-preview [evidence]="item" (closed)="previewed.set(null)" />
+      }
+    } @empty {
+      <p class="empty-text no-evidence">
+        No evidence yet. Link the place where the metric is visible: a dashboard, a Jira filter or
+        report, a Confluence page or a workbook.
+      </p>
+    }
+    @if (!blocked()) {
+      <div class="form-fields link-fields" [formGroup]="link">
+        <ov-form-field
+          class="span-5"
+          help="A short name for the link, for example Lead time report. Without one the address is shown."
+        >
+          <ov-label>Label</ov-label>
+          <input
+            ovInput
+            formControlName="label"
+            placeholder="Lead time report"
+            (keydown.enter)="addEvidence($event)"
+          />
+          <ov-error>{{ errorText(link.controls.label) }}</ov-error>
+        </ov-form-field>
+        <ov-form-field
+          class="span-7"
+          help="The http or https address of the dashboard, report, filter or page that shows the metric."
+        >
+          <ov-label>Address</ov-label>
+          <input
+            ovInput
+            type="url"
+            formControlName="url"
+            placeholder="https://"
+            (keydown.enter)="addEvidence($event)"
+          />
+          <ov-error>{{ errorText(link.controls.url, urlError) }}</ov-error>
+        </ov-form-field>
+      </div>
+      <div class="link-actions">
+        <button type="button" class="btn btn-outline-primary add-evidence" (click)="addEvidence()">
+          Link evidence
+        </button>
+        <span class="hint">
+          Grafana, Power BI and SharePoint Excel, Word and PowerPoint links can be previewed here.
+        </span>
+      </div>
+    }
+  </section>
+</div>
+
+<section class="box value-box" [attr.aria-labelledby]="ids + '-value'" [formGroup]="form">
+  <header class="value-header">
+    <h3 [id]="ids + '-value'">Current value and trend</h3>
+    @if (latest(); as last) {
+      <p class="current">
+        <strong class="current-value">{{ valueText(last.value) }}</strong
+        >&ngsp;<span class="muted current-date">on {{ day(last.date) }}</span>
+        @if (change(); as moved) {
+          &ngsp;<span
+            class="change"
+            [class]="moved.tone"
+            title="Change since the measurement before"
+            >{{ changeText(moved.delta) }}</span
+          >
+        }
+      </p>
+    }
+  </header>
+  <p class="hint by-hand">{{ byHand }}</p>
+  <div class="form-fields">
+    <ov-form-field
+      class="span-4"
+      help="The unit of the values, for example days, % or items per week."
+    >
+      <ov-label>Unit</ov-label>
+      <input ovInput formControlName="unit" placeholder="days" />
+      <ov-error>{{ errorText(form.controls.unit) }}</ov-error>
+    </ov-form-field>
+    <ov-form-field
+      class="span-4"
+      help="The value the team aims for. The chart draws it as a line. Leave it empty when there is no target."
+    >
+      <ov-label>Target</ov-label>
+      <input ovInput type="number" step="any" formControlName="target" />
+      <ov-hint>Optional</ov-hint>
+      <ov-error>{{ errorText(form.controls.target) }}</ov-error>
+    </ov-form-field>
+    <ov-form-field
+      class="span-4"
+      help="Whether a lower or a higher value is the better one. It decides whether a change since the measurement before shows as good or bad."
+    >
+      <ov-label>Better when</ov-label>
+      <select ovInput formControlName="betterWhen">
+        <option [ngValue]="null">Not set</option>
+        @for (choice of betterChoices; track choice.value) {
+          <option [ngValue]="choice.value">{{ choice.label }}</option>
+        }
+      </select>
+    </ov-form-field>
+  </div>
+  <ov-agile-metric-chart
+    [measurements]="measurements()"
+    [target]="target()"
+    [unit]="unit()"
+    [caption]="'Measurements of ' + metric().title"
+    [empty]="blocked() ? 'No measurements yet.' : 'No measurements yet. Add the first one below.'"
+  />
+  @if (target() !== null && better()) {
+    <p class="hint target-note">Target {{ valueText(target()) }}, {{ better().toLowerCase() }}.</p>
+  }
+
+  <h4>Measurements</h4>
+  @if (recent().length) {
+    <table
+      class="plain measurements"
+      [attr.aria-label]="'Latest measurements of ' + metric().title"
+    >
+      <thead>
+        <tr>
+          <th scope="col">Date</th>
+          <th scope="col" class="number">Value</th>
+          @if (!blocked()) {
+            <th scope="col"><span class="visually-hidden">Delete</span></th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (measurement of recent(); track measurement.date) {
+          <tr class="measurement">
+            <td class="nowrap">{{ day(measurement.date) }}</td>
+            <td class="number">{{ valueText(measurement.value) }}</td>
+            @if (!blocked()) {
+              <td class="number">
+                <button
+                  type="button"
+                  class="text-link danger delete"
+                  [attr.aria-label]="'Delete the measurement of ' + day(measurement.date)"
+                  [disabled]="measuring()"
+                  (click)="deleteMeasurement(measurement.date)"
+                >
+                  Delete
+                </button>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (older(); as more) {
+      <p class="hint older">{{ more }}</p>
+    }
+  } @else {
+    <p class="empty-text no-measurements">No measurements yet.</p>
+  }
+</section>
+
+@if (!blocked()) {
+  <form class="add-measurement" [formGroup]="point" (ngSubmit)="addMeasurement()" novalidate>
+    <div class="form-fields">
+      <ov-form-field class="span-4" help="The day the value was measured.">
+        <ov-label>Measured on</ov-label>
+        <input ovInput type="date" formControlName="date" />
+        <ov-error>{{ pointError('date') }}</ov-error>
+      </ov-form-field>
+      <ov-form-field class="span-4" help="The measured value, in the unit of the metric.">
+        <ov-label>Value</ov-label>
+        <input ovInput type="number" step="any" formControlName="value" />
+        <ov-error>{{ pointError('value') }}</ov-error>
+      </ov-form-field>
+      <div class="span-4 add-cell">
+        <button type="submit" class="btn btn-outline-primary add" [disabled]="measuring()">
+          Add measurement
+        </button>
+      </div>
+    </div>
+    <p class="hint">{{ atOnce }}</p>
+    @if (measureNote(); as note) {
+      <p class="measure-note" role="status">{{ note }}</p>
+    }
+    @if (measureError(); as message) {
+      <div class="banner danger measure-error" role="alert">{{ message }}</div>
+    }
+  </form>
+
+  <div class="panel-save">
+    <span class="save-state" role="status">{{ dirty() ? 'Unsaved changes' : '' }}</span>
+    @if (error(); as message) {
+      <div class="banner danger save-error" role="alert">{{ message }}</div>
+    }
+    <button type="button" class="btn btn-primary save" [disabled]="saving()" (click)="save()">
+      Save changes
+    </button>
+  </div>
+}

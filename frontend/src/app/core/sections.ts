@@ -45,7 +45,7 @@ export const ADMIN: OneViewSection = {
   label: 'Admin',
   heading: 'OneView Admin',
   description:
-    'Set up OneView for everyone: business services and their applications, what a new DevSecOps service gets and the settings every pipeline shares, the quality targets of the QM Metric Tool and the agile teams and their assessments.',
+    'Set up OneView for everyone: business services and their applications, what a new DevSecOps service gets and the settings every pipeline shares, the applications and quality targets of QM Metrics and the teams and assessments of Agile COE.',
 };
 
 export const SECTIONS: readonly OneViewSection[] = [
@@ -57,20 +57,26 @@ export const SECTIONS: readonly OneViewSection[] = [
 
 export const TOOLS: readonly OneViewSection[] = [ACTION_HISTORY, ADMIN];
 
-export const QA_METRICS: OneViewSection = {
+export interface AreaSection extends OneViewSection {
+  subtitle: string;
+}
+
+export const QA_METRICS: AreaSection = {
   path: '/qa',
-  label: 'QM Metric Tool',
-  heading: 'QM Metric Tool',
+  label: 'QM Metrics',
+  heading: 'QM Metrics',
+  subtitle: 'Quality Management Overview',
   description:
-    'Quality assurance of every application: the quality targets it works to, who leads its quality, and where its test results, code quality and defects are, with their trends in Grafana from InfluxDB.',
+    'Testing and quality in one place: test executions, test automation, manual testing, defects and the manual hours saved by automation, for all business services, one business service or one application, with the charts of Grafana.',
 };
 
-export const AGILE_MATURITY: OneViewSection = {
+export const AGILE_MATURITY: AreaSection = {
   path: '/agile',
-  label: 'Agile Assessment & Adoption',
-  heading: 'Agile Assessment & Adoption',
+  label: 'Agile COE',
+  heading: 'Agile COE',
+  subtitle: 'Agile Maturity Overview',
   description:
-    'How mature the agile way of working of every application team and business service is, dimension by dimension, and how it changes from one assessment to the next.',
+    'The agile maturity of every team: its maturity assessments, how far they are and what they show, for all of BBH, one department or one product.',
 };
 
 export const LANDING: OneViewSection = {
@@ -78,7 +84,7 @@ export const LANDING: OneViewSection = {
   label: 'Main Landing Page',
   heading: 'ITSS COE OneView',
   description:
-    'One view of the ITSS COE tools at BBH. Choose where you want to go: DevSecOps, the QM Metric Tool or Agile Assessment & Adoption.',
+    'One view of the ITSS COE tools at BBH. Choose where you want to go: DevSecOps, QM Metrics or Agile COE.',
 };
 
 export const DEVSECOPS: OneViewArea = {
@@ -141,9 +147,47 @@ export const ADMIN_QA: OneViewTab = {
   label: 'Applications and targets',
   group: QA.label,
 };
+export const ADMIN_QA_APPLICATIONS: OneViewTab = {
+  ...ADMIN_QA,
+  path: `${ADMIN_QA.path}/applications`,
+};
+export const ADMIN_QA_BUSINESS_SERVICES: OneViewTab = {
+  path: `${ADMIN_QA.path}/business-services`,
+  label: 'Business services',
+  group: QA.label,
+};
+export const ADMIN_QA_GRAFANA: OneViewTab = {
+  path: `${ADMIN_QA.path}/grafana`,
+  label: 'Grafana panels',
+  group: QA.label,
+};
 export const ADMIN_AGILE: OneViewTab = {
   path: '/admin/agile',
-  label: 'Teams and assessments',
+  label: 'Teams',
+  group: AGILE.label,
+};
+export const ADMIN_AGILE_TEAMS: OneViewTab = {
+  ...ADMIN_AGILE,
+  path: `${ADMIN_AGILE.path}/teams`,
+};
+export const ADMIN_AGILE_DEPARTMENTS: OneViewTab = {
+  path: `${ADMIN_AGILE.path}/departments`,
+  label: 'Departments',
+  group: AGILE.label,
+};
+export const ADMIN_AGILE_QUESTIONNAIRE: OneViewTab = {
+  path: `${ADMIN_AGILE.path}/questionnaire`,
+  label: 'Questionnaire',
+  group: AGILE.label,
+};
+export const ADMIN_AGILE_ROLES: OneViewTab = {
+  path: `${ADMIN_AGILE.path}/roles`,
+  label: 'Roles and permissions',
+  group: AGILE.label,
+};
+export const ADMIN_AGILE_SETTINGS: OneViewTab = {
+  path: `${ADMIN_AGILE.path}/settings`,
+  label: 'Settings',
   group: AGILE.label,
 };
 
@@ -156,8 +200,14 @@ export const ONEVIEW_ADMIN: AdminArea = {
     ADMIN_SETTINGS,
     ADMIN_BITBUCKET,
     ADMIN_JENKINS,
-    ADMIN_QA,
-    ADMIN_AGILE,
+    ADMIN_QA_APPLICATIONS,
+    ADMIN_QA_BUSINESS_SERVICES,
+    ADMIN_QA_GRAFANA,
+    ADMIN_AGILE_TEAMS,
+    ADMIN_AGILE_DEPARTMENTS,
+    ADMIN_AGILE_QUESTIONNAIRE,
+    ADMIN_AGILE_ROLES,
+    ADMIN_AGILE_SETTINGS,
   ],
 };
 

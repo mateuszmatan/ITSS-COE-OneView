@@ -87,8 +87,8 @@ abstract class StubApi {
         this
     }
 
-    StubResponse handle(String method, String path, String query, String body) {
-        def request = new RecordedRequest(method, path, query, body)
+    StubResponse handle(String method, String path, String query, String body, Map<String, String> headers = [:]) {
+        def request = new RecordedRequest(method, path, query, body, headers)
         recorded << request
         for (route in routes) {
             def matcher = route.match(method, path)

@@ -1,0 +1,163 @@
+@let d = dashboard();
+@if (readOnly(); as note) {
+  <div class="banner info read-only" role="note">
+    <span class="banner-text">{{ note }}</span>
+  </div>
+}
+
+@if (catalogueResource.error(); as failure) {
+  <ov-load-error what="The metrics catalogue" [error]="failure" (retry)="reload()" />
+} @else if (usesResource.error(); as failure) {
+  <ov-load-error [what]="'The metrics of ' + d.product.name" [error]="failure" (retry)="reload()" />
+} @else if (ready()) {
+  @let c = catalogue()!;
+  @if (usesResource.isLoading()) {
+    <ov-loading />
+  }
+  <section class="card summary">
+    <header class="card-header">
+      <h2>Metrics implementation</h2>
+      <div class="group-by">
+        <span class="group-label" id="ov-agile-metrics-group-by">Group by</span>
+        <ov-toggle-group
+          aria-labelledby="ov-agile-metrics-group-by"
+          [value]="grouping()"
+          (valueChange)="groupBy($any($event))"
+        >
+          @for (choice of groupings; track choice.key) {
+            <button [ovToggle]="choice.key">{{ choice.label }}</button>
+          }
+        </ov-toggle-group>
+      </div>
+    </header>
+    <p class="summary-text">{{ summary() }}</p>
+    <p class="section-help">
+      A metric can belong to several groups. Choose a group to show only its metrics in the
+      catalogue below.
+    </p>
+    <div class="tiles" role="group" aria-label="Groups of metrics">
+      @for (tile of tiles(); track tile.group.key) {
+        <button
+          type="button"
+          class="tile"
+          [class.chosen]="chosen(tile.group)"
+          [attr.aria-pressed]="chosen(tile.group)"
+          (click)="pick(tile.group)"
+        >
+          <span class="tile-name">{{ tile.group.name }}</span>
+          <span class="tile-question">{{ tile.group.question }}</span>
+          <span class="tile-figure"
+            ><strong>{{ tile.implemented }}%</strong>&ngsp;<span>implemented</span></span
+          >
+          <span class="share" aria-hidden="true">
+            <i class="implemented" [style.width.%]="tile.implemented"></i>
+            <i class="planned" [style.width.%]="tile.planned"></i>
+          </span>
+          <span class="tile-counts">{{ tile.text }}</span>
+        </button>
+      }
+    </div>
+    <div class="legend">
+      <span><i class="swatch success"></i>Implemented</span>
+      <span><i class="swatch unstable"></i>Planned / in progress</span>
+      <span><i class="swatch none"></i>Not implemented</span>
+    </div>
+  </section>
+
+  <section class="card in-use">
+    <header class="card-header">
+      <h2>Metrics in use</h2>
+      <span class="muted">{{ rows().length }} of {{ c.metrics.length }}</span>
+    </header>
+    @if (rows().length) {
+      <div class="table-scroll">
+        <table class="plain" [attr.aria-label]="'Metrics in use by ' + d.product.name">
+          <thead>
+            <tr>
+              <th scope="col">Metric</th>
+              <th scope="col">Status</th>
+              <th scope="col">Evidence</th>
+              <th scope="col">Current value</th>
+              <th scope="col">Target</th>
+              <th scope="col">Trend</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.metric.code) {
+              <tr class="metric-row">
+                <td class="metric">
+                  <button type="button" class="text-link name" (click)="open(row.metric)">
+                    {{ row.metric.title }}
+                  </button>
+                  <span class="tags">
+                    @for (name of row.perspectives; track name) {
+                      <span class="tag perspective">{{ name }}</span
+                      >&ngsp;
+                    }
+                  </span>
+                </td>
+                <td><ov-agile-metric-status [status]="row.use?.status ?? 'NONE'" /></td>
+                <td class="evidence">
+                  @for (item of row.use?.evidence ?? []; track $index) {
+                    <ov-agile-metric-evidence [evidence]="item" />
+                  } @empty {
+                    <span class="muted">No evidence linked</span>
+                  }
+                </td>
+                <td class="value">
+                  <strong>{{ row.value }}</strong>
+                  @if (row.change; as change) {
+                    &ngsp;<span
+                      class="change"
+                      [class]="change.tone"
+                      title="Change since the measurement before"
+                      >{{ change.text }}</span
+                    >
+                  }
+                  @if (row.measuredOn) {
+                    &ngsp;<span class="detail">on {{ row.measuredOn }}</span>
+                  }
+                </td>
+                <td class="target">
+                  {{ row.target }}
+                  @if (row.better) {
+                    &ngsp;<span class="detail">{{ row.better }}</span>
+                  }
+                </td>
+                <td class="trend">
+                  <ov-agile-metric-spark
+                    [measurements]="measurementsOf(row.use)"
+                    [target]="row.use?.target ?? null"
+                    [width]="110"
+                    [height]="32"
+                    [showEmpty]="true"
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="empty no-metrics">
+        {{ d.product.name }} uses no metric of the catalogue yet. Open a metric in the catalogue
+        below, mark how far the team has implemented it and link the evidence.
+      </p>
+    }
+  </section>
+
+  <section class="card catalogue">
+    <header class="card-header">
+      <h2>Metrics catalogue</h2>
+      <span class="muted source">{{ c.source }}</span>
+    </header>
+    <ov-agile-metrics-catalogue
+      [catalogue]="c"
+      [uses]="uses()"
+      [(group)]="group"
+      (opened)="open($event)"
+    />
+  </section>
+} @else {
+  <ov-loading />
+}

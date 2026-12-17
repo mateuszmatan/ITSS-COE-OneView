@@ -1,0 +1,1152 @@
+{
+ "source": "Agile Community Working Groups - Metrics Catalogue v3",
+ "perspectives": [
+  {
+   "key": "flow",
+   "name": "Flow & Speed",
+   "question": "How smoothly and quickly does work move?"
+  },
+  {
+   "key": "pred",
+   "name": "Predictability",
+   "question": "Do we deliver what we plan?"
+  },
+  {
+   "key": "qual",
+   "name": "Quality & Stability",
+   "question": "Is what we ship solid?"
+  },
+  {
+   "key": "val",
+   "name": "Value & Customer",
+   "question": "Do users get value and actually use it?"
+  },
+  {
+   "key": "team",
+   "name": "Team Efficacy",
+   "question": "Does the team have focus, autonomy and stability?"
+  },
+  {
+   "key": "learn",
+   "name": "Learning & Improvement",
+   "question": "How fast do we learn and improve?"
+  }
+ ],
+ "categories": [
+  {
+   "key": "vd",
+   "name": "Value delivery",
+   "categoryCode": "VD"
+  },
+  {
+   "key": "adapt",
+   "name": "Adaptability & responsiveness to change",
+   "categoryCode": "AR"
+  },
+  {
+   "key": "tem",
+   "name": "Team empowerment",
+   "categoryCode": "TE"
+  },
+  {
+   "key": "ols",
+   "name": "Organizational & leadership support",
+   "categoryCode": "OL"
+  },
+  {
+   "key": "tex",
+   "name": "Technical excellence",
+   "categoryCode": "TX"
+  },
+  {
+   "key": "ci",
+   "name": "Continuous improvements",
+   "categoryCode": "CI"
+  }
+ ],
+ "efficacy": [
+  {
+   "key": "focus",
+   "name": "Focus"
+  },
+  {
+   "key": "autonomy",
+   "name": "Autonomy"
+  },
+  {
+   "key": "stability",
+   "name": "Stability & capacity"
+  },
+  {
+   "key": "engage",
+   "name": "Engagement & collaboration"
+  }
+ ],
+ "families": [
+  {
+   "key": "flow",
+   "name": "Flow metrics",
+   "sections": [
+    {
+     "title": "Why it matters",
+     "html": "<p><br> Flow metrics measure how work moves through a system—from request to delivery—focusing on speed, efficiency, and predictability rather than just output. Common examples include lead time, cycle time, throughput, and work in progress (WIP).</p><p>Flow metrics help teams:</p><ul><li>Identify bottlenecks and delays in the process</li><li>Improve delivery speed and consistency</li><li>Reduce overloading (excess WIP) and context switching</li><li>Make data-driven decisions about capacity and priorities</li><li>Increase predictability, enabling better planning and stakeholder confidence</li></ul>"
+    },
+    {
+     "title": "Intended use",
+     "html": "<p>Continuous improvement: Inspect and adapt workflows based on real data</p><p>Team-level optimization: Balance workload and streamline value delivery</p><p>Leadership insight: Provide objective metrics for forecasting and investment decisions</p>"
+    },
+    {
+     "title": "Prerequisites",
+     "html": "<ul><li>defined process</li><li>rules for calculating the metric, e.g. how to round up the part time of day</li><li>defined start and end dates for work items</li><li>expected completion time for items within the process</li></ul>"
+    },
+    {
+     "title": "Metric category",
+     "html": "<p>Team empowerment</p><p>Continuous improvements</p><p>Technical excellence</p>"
+    }
+   ]
+  },
+  {
+   "key": "usage",
+   "name": "Product Usage Metrics Family",
+   "sections": [
+    {
+     "title": "Why it matters",
+     "html": "<p>Organizations that consistently deliver valuable solutions gain a competitive advantage. Product usage metrics show how, when, and how often customers interact with a product. They help teams understand real user behavior rather than relying on assumptions.</p><p>Tracking product usage enables teams to see:</p><ul><li>where users find value,</li><li>where they struggle or drop off,</li><li>which features drive long-term engagement.</li></ul><p>This makes product usage a foundational input for data driven decisions across product, UX, and business strategy.</p>"
+    },
+    {
+     "title": "Intended use",
+     "html": "<p>Product usage data is essential for every Product Owner and product team. It supports:</p><ul><li>Identifying high‑value features for different user segments.</li><li>Assessing engagement strategies, onboarding flows, and retention loops.</li><li>Understanding product stickiness and long‑term usage patterns.</li><li>Measuring user engagement across cohorts and lifecycle stages.</li><li>Evaluating A/B test outcomes and behavioral changes during product adoption.</li><li>Supporting marketing optimization, especially activation and reengagement.</li><li>Guiding product improvements based on real usage rather than assumptions.</li><li>Decisions making, e.g.: remove unused features, invest in high-stickiness features, optimize marketing or onboarding.</li></ul>"
+    },
+    {
+     "title": "Risks prevention for all product usage metrics",
+     "html": "<ol><li>Avoid Silos: never evaluate single usage metric in isolation. Combine scale (MAU) with quality (Activation &amp; Retention).</li><li>Define Clear Events: explicitly define what constitutes a &quot;session&quot; or &quot;active event&quot; to prevent inflated metrics.</li><li>Focus on Leading Indicators: use drop-offs in activation and feature adoption to predict churn before subscriptions end.</li></ol>"
+    },
+    {
+     "title": "Metric category",
+     "html": "<p>Value delivery</p>"
+    }
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "code": "M01",
+   "title": "Code Review Time",
+   "metricName": "Code Review Time",
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "qual",
+    "team",
+    "learn"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": "engage",
+   "categories": [
+    "tem",
+    "ols"
+   ],
+   "levels": "team product",
+   "description": {
+    "why": "<p>Faster knowledge sharing and higher-quality code. Teams that consistently invest time in code reviews exchange knowledge more effectively and produce higher‑quality code. Both outcomes directly improve the team’s ability to deliver value quickly and sustainably.</p><p>Review duration correlates with review quality. The time spent reviewing a single change set is linked to the depth and effectiveness of the review. <br>Excessively long reviews may indicate overly large change sets or insufficient continuous integration. <br>Very short reviews may signal a superficial approach that limits defect detection and knowledge transfer.</p>",
+    "level": "<p>team</p><p>product</p>",
+    "category": "<ul><li>Organizational and Leadership Support</li><li>Team empowerment</li></ul>",
+    "use": "<p>A Code Review is an evaluation of code performed by someone other than the original author. Its goals are to:</p><ul><li>Share knowledge among developers</li><li>Detect and prevent defects early</li><li>Improve code quality</li><li>Maintain consistent coding standards</li></ul><p>The Code Review Time metric helps teams identify and address several common issues: <br></p><ol><li><b>Suboptimal review duration - </b>Research indicates that an effective review has a clearly defined timebox, long enough to allow for meaningful discussion but short enough to maintain focus.</li><li class=\"nested\">Reviews that are too long lead to fatigue and reduced focus.</li><li class=\"nested\">Reviews that are too short may lack depth.</li><li><b>Areas of the codebase with recurring defects</b> - Frequent issues discovered during review may indicate:</li><li class=\"nested\">Misunderstanding of acceptance criteria</li><li class=\"nested\">Gaps in programming competence Identifying these patterns enables targeted training or reassignment of complex tasks to more experienced developers.</li><li><b>Insufficient test coverage</b> - Low test coverage increases the likelihood of defects surfacing during later testing phases. Detecting and fixing issues during code review is significantly more efficient than addressing them during QA or after deployment.</li></ol>",
+    "measure": "<p>The Code Review Time metric measures how much time each developer spends reviewing code.</p><p>Measure the time required to complete a review using:</p><ul><li>Logs/data from code review tools, or</li><li>A simple reporting template completed by the reviewer (including time spent and lines of code reviewed).</li></ul>",
+    "source": "<p>Repository/code review tools:</p><ul><li>Github</li><li>Gitlab</li><li>Bitbucket</li></ul><p>Possiblility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span></p>",
+    "interpretation": "<p>Good signals:</p><p>Review time is stable and predictable, code review brings values by including constructive comments, additional perspectives and final PR approval, e.g. usually takes 60-90 minutes for 300-500 lines of code and explain the reason for proposed changes</p><p>Warning signals:</p><p>A review lasts less than 15 minutes or more than 1 day, contains no comments, or is completed without meaningful comments or approval.</p><p>It may be valuable to use additional measures to support results analysis:</p><ol><li>Number of comments — indicates the volume of findings, suggestions, or clarifications raised.</li><li>Percentage of reviewed code — the proportion of code reviewed by a given developer.</li></ol>",
+    "risks": "<p>Time for Code Review is set up as a timebox or target – it may cause too generic or inaccurate review for more complex changes or time wastes for less complicated changes</p>",
+    "antiPatterns": "<p>Common misuses:</p><ul><li>Treating comment volume or review duration as a performance metric rather than a diagnostic tool.</li><li>Comment count is treated as defects count - comments can include suggestions, clarifications, or confirmations rather than actual defects.</li></ul><p>Anti‑patterns:</p><ul><li><b>Top‑down enforcement</b> of a fixed review duration. Optimal review length depends on context, complexity, and team maturity. Metrics should guide reflection, not impose rigid rules.</li></ul>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M02",
+   "title": "Defect resolution time",
+   "metricName": "Defect resolution time",
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "qual"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "tex"
+   ],
+   "levels": "team product organization",
+   "description": {
+    "why": "<p>A high number of defects or long resolution times often signal deeper issues such as unclear or incomplete requirements, insufficient test coverage, or unmet acceptance criteria. When defects accumulate or remain unresolved for too long, they delay the delivery of functionality and reduce the team’s ability to meet sprint goals. This directly impacts the organization’s ability to deliver customer value and affects broader time‑to‑market metrics.</p><p>Defect Resolution Time is a <i>lagging indicator</i> (<a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379910/Lagging+Indicator\" target=\"_blank\" rel=\"noopener\">gloss</a>) —it reflects the consequences of earlier process or quality problems. A negative trend should prompt a review of related quality metrics (e.g., defect density, production defects), process metrics (e.g., dependencies), and the effectiveness of the defect reporting, triage, and resolution workflow.</p>",
+    "level": "<p>team</p><p>product</p><p>organization</p>",
+    "category": "<p>Technical Excellence</p>",
+    "use": "<p>This <i>metric </i>(<a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379955/Metric\" target=\"_blank\" rel=\"noopener\">gloss</a>) measures how quickly the team resolves reported defects. Tracking its trend helps identify when quality assurance or development processes need improvement.</p><p>The primary goal is to understand the time elapsed from defect creation to defect resolution. Segmenting the data—such as production defects vs. defects found during internal testing—can reveal where bottlenecks or inefficiencies occur.</p><p>The metric can be introduced at any point in the product life cycle; however, it is important to monitor its results on an ongoing basis.</p>",
+    "measure": "<p><b>Prerequisites:</b> <b>A consistent and well‑defined defect reporting process</b></p><p>Calculation:</p><p>To calculate the average resolution time:</p><ul><li>Include all defects within the selected period.</li><li>Measure the time between the <i>open</i> (or equivalent initial) status and the <i>done</i> (or equivalent resolved) status.</li><li>Use filters in the work management tool (e.g., Jira) to select relevant defects and extract transition times.</li></ul><p>A standard report may provide:</p><ul><li>Total number of defects in the period</li><li>Average resolution time</li><li>Maximum resolution time</li><li>Minimum resolution time</li></ul><p><br>This requires preparing a filter that selects all defects and then using reports from the work management tool to analyze the time it takes for a defect to transition from the open status to the done status.</p><p><b>Prerequisites</b>: A consistent and well‑defined defect reporting process</p><p><b>Segmentation:</b> Production defects vs. defects found during internal testing  <b>Aggregation: </b> In addition to reporting the average value, it is worth considering the use of percentile sets or presenting the metric as a set of values (e.g. min, average, max).</p><p>Frequency: Weekly / Monthly</p>",
+    "source": "<p>Tools:</p><ul><li>Jira</li><li>other project management tool with defects register</li></ul><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span></p>",
+    "interpretation": "<p>Good signals:</p><ul><li>The average defect resolution time is decreasing or consistently low.</li><li>High‑priority defects are resolved faster than lower‑priority ones.</li><li>Only a small percentage of defects exceed the defined threshold (e.g., &gt;14 days).</li><li>Noticeable improvement in areas previously associated with high defect counts.</li><li>Low defects reopen rate.</li></ul><p>Warning signals:</p><ul><li>A rising trend in average defect resolution time.</li><li>Many old defects remain open across multiple sprints.</li><li>No meaningful difference in resolution time across priority levels.</li><li>High reopen rate.</li><li>Defects closed without related commits or tests (indicating superficial “done”).</li></ul>",
+    "risks": "<ul><li>Artificially underestimating time</li><li>Reduced transparency through faking results (when metric become a target)</li><li>Time can be longer due to e.g. release procedures and policies</li></ul>",
+    "antiPatterns": "<p>Common misuse:</p><ul><li>Using this metric to set more restricted targets, without investing in improving ecosystem to make it even possible</li><li>Rejecting defects which doesn’t include all needed details instead of asking for them only to have better metrics</li></ul>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M03",
+   "title": "Engagement Index",
+   "metricName": "Engagement Index",
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "team"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": "engage",
+   "categories": [
+    "tem"
+   ],
+   "levels": "team organization",
+   "description": {
+    "why": "<p>Engaged people work more efficiently and are more open to seeking improvements and problem-solving approaches. Such attitudes translate into the organization’s ability to deliver value effectively. The metric is a lagging indicator (<a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379910/Lagging+Indicator\" target=\"_blank\" rel=\"noopener\">gloss</a>), and its value is a composite of many factors influencing individual engagement in initiatives. A downward trend in the indicator (<a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379965/Indicator\" target=\"_blank\" rel=\"noopener\">gloss</a>) may signal a weakening of organizational health and should prompt a review of the actual effects of previously made decisions. One aspect worth considering in such situations is the time correlation between changes in the indicator and significant changes introduced or announced within the organization.</p>",
+    "level": "<p>team</p><p>organization</p>",
+    "category": "<ul><li>Team empowerment</li></ul>",
+    "use": "<p>At the organization, product, and team levels, this metric (<a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379955/Metric\" target=\"_blank\" rel=\"noopener\">gloss</a>) can help identify areas where:     1. Engagement is low (comparison with other similar parts of the organization or with the organization-wide average).     2. Introduced changes have a negative impact on engagement.</p>",
+    "measure": "<p>Definition:  <br>The percentage of employees who are generally satisfied with their work in the      organization, believe it is changing for the better, and associate their future with the organization. <br></p><p>Calculation:  <br>The metric is calculated based on three questions that are always present in the employee satisfaction survey:</p><ul><li>I am generally satisfied with my work in the organization.</li><li>From the perspective of my work, the organization is changing for the better.</li><li>I associate my future with the organization.</li></ul><p>Data sources:</p><ul><li>Employee satisfaction survey</li></ul><p><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b></p><ul><li>Any, demographical typical for survey-based metrics like: Position, organization, department, experience</li></ul><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b> dept, org</p><p>Frequency: quarterly Ownership: HR / People &amp; Culture / Organizational Development / Team Leader</p>",
+    "source": "<p>Tools:</p><ul><li>Employee satisfaction survey</li></ul><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span></p>",
+    "interpretation": "<p>Good signals:</p><ul><li>Positive movement following major organizational changes.</li><li>More focus and attention to results</li></ul><p>Warning signals:</p><ul><li>Constantly decreasing satisfaction which shouldn’t be influenced by any other external factors (lack of important changes in verified period)</li><li>Lack of attention to results and quality, lack of focus on outcome</li></ul>",
+    "risks": "<p>Risks:</p><ul><li>Results of this type of survey are also influenced by external factors (e.g., high inflation affecting how employees perceive their compensation).</li><li>Easy to manipulate  <br></li></ul>",
+    "antiPatterns": "<ul><li>People engagement linked with people’s review/end-year review</li><li>People engagement rewarded with financial bonus/bonus level depending on the engagement index</li></ul><p>Common minuses:</p><ul><li>People engagement as a target – people have to be satisfied and engaged no matter what is going on around them,</li></ul>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M04",
+   "title": "Technical debt",
+   "metricName": "Technical debt",
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "qual"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "tex"
+   ],
+   "levels": "team product",
+   "description": {
+    "why": "<p>Technical Debt represents the additional effort required to maintain and evolve a system due to past shortcuts, outdated solutions, or design flaws. When debt grows, teams spend more time fixing issues and less time delivering new value. Over time, this slows development, increases costs, and reduces competitiveness.</p><p>Technical Debt works like interest on an unpaid credit card: choosing a quick, suboptimal solution today creates extra work tomorrow. While sometimes intentional and strategic, unmanaged debt accumulates and eventually harms performance, maintainability, and scalability.</p>",
+    "level": "<p>team</p><p>product</p>",
+    "category": "<ul><li>Technical excellence</li></ul>",
+    "use": "<p>This <i>metric </i>(<a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379955/Metric\" target=\"_blank\" rel=\"noopener\">gloss</a>) serves two main purposes:</p><p>Monitoring product or team-level Technical Debt Recommended reporting frequency: quarterly, to understand how recent work has influenced debt levels and to inform Product Owners’ planning for the next period.</p><p>Supporting planning and prioritization</p><p>Measuring code quality and complexity helps teams decide:</p><ol><li>how much capacity to allocate to maintenance vs. new development</li><li>whether a system requires refactoring</li><li>whether a full rewrite is more cost‑effective than ongoing patching</li></ol>",
+    "measure": "<p>Definition:  <br>Technical Debt is measured using analytical tools such as SonarQube or equivalents. These tools identify errors, code smells, vulnerabilities, and complexity, providing metrics that can be tracked over time.</p><p><br>Key measurement components</p><ul><li><b>Vulnerabilities</b> Assessed using security scanning tools (IQ Server, Fortify, Sonar, etc.).</li><li><b>Defect statistics</b> Compare new vs. resolved defects. If new defects consistently exceed fixed ones, the system is deteriorating.</li><li><b>Bug fix cycle time</b> Time from defect reporting to resolution (excluding quick fixes).</li><li><b>Code churn in production</b> Frequency of code changes (removals, rewrites, replacements). A stable system should show decreasing churn; persistently high churn signals recurring issues or rushed fixes.</li><li><b>Test coverage</b> Percentage of code covered by tests (manual + automated). Defined in the Definition of Done; it is recommended for it not to fall below <b>80%</b>.</li><li><b>Technical Debt Index</b> Represents the estimated future cost of remediating Technical Debt. Recommended:  <b>≤ 5%</b>.</li><li><b>Prerequisites:</b></li><li>Availability of analytical tools</li><li>Shared organizational configuration for code quality scanners</li><li>Agreed definition of Technical Debt and measurement process</li></ul><p><img class=\"figure\" alt=\"\" src=\"data:image/png;base64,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\"></p>",
+    "source": "<ul><li>IQ Server Report</li><li>Sonar Report</li><li>Fortify</li><li>Other equivalent scanning tools</li></ul><p>Possiblility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span></p>",
+    "interpretation": "<ul><li>Good signals: <br>Code changes decrease as the system stabilizes</li></ul><p>Technical Debt Index remains at or below 5%</p><ul><li>Warning signals: <br>      - Constantly rising number of new defects vs fixed issues <br>      - A high number of code changes persists over a long period of time. <br>      - Software development is slowed down. <br>      - Partial or complete system outages occur. <br>      - The same defects reappear. <br>      - The time to deliver new functionalities continuously increases. <br>      - The application behaves inconsistently. <br>      - Developers are reluctant to work on the product. <br>      - New team members are unable or would be unable to understand the application using documentation alone – high entry threshold.</li></ul>",
+    "risks": "<ul><li>Increasing cost of delivery value masked by delivery of any possible functionality</li></ul><p>Common misuse:</p><ul><li>Manipulating code quality scanner configurations (e.g., SonarQube) to artificially improve indicators</li></ul>",
+    "antiPatterns": "<ul><li>Changing the configuration of code quality scanners (e.g. SonarQube) in order to present “better” indicators.</li><li>Potential mitigation measures: establishing a shared definition (configuration) of scanners at the organizational level.</li></ul>",
+    "other": "",
+    "examples": "<p>references: <br>    - label: &quot;Technical Debt – what it is and why an analyst has an impact on it&quot; <br>      ref: <a href=\"https://analizawymagan.pl/dlug-techniczny-czym-jest-i-dlaczego-analityk-ma-na-niego-wplyw/\" target=\"_blank\" rel=\"noopener\">https://analizawymagan.pl/dlug-techniczny-czym-jest-i-dlaczego-analityk-ma-na-niego-wplyw/</a></p><p>Recommended targets: <a href=\"https://learn.microsoft.com/en-us/visualstudio/test/using-code-coverage-to-determine-how-much-code-is-being-tested?view=vs-2022&amp;tabs=csharp\" target=\"_blank\" rel=\"noopener\">https://learn.microsoft.com/en-us/visualstudio/test/using-code-coverage-to-determine-how-much-code-is-being-tested?view=vs-2022&amp;tabs=csharp</a></p><p><a href=\"https://www.testdock.io/articles/understanding-test-coverage-a-complete-guide-for-modern-qa-teams\" target=\"_blank\" rel=\"noopener\">https://www.testdock.io/articles/understanding-test-coverage-a-complete-guide-for-modern-qa-teams</a></p>"
+   },
+   "appendix": null
+  },
+  {
+   "code": "M05",
+   "title": "Time to Remove Impediment",
+   "metricName": "Time to Remove Impediment",
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "team",
+    "learn"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": "autonomy",
+   "categories": [
+    "ols",
+    "ci"
+   ],
+   "levels": "team organization",
+   "description": {
+    "why": "<p>The speed at which an organization identifies and removes impediments is strongly correlated with its ability to learn, adapt, and stay competitive. Teams that eliminate obstacles quickly improve faster, maintain higher morale, and create an environment where continuous improvement becomes natural rather than forced.</p><p>An impediment is anything that slows or blocks progress toward delivering a Done increment or achieving the Sprint Goal. Impediments can surface at any time—earlier detection increases transparency and reduces waste. Daily Scrums are the most common moment for raising them, while Sprint Retrospectives allow for deeper analysis and recognition of resolved issues.</p><p>Tracking this metric helps the organization:</p><ol><li>Understand which types of impediments are most difficult to remove.</li><li>Evaluate the effectiveness of the impediment identification and removal process.</li><li>Detect systemic issues that extend beyond individual teams.</li></ol>",
+    "level": "<p>team</p><p>organization</p>",
+    "category": "<ul><li>Organizational and Leadership Support</li><li>Continuous Improvements</li></ul>",
+    "use": "<p>Impediment transparency – Introducing this metric assumes a lightweight, formal process for reporting impediments. This increases visibility into the challenges teams face and supports data‑driven improvement.</p><p>Process effectiveness – Analyzing the time required to remove impediments—especially segmented by type—helps identify bottlenecks, inefficiencies, and opportunities for process refinement.</p><p>Identification of systemic impediments – Impediments that require action beyond the team level often signal organizational constraints. Aggregating data across products and departments helps reveal patterns that limit overall effectiveness.</p>",
+    "measure": "<p>Calculation:</p><p>Impediments should be logged in a work‑tracking tool (e.g., Jira, Azure DevOps, Trello, Confluence). A simple approach is to tag issues with an “Impediment” label.</p><p>A reporting filter should display all impediment‑tagged items along with:</p><ul><li>Time to remove — elapsed time from reporting to resolution</li><li>Current status — open, in progress, resolved</li></ul><p>Supporting indicators</p><ul><li>Impediment arrival rate — number of new impediments in each time period</li><li>Impediment aging — number of impediments older than a defined threshold (e.g., 14 days)</li><li>Percentage of work blocked — proportion of backlog items affected by impediments</li><li>Time to identify — time from when a problem occurs to when it is formally reported</li></ul>",
+    "source": "<p>Tools:</p><ul><li>Jira</li><li>Confluence (action item lists)</li></ul><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span></p>",
+    "interpretation": "<p>Good signals:</p><ul><li>Time to remove impediments is consistently low or trending downward</li><li>Impediments are identified quickly (e.g., within one day)</li><li>Most impediments are resolved at the team level</li><li>Recurring issues are being addressed systemically rather than repeatedly patched</li></ul><p>Warning signals:</p><ul><li>Increasing time to remove impediments</li><li>Impediments remain open across multiple sprints</li><li>Frequent escalations beyond the team</li><li>Lack of recorded impediments despite visible workflow problems (low transparency)</li></ul><p>Interpretation examples:</p><ul><li>Decreasing time to remove impediments → growing team and organizational maturity</li><li>More impediments + faster removal → increasing transparency (a positive sign)</li><li>No impediments reported → often indicates low trust or low awareness, not a perfect process</li></ul>",
+    "risks": "<p>Risks:</p><ul><li>The metric is useful at any maturity level, but only if monitored continuously</li><li>Effective reporting requires psychological safety and trust</li><li>Setting top‑down numerical targets can distort behavior and undermine transparency</li></ul>",
+    "antiPatterns": "<ul><li>Teams avoiding reporting impediments to “look good”</li><li>Over‑engineering the impediment logging process</li><li>Using the metric to compare teams competitively</li></ul><p>Common minuses:</p><ul><li>Treating the metric as a performance target</li><li>Blaming teams for impediments they cannot control</li><li>Ignoring systemic impediments because they are harder to fix</li></ul>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M06",
+   "title": "Feature Cycle Time",
+   "metricName": "Feature Cycle Time",
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "flow",
+    "pred"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "vd",
+    "tem"
+   ],
+   "levels": "Team Product",
+   "description": {
+    "why": "<p>A low value of this metric indicates the ability to deliver new solutions to market quickly. Market research shows a correlation between shorter lead times and higher profitability. Aggregated values (especially percentiles) can be used to define SLAs or SLEs.</p>",
+    "level": "<p>Team</p><p>Product</p>",
+    "category": "<p>value delivery</p><p>team empowerment</p>",
+    "use": "<p>This metric — together with other flow metrics such as WIP and Throughput — helps monitor the smoothness of value flow.</p><p>Because it is a lagging indicator, it reflects the consequences of past decisions. A sustained negative trend should trigger analysis of:</p><ul><li>how the workflow is defined (especially start and end points),</li><li>whether the number of started items (WIP, arrival rate) is growing faster than the number of completed items (throughput, departure rate).</li></ul><p>The main challenges for proper implementation of the metric include:</p><ul><li>proper definition of data start and end points (data consistency and quality).</li><li>appropriate length of the period (number of items for aggregation; recommended  sample size used for percentile calculation should not smaller than 5 data points).</li></ul><p>A very important aspect of this metric is maintaining and grooming the product backlog, e.g. regularly updating item statuses by the team; otherwise, the results will be unreliable.</p>",
+    "measure": "<p><b>Calculation:</b></p><ul><li>Use percentiles over a defined time period (month, quarter, etc.).</li><li>Avoid simple averages—lead‑time data rarely follows a normal distribution and often has a long tail.</li></ul><p>The metric can be collected continuously with a defined time segmentation (fixed-length units such as month, quarter, etc.) throughout the product lifecycle.</p><p><b>Segmentation</b></p><p>Useful segmentation dimensions include:</p><ul><li>Work type (new feature, enhancement, defect, technical improvement)</li><li>Value stream or product line</li><li>Team or delivery unit</li><li>Customer segment (internal vs. external), Technology domain (frontend, backend, platform)</li></ul><p>Segmentation helps identify bottlenecks that may be hidden in aggregated data.</p>",
+    "source": "<p>Tools:</p><ul><li>Tracking systems (e.g., Jira, Azure DevOps)</li><li>Product lifecycle tools</li></ul><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span>  <span class=\"mark partly\" title=\"partially / with limitations\">Partly</span></p>",
+    "interpretation": "<p><b>Good Signals</b></p><ul><li>Stable or decreasing percentiles over multiple periods for similar sizes of features.</li><li>Balanced WIP, showing that teams are not overloading the system.</li><li>High correlation with customer value delivered, meaning shorter lead times actually translate into meaningful outcomes.</li></ul><p><b>Warning Signals</b></p><ul><li>Increasing value for similar sizes of features— indicates growing unpredictability.</li><li>Sudden drops in throughput, often paired with rising lead time.</li><li>Large variance between teams or value streams, indicating inconsistent practices.</li><li>Lead time improving only because features are artificially split (e.g. Part 1, part 2 without value delivered by these parts), not because flow improved.</li></ul>",
+    "risks": "<p>Risks:</p><ul><li>Metrics focus on products rather than outcomes and results.</li><li>Excessive focus on shortening delivery time without analyzing the value delivered (for the organization and customers) can be counterproductive.</li><li>It is recommended to combine this metric with metrics describing the actual delivered value.</li></ul><p><br> <b>Possible mitigation actions:</b></p><ul><li class=\"nested\">establishing consistent standards or clear guidelines for entry and exit points.</li><li class=\"nested\">parallel analysis of cycle time trends for lower-level items (stories, tasks).</li><li class=\"nested\">analysis that also considers other flow metrics (Throughput, WIP).</li></ul>",
+    "antiPatterns": "<p><b>Anti</b> <b>patterns:</b></p><ul><li>Using aggregated values obtained in the past after a radical system change (lack of system stability).</li><li>Using averaged Feature Lead Time values (data rarely meets normal distribution criteria).</li><li>Creating epics that are too small (without business value).</li><li>Manipulating definitions of entry and exit points (workflow boundaries)</li></ul><p><b>Common misuse:</b></p><ul><li>Using the metric as a team performance score, leading to pressure and gaming.</li><li>Comparing teams without considering context, such as work type or complexity.</li><li>Using lead time to justify premature optimization or unrealistic deadlines. Treating lead time as a target, not a signal.</li><li>Creating too small epics/backlog items without business value</li><li>Manipulating boundaries of workflow (start and endpoint)</li></ul>",
+    "other": "<p><b>Aggregation Notes:</b></p><p>Use percentiles for data aggregated for defined period (month, quarter, etc.) to avoid “long tail” common for average.</p><p><b>Operational notes</b>:</p><ul><li><b>Frequency:</b> Monthly for operational monitoring, quarterly for strategic review,</li><li><b>Ownership</b>:</li><li class=\"nested\">Product Owner / Product Manager</li><li class=\"nested\">Delivery Manager / Flow Manager</li><li class=\"nested\">Engineering Manager (for workflow consistency)</li><li><b>Prerequisites</b>: Clear workflow definition with explicit start/end points</li></ul>",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M07",
+   "title": "Lead Time",
+   "metricName": "Lead Time",
+   "alternativeNames": null,
+   "family": "flow",
+   "perspectives": [
+    "flow",
+    "pred"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "tem"
+   ],
+   "levels": "Team Product",
+   "description": {
+    "why": "<p>Lower Lead Time is associated with the ability to deliver value faster.  Analyzing Lead Time with segmentation (e.g., defects vs stories; with dependencies vs without) helps identify and remove bottlenecks in the value delivery process.</p>",
+    "level": "<p>Team</p><p>Product</p>",
+    "category": "<p>Team empowerment</p>",
+    "use": "<p>Use to set and monitor service expectations (SLA/SLE) and to improve value delivery.</p><p>Use distributions/percentiles to communicate ‘how long work usually takes’ and to identify outliers for root-cause analysis. <br>    Optionally, use historical Lead Time data for probabilistic forecasting (e.g., Monte Carlo) once data quality is stable.</p>",
+    "measure": "<p>Prerequisites:</p><ul><li>Agreed start/end points for the workflow.</li><li>Reliable timestamps for start and completion.&quot;</li></ul><p><b>Calculation</b></p><p>For each completed item: lead_time_days = end_date - start_date</p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>)</b></p><p>Aggregate using percentiles (recommended):</p><p>P50, P85 (and optionally P95) of lead_time_days over a rolling window.  Avoid using only the mean number; present distribution and percentiles to reflect variability.</p><p><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>)</b></p><ul><li>Work item type (defects vs stories)</li><li>Dependencies (with vs without)</li><li>Class of service (standard vs expedite)</li></ul>",
+    "source": "<p>Tools:</p><ul><li>Jira</li><li>Workflow timestamps (start/end)</li></ul><p>Possibility to automate:   <span class=\"mark partly\" title=\"partially / with limitations\">Partly</span></p>",
+    "interpretation": "<p>Good signals:</p><ul><li>P85 decreases or stays stable within agreed control limits (improved or stable predictability).</li><li>Distribution narrows (less variability) while throughput remains stable (system truly improved).</li></ul><p>Warning signals:</p><ul><li>P85 increasing or widening distribution (more variability) suggests bottlenecks, overload, or dependency issues.</li><li>Improvement in Lead Time without stable throughput may indicate definition manipulation or one-off effects.</li></ul>",
+    "risks": "<ul><li>Capturing the true start of the process can be ambiguous (ideas are often discussed before work is formally started)</li><li>Data granularity and data quality must be consistent; otherwise trends are misleading.</li><li>Metrics describe flow speed, not outcomes; combine with value/outcome metrics to avoid optimizing ‘speed only’.</li></ul>",
+    "antiPatterns": "<p>Anti patterns:</p><ul><li>Manipulating entry/exit definitions to make the metric look better (moving flow boundaries).</li><li>Over-splitting work items into pieces too small to carry value (improves Lead Time superficially).</li></ul><p>Common misuse:</p><ul><li>Using simple averages for time-based metrics even though the distribution is rarely normal.</li><li>Comparing teams/products without aligning entry/exit points (flow boundaries) and local context.</li></ul>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M08",
+   "title": "Throughput",
+   "metricName": "Throughput",
+   "alternativeNames": null,
+   "family": "flow",
+   "perspectives": [
+    "flow",
+    "pred"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "tem"
+   ],
+   "levels": null,
+   "description": {
+    "why": "<p>Throughput measures how quickly completed work leaves the system, making it a core indicator of delivery capability. Used together with WIP and Lead Time, it helps reveal flow behavior, constraints, and predictability. Stable throughput is one of the strongest signals of a healthy, reliable delivery system.</p>",
+    "level": "",
+    "category": "<ul><li>Team Empowerment</li></ul>",
+    "use": "<ul><li>Monitor delivery capacity and stability over time.</li><li>Combine with WIP and Lead Time to detect systemic issues (e.g., throughput drops while WIP rises).</li><li>Support forecasting by providing historical flow data.</li></ul>",
+    "measure": "<p>Definition</p><p>Number of completed work items delivered per unit of time (e.g., items/week).</p><p>Calculation</p><ul><li>For a fixed period (sprint/week/month): throughput = count(items completed within the period)</li><li>Stability indicator (example): volatility = % change in throughput between consecutive periods Large swings (e.g., &gt;30% sprint-to-sprint) indicate instability.</li></ul><p>Segmentation</p><ul><li>Work item type</li><li>Product or team</li></ul><p>Aggregation notes</p><p>Track throughput in consistent time periods and focus on stability trends, not single high or low values.</p>",
+    "source": "<p>Tools:</p><p>Backlog management tool (e.g., Jira)</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span> <span class=\"mark no\" title=\"not possible\">No</span> <span class=\"mark partly\" title=\"partially / with limitations\">Partly</span></p>",
+    "interpretation": "<p>Good signals</p><ul><li>Throughput is stable or gradually increasing without a rise in WIP → healthy flow.</li><li>Volatility decreases → delivery becomes more predictable.</li></ul><p>Warning signals</p><ul><li>Throughput drops while WIP rises → likely bottleneck or overload; Lead Time will worsen.</li><li>High volatility between periods → system instability, interruptions, or inconsistent slicing.</li></ul>",
+    "risks": "<p>Risks</p><ul><li>Ambiguous “start” definitions (work often begins before it is formally tracked).</li><li>Poor or inconsistent data quality can distort trends.</li></ul>",
+    "antiPatterns": "<p>Common misuse</p><ul><li>Using simple averages for time-based metrics despite non‑normal distributions.</li><li>Comparing teams/products without aligned flow boundaries or context.</li><li>Optimizing throughput by prioritizing only small/easy items while deferring valuable work.</li></ul><p>Anti‑patterns</p><ul><li>Manipulating entry/exit criteria to inflate throughput.</li><li>Counting items as “done” when they are not truly delivered or releasable.</li></ul>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M09",
+   "title": "Work in Progress - WiP",
+   "metricName": "Work in Progress",
+   "alternativeNames": "WiP",
+   "family": "flow",
+   "perspectives": [
+    "flow",
+    "team"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": "focus",
+   "categories": [
+    "tem"
+   ],
+   "levels": "Team",
+   "description": {
+    "why": "<p>WIP is a leading indicator of overload and context switching. Keeping WIP stable (and within limits) supports smoother flow and better predictability.</p>",
+    "level": "<p>Team</p>",
+    "category": "<p>Team empowerment</p>",
+    "use": "<p>Use to manage system load and to enforce WIP limits that protect focus and reduce multitasking. Use with Lead Time and Throughput to understand cause/effect: WIP drift often precedes Lead Time increase.</p>",
+    "measure": "<p><b>Calculation:</b></p><ul><li>Use percentiles over a defined time period (month, quarter, etc.).</li><li>Avoid simple averages—lead‑time data rarely follows a normal distribution and often has a long tail.</li></ul><p>At a point in time:         wip = count(items in states between start and done)        Over a time window:         avg_wip_per_day = average(daily_wip)        Compliance indicator (example):         wip_limit_compliance = % of time WIP is at or below agreed limit</p>",
+    "source": "<p>TBacklog management tool (e.g., Jira)       - &quot;WIP limits (team policy)&quot;</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span>  <span class=\"mark partly\" title=\"partially / with limitations\">Partly</span></p>",
+    "interpretation": "<p><b>Good signals:</b> <br>      - WIP remains stable with high compliance to WIP limits (e.g., ≥90% of time within limit).<br>      - When demand spikes, WIP is controlled by explicit policies (pull, swarming, stop-start).</p><p><br><b> Warning signals:</b> <br>      - Upward drift in WIP over multiple periods indicates overload and predicts longer Lead Time.<br>      - Frequent WIP limit breaches suggest weak policies, too many parallel initiatives, or unmanaged dependencies.</p>",
+    "risks": "<p><b>Risks:</b>       - Capturing the true start of the process can be ambiguous (ideas are often discussed before work is formally started).      - Data granularity and data quality must be consistent; otherwise trends are misleading.</p>",
+    "antiPatterns": "<p><b>Common misuse:</b></p><p><br>      - Using simple averages for time-based metrics even though the distribution is rarely normal.<br>      - Comparing teams/products without aligning entry/exit points (flow boundaries) and local context.<br>      - Reducing WIP by redefining ‘in progress’ states instead of changing how work is started and finished.</p><p><br>  <b>  Anti-patterns:</b> <br>      - Manipulating entry/exit definitions to make the metric look better (moving flow boundaries).</p><p>Changing WiP limits often to adjust them to current workload</p><p><br>      - Starting work early to ‘look busy’ (push) instead of pulling based on capacity.</p>",
+    "other": "<p><b>Prerequisites:</b></p><p>- Explicit workflow states that separate ‘not started’, ‘in progress’, and ‘done’.      - Agreed WIP limits (at least for critical columns).</p>",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M10",
+   "title": "Work Item Age",
+   "metricName": null,
+   "alternativeNames": null,
+   "family": "flow",
+   "perspectives": [
+    "flow",
+    "team"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": "focus",
+   "categories": [
+    "tem",
+    "tex"
+   ],
+   "levels": "product",
+   "description": {
+    "why": "<p>Work Item Age is a leading indicator (<a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379763/Leading+Indicator\" target=\"_blank\" rel=\"noopener\">gloss</a>) that helps a team understand how long currently active work items (PBIs, issues, tasks) have been in progress. It highlights items at risk of delay and supports timely intervention.</p><p>Key points:</p><p>It is one of the four core flow metrics alongside Cycle Time, Throughput, and WIP.</p><p>Unlike Lead Time or Cycle Time, which apply only to completed items, Work Item Age applies exclusively to items still in progress.</p><p>It measures the elapsed time from when work started until today, including weekends, holidays, and periods of inactivity.</p>",
+    "level": "<p>product</p>",
+    "category": "<ul><li>Team Empowerment</li><li>Technical Excellence</li></ul>",
+    "use": "<p>Work Item Age helps teams:</p><ul><li>Identify items that are stuck, blocked, or aging beyond expectations.</li><li>Trigger corrective actions early to improve flow and predictability.</li><li>Support process improvement, flow efficiency, and forecasting accuracy.</li></ul>",
+    "measure": "<p>Definition: <br>Work Item Age is the time elapsed from the moment a work item enters the “in progress” state until the current moment. It includes:</p><ul><li>Non‑working days</li><li>Waiting time</li><li>Blocked time</li><li>Any period where no work is being done</li></ul><p>It applies only to items that are not yet completed.</p><p><br>Calculation: <br>Work Item Age = Today – Start Date</p><p>Important considerations:</p><ul><li>The team must clearly define the start point (e.g., first entry into “In Progress”).</li><li>Work Item Age is expressed in absolute time units, typically days (1d).</li><li>If an item moves backward in the workflow, the age does not reset.</li></ul><p>Data sources:  <br>Work management systems (e.g. Jira)</p><p><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>): </b>Work item type</p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br> This metric is usually not aggregated.</p>",
+    "source": "<p>Tools:</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span>  <span class=\"mark partly\" title=\"partially / with limitations\">Partly</span></p><p>Work management systems (e.g. Jira)</p>",
+    "interpretation": "<p>Good signals:</p><ul><li>Low (compared to Cycle Time/Lead Time percentiles) and stable Work Item Age across items</li><li>Items progressing through workflow stages without long pauses</li><li>No items exceeding the team’s Service Level Expectation (SLE)</li></ul><p>Warning signals:</p><ul><li>Items aging beyond the SLE</li><li>Items stuck in the same workflow stage for an extended period</li><li>A growing number of old WIP items</li></ul>",
+    "risks": "<p>Risks:</p><ul><li>Poorly defined start/end points reduce accuracy, unclear or non-transparent rules</li><li>Inconsistent usage of work management tools (Jira)</li></ul>",
+    "antiPatterns": "<p>Common misuse:</p><ul><li>Treating Work Item Age as a target, rather than a signal</li><li>Using Work Item Age to evaluate individual performance</li><li>Comparing Work item age for different types of work</li></ul><p>Anti patterns: <br>      - &#x27;&quot;Artificial&quot; closing and reopening of items or manipulation of item states and start/end dates in order to improve the metric.&#x27;</p>",
+    "other": "<p>Frequency: Daily review during stand‑ups</p><p>Ownership:  team</p>",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M11",
+   "title": "On Product Index",
+   "metricName": "On Product Index",
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "val",
+    "qual"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "tex"
+   ],
+   "levels": "Product",
+   "description": {
+    "why": "<p>Organizations that can allocate a higher percentage of their resources to development (as opposed to maintenance) are more competitive. This metric helps answer the question of how much time is actually spent on product development. Measuring it regularly, in the context of innovation and, in comparison with maintenance work (BAU), is crucial for assessing product innovativeness and the ability to build competitive advantage. Typically treated as a lagging indicator.</p>",
+    "level": "<p>Product</p>",
+    "category": "<p>Technical excellence</p><p>Continous Improvement</p>",
+    "use": "<p>At the area, product, and team levels, this metric can help identify areas where there is an inbalanced proportion between maintenance and development work. The goal is to achieve the possibly high share of development work or the decision about closing product and moving to the maintenance mode. A low share of development work may indicate several factors, such as a high number of defects, technological debt, lack of automation, increased maintenance costs, lack of innovation, and reduced ability to build competitive advantage.</p>",
+    "measure": "<p>The higher the value of the indicator, the better; the lower the value, the worse</p><p><b>Calculation:</b></p><p>Time spent on development work divided by total time spend on the application or product</p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br></p>",
+    "source": "<p>Tools:</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span></p>",
+    "interpretation": "<ul><li>Good signals:</li></ul><p>High share of development work in the total time spent on products in the development phase.</p><ul><li>Warning signals:</li></ul><p>A low share of development work may indicate quality issues, growing technical debt, or lack of automation.</p>",
+    "risks": "<p>Risks: <br>     - Results may be influenced by external factors beyond the control of the team or product, like budgeting decisions, assuring compliance with new security requirements.</p><p><br>Common misuse:  <br>      - Using the metric for product in maintenance phase of lifecycle <br></p>",
+    "antiPatterns": "<p>Unknown, to be possibly supplemented later.</p>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M12",
+   "title": "Activation Rate",
+   "metricName": "Activation Rate",
+   "alternativeNames": null,
+   "family": "usage",
+   "perspectives": [
+    "val"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "vd"
+   ],
+   "levels": "Product",
+   "description": {
+    "why": "<p>Activation rate measures the percentage of newly signed-up users who complete a key milestone (the &quot;Aha! moment&quot;) that demonstrates clear value.</p><p>High sign-up numbers mean little if users drop off before realizing value. Activation is the single strongest leading indicator of long-term retention.</p>",
+    "level": "<p>Product</p>",
+    "category": "<p>Value delivery</p>",
+    "use": "<p>Evaluate the effectiveness of your onboarding flow, product sign-up experience, and early user engagement.</p>",
+    "measure": "<p><b>Calculation:</b></p><p>Activation rate = 100% * Users who complete activation milestone within X days/total new sing-ups in the same period</p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br></p>",
+    "source": "<p>Tools:</p><p>Product analytics tools (e.g., Qlik, Adobe Analytics), event logging.</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span></p>",
+    "interpretation": "<p><b>Good signals:</b></p><p>Steady upward trend after onboarding UX changes; activated users show significantly higher 30-day retention than non-activated users.</p><p><b>Warning signals:</b></p><p>A low activation rate (&lt; 20-30% for PLG SaaS) or a growing gap between sign-ups and activated users.</p>",
+    "risks": "",
+    "antiPatterns": "<ul><li>Setting the bar too low: defining activation as a trivial action (e.g., &quot;created a profile&quot;) rather than a true value moment (e.g., &quot;invited 3 teammates and sent 1 message&quot;)</li><li>Gamifying onboarding: forcing users through rigid product tours to artificially boost activation without actual user intent or understanding.</li></ul>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M13",
+   "title": "MAU & DAU/MAU Ratio",
+   "metricName": "Monthly Active User (MAU) and Daily Active Users (DAU) to Monthly Active User (MAU) Ratio",
+   "alternativeNames": null,
+   "family": "usage",
+   "perspectives": [
+    "val"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "vd"
+   ],
+   "levels": "Product",
+   "description": {
+    "why": "<p>Monthly Active Users (MAU) tracks the unique number of users who perform a meaningful action within a 30-day window. The ratio of Daily Active Users (DAU) to MAU measures how habit-forming the product is.</p><p>MAU defines the overall scale of your active user base, while DAU/MAU indicates daily engagement density.</p>",
+    "level": "<p>Product</p>",
+    "category": "<p>Value delivery</p>",
+    "use": "<p>Gauge high-level product growth, size of total audience, and baseline platform engagement over time.</p>",
+    "measure": "<p><b>Calculation:</b></p><p>DAU/MAU Ratio =100%* Daily active users (average from month)/Monthly Active Users</p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br></p>",
+    "source": "<p>Tools:</p><p>Application database logs (Splunk), web/mobile analytics frameworks (Adobe Analytics, Qlik)</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span></p>",
+    "interpretation": "<p><b>Good signals:</b></p><p>Consistent month-over-month growth in MAU; a DAU/MAU ratio above 20% (standard B2B) or 50%+ (high-frequency B2C/social).</p><p><b>Warning signals:</b></p><p>Flat or declining MAU despite high marketing spend; sudden dips in DAU/MAU indicating user burnout or loss of utility.</p>",
+    "risks": "<ul><li>Vague definition of &quot;Active&quot;: Counting passive logins or background system ping events as active usage.</li></ul>",
+    "antiPatterns": "<ul><li>Vanity Metric: Relying on total registered users or cumulative MAU without checking retention or churn behind the scenes.</li></ul>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M14",
+   "title": "Product/Feature Usage",
+   "metricName": "Product/Feature Usage",
+   "alternativeNames": null,
+   "family": "usage",
+   "perspectives": [
+    "val"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "vd"
+   ],
+   "levels": "Product",
+   "description": {
+    "why": "<p>Tracks which features are used, how frequently, and by what percentage of your total user base (Feature Adoption Rate).</p><p>Products often suffer from &quot;feature bloat,&quot; where 80% of value comes from 20% of features (so-called Pareto Rule). Understanding feature usage guides roadmap prioritization and resource allocation.</p>",
+    "level": "<p>Product</p>",
+    "category": "<p>Value delivery</p>",
+    "use": "<p>Identify core sticky features, highlight underutilized capabilities, and inform decisions to double down, improve, or sunset features.</p>",
+    "measure": "<p><b>Calculation:</b></p><p>Feature Adoption Rate = 100%*Users who used feature X at least N times / Total active users</p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br></p>",
+    "source": "<p>Tools:</p><p>Web analytics platforms (Qlik, Adobe Analytics), in-app event tracking, feature flagging tools (LaunchDarkly), custom product telemetry.</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span></p>",
+    "interpretation": "<p><b>Good signals:</b></p><p>New features reaching high adoption among target user segments; high correlation between specific feature usage and low churn.</p><p><b>Warning signals:</b></p><p>Key flagship features used by only a tiny fraction of active users; zero usage on newly launched capabilities.</p>",
+    "risks": "",
+    "antiPatterns": "<ul><li>Feature Creep: building new features to drive usage metrics instead of fixing foundational UX gaps.</li><li>Ignoring User Roles: expecting all user personas to use admin or advanced reporting features equally (or at all).</li></ul>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M15",
+   "title": "Session Duration & Frequency",
+   "metricName": "Session Duration & Frequency",
+   "alternativeNames": null,
+   "family": "usage",
+   "perspectives": [
+    "val"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "vd"
+   ],
+   "levels": "Product",
+   "description": {
+    "why": "<p>This combination measures how long a user spends in a single session and how often they return to the product within a given timeframe.</p><p>Indicates the depth of engagement and whether users are integrating the product into their workflows.</p>",
+    "level": "<p>Product</p>",
+    "category": "<p>Value delivery</p>",
+    "use": "<p>Benchmark feature engagement, optimize session workflows, and segment power users from casual users.</p>",
+    "measure": "<p><b>Calculation:</b></p><p>Average Session Duration:</p><p>Average Session Duration= Total time spent across all sessions/Total number of sessions</p><p>Session Frequency:</p><p>Session Frequency = Total sessions/Total active users in a given period.</p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br></p>",
+    "source": "<p>Tools:</p><p>Web analytics platforms (Adobe Analytics, frontend tracking libraries, mobile telemetry)</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span></p>",
+    "interpretation": "<p><b>Good signals:</b></p><p>Consistent frequency paired with efficient session lengths appropriate for the product type.</p><p><b>Warning signals:</b></p><p>Excessively high session durations for transactional tools (indicating user friction) or very short, low-frequency sessions for complex software.</p>",
+    "risks": "",
+    "antiPatterns": "<ul><li>Assuming &quot;longer is better&quot;: for productivity or utility tools, long sessions often signal usability issues, confusing UI, or slow performance—not high satisfaction.</li><li>Idle time distortion: failing to timeout inactive browser tabs, leading to inflated duration metrics.</li></ul>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M16",
+   "title": "User & Logo Churn Rate",
+   "metricName": "User & Logo Churn Rate",
+   "alternativeNames": "Churn Rate",
+   "family": "usage",
+   "perspectives": [
+    "val"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "vd"
+   ],
+   "levels": "Product",
+   "description": {
+    "why": "<p>Churn rate measures the percentage of users (User Churn) or customer accounts (Logo Churn) who stop using or subscribing to the product during a specific timeframe.</p><p>Churn is the leaky bucket of product growth. High growth with high churn is unsustainable.</p>",
+    "level": "<p>Product</p>",
+    "category": "<p>Value delivery</p>",
+    "use": "<p>Measure long-term product-market fit, customer retention, and overall business health.</p>",
+    "measure": "<p><b>Calculation:</b></p><p>User Churn Rate = 100% * Users lost during period/User at start of period</p><p>Logo Churn Rate = 100% * Customer accounts lost during period/Customer accounts at start of period</p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br></p>",
+    "source": "<p>Tools:</p><p>Billing engines (Stripe, Chargebee), CRM platforms (Salesforce, HubSpot), product usage telemetry (dormancy tracking).</p><p>Possibility to automate:  <span class=\"mark partly\" title=\"partially / with limitations\">Partly</span></p>",
+    "interpretation": "<p><b>Good signals:</b></p><ul><li>low net churn (&lt; 1-2% monthly for B2B SaaS);</li><li>negative revenue churn (expansion revenue exceeds lost revenue from churned accounts)</li></ul><p><b>Warning signals: </b></p><p>Rising churn among cohorts after a specific tenure milestone (e.g., month 3 drop-off); churn spikes following specific product updates.</p>",
+    "risks": "",
+    "antiPatterns": "<ul><li>Late Reaction: measuring churn only when subscriptions cancel, rather than tracking ‘pre-churn product signals’ (e.g., declining log-in frequency over 30 days).</li><li>Conflating User vs. Revenue Churn: low account churn might mask heavy user drop-off within large enterprise contracts, leading to sudden down-sells later.</li></ul>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M17",
+   "title": "Velocity",
+   "metricName": "Velocity",
+   "alternativeNames": "Team Velocity",
+   "family": null,
+   "perspectives": [
+    "pred"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "tem"
+   ],
+   "levels": "team",
+   "description": {
+    "why": "<p>Velocity shows how much work a team has completed in a given period of time (e.g. a sprint, iteration, cycle, release).</p><p>Velocity provides information about team&#x27;s speed and may be used for both: short term planning and long-term forecasting.</p><p>During sprint planning (or more generally, iteration planning), the team should always be guided by a realistic assessment of what is possible to deliver and, based on that, select items from the product backlog to work on.  At this stage, the team should not yet take into account velocity from previous iterations, as this may create pressure to take on at least the same amount (or more) work in the current iteration. Therefore, planning should always be based on assessing what needs to be done and whether it can be completed within the iteration.</p>",
+    "level": "<p>team</p>",
+    "category": "<p>Team Empowerment</p>",
+    "use": "<p>For the Team – if the team selects requirements to be delivered and creates a sprint backlog, it can sum up the estimates of those requirements and compare them with the velocity from the last sprint or several recent sprints. If these values differ significantly, it means that something may have been overlooked by the team, or that the estimates were under- or overestimated and should be adjusted. It may also be the case that the plan created is flawed and contains too much or too little work. Vacation-related factors may also appear here.</p><p>For the Product Owner – based on results from several recent sprints, it is possible to calculate the minimum and maximum velocity. Having the maximum and minimum delivery speed of requirements of delivery allows one to see where potential boundaries of future sprints may lie in the product backlog. It should be remembered that this is only a projection of what is possible, not a commitment of what will actually be delivered – as that decision can only be made by the development team during iteration planning.  Velocity can be used as one of the measures of predictability but shouldn&#x27;t be the only one. The general purpose for this metric is that the team knows its speed, knows whether it is stable or fluctuating, and can use it for backlog planning.   For velocity to be used properly, it is important to have a very solid Definition of Done -a clear definition of completion.</p>",
+    "measure": "<p><b>Calculation:</b></p><p>Velocity is calculated as the sum of the sizes* of items completed within a given period (usually a sprint). Estimation of size is usually performed using Story Points.</p><p>* Relative estimation in Story Points usually takes into account many factors (effort, complexity, risks, compliance).</p><p>If sizes are not consistently available, the Throughput metric (count of issues) can be used instead.</p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b></p><p>Given that team velocity is not a constant value, it is recommended that, when historical data from several periods (sprints) is available, a set of values (moving averages) be calculated and communicated:</p><ul><li>optimistic – average of the top N results (e.g. for a sample of 10 data points, N = 3)</li><li>pessimistic – average of the bottom N results</li><li>average of the last N results</li></ul><p><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br><b>Prerequisites</b>:</p><ul><li>This metric cannot be applied to teams that do not use cyclical planning (e.g. teams working in a Kanban-based approach).  For kanban we measure throughput rather than velocity.</li><li>Team should use estimates.</li></ul>",
+    "source": "<p>Tools: Jira</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span></p><p>Velocity is presented in Jira using the built-in &quot;Agile Velocity Chart&quot; gadget and Velocity Chart. For the chart to be effective, Jira board needs to be properly configured. The above feature is only available for Scrum Boards, for Kanban boards throughput should be measured.</p>",
+    "interpretation": "<p>Good signals:</p><ul><li>The team’s velocity is stable over time (and corresponding to team’s stability) and completed work consistently meets the Definition of Done. Fluctuations can be explained by known factors (holidays, scope changes, technical spikes) <br></li></ul><p>Warning signals:</p><ul><li>In long term velocity is fluctuating and is changing from period to period even if team is stable and implementation changes are in well known area.</li><li>Velocity rising without corresponding improvements in delivery or quality (may indicate estimate inflation).</li></ul>",
+    "risks": "<p>Risks:</p><ul><li>Velocity is based on estimates, which inherently contain uncertainty. A drop in velocity does not automatically signal a problem, and an increase does not necessarily indicate improvement.</li><li>Velocity is easy to manipulate—especially when monitored by management. Pressure to “hit the number” often leads to distorted estimates or unhealthy team behavior.</li></ul>",
+    "antiPatterns": "<ul><li>Estimates should never be manipulated to make velocity appear “good”.</li><li>Velocity should not be used to demand that a team deliver “at least as much as its velocity”.</li><li>Velocity should not be used to compare teams, as their estimation scales may be completely different, and therefore velocity values as well.</li><li>Velocity should not be treated as a measure of efficiency. Simply assigning higher estimates to requirements is enough to make the velocity value increase.</li><li>Velocity should not be treated as a tool to assess a team’s value (i.e. higher velocity does not mean that the team delivers better/more valuable products).</li></ul>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M18",
+   "title": "Customer/User Happiness",
+   "metricName": "Customer/User Happiness",
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "val"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "vd"
+   ],
+   "levels": "Product",
+   "description": {
+    "why": "<p>Customer/User Happiness is a lagging indicator of whether the organization consistently delivers real, perceived value. It reflects both competitive advantage and customer trust. Strong performance signals that the product experience aligns with expectations; weak performance highlights gaps that directly affect retention and growth.</p>",
+    "level": "<p>Product</p>",
+    "category": "<p>Value delivery</p>",
+    "use": "<p>This metric provides a transparent view of how satisfied users are and whether the product experience meets expectations across segments and touchpoints. It supports:</p><ul><li>Prioritizing improvements that matter most to users</li><li>Confirming an existence of friction in key user journeys</li><li>Tracking sentiment trends across customer segments</li><li>Validating whether delivered value matches the intended value proposition</li></ul>",
+    "measure": "<p><b>Definition</b></p><p>A measure of how well the product experience aligns with customer expectations and how satisfied users are with the value delivered.</p><p><br><b>Calculation:</b></p><p>Use a mixed‑method approach combining quantitative and qualitative inputs:</p><ul><li>Surveys (noting that repeated use of the same formula loses effectiveness)</li><li>User interviews</li><li>Referral and advocacy indicators</li><li>Rankings and industry comparisons</li><li>Feedback from product reviews</li><li>Net Promoter Score (NPS)</li><li>Customer satisfaction surveys for selected “key customer journeys”</li></ul><p><b>Data sources</b></p><ul><li>Surveys, User interviews</li><li>Referral systems</li><li>App store ratings</li><li>Rankings</li><li>Review feedback</li><li>NPS</li><li>Key‑journey satisfaction surveys</li></ul><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br>N/A<br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b></p><ul><li>Demographical segmentation (i.e occupations, age, education, etc)</li><li>Feature/product-related</li><li>Product-lifecycle dependent (new vs mature product)</li></ul>",
+    "source": "<p>Tools:</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span> <span class=\"mark no\" title=\"not possible\">No</span> <span class=\"mark partly\" title=\"partially / with limitations\">Partly</span></p>",
+    "interpretation": "<p>Good signals</p><ul><li>Positive sentiment trends</li><li>High referral and advocacy rates</li><li>Stable satisfaction across segments and journeys</li><li>High satisfaction in key journeys (onboarding, support, core workflows)</li></ul><p>Warning signals</p><ul><li>Declining satisfaction in key journeys</li><li>Negative sentiment spikes</li><li>A widening gap between new and existing user satisfaction</li></ul>",
+    "risks": "<p><b>Risks</b></p><ul><li>Easy to implement but difficult to automate at scale</li><li>Research quality strongly influences results</li><li>Target group may be too narrow</li><li>Incorrect or inconsistent definition of “customer”</li><li>Poorly designed questions skew outcomes</li></ul><p><b>Common misuse</b></p><ul><li>Surveying only a convenient or biased subset of customers</li><li>Leading questions that steer respondents</li><li>“Buying” feedback (e.g., incentivized app‑store reviews)</li></ul>",
+    "antiPatterns": "<p>N/A</p>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M19",
+   "title": "Test coverage/code coverage",
+   "metricName": null,
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "qual"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "tex"
+   ],
+   "levels": null,
+   "description": {
+    "why": "<p>Production code covered by automated tests may be seen as better tested thanks to repeatability of testing process of typical scenarios.</p><p>It provides visibility into how much of your production code is exercised by automated tests, which helps teams reduce risk of introducing new defects and malfunctions to existing functionalities and improve software quality.  Higher test automation coverage usually supports faster and safer deployments, helps identify untested areas, and highlights code that may be difficult to maintain or modify.</p>",
+    "level": "",
+    "category": "<p>Technical Excellence</p>",
+    "use": "<p>The purpose of this metric is to improve the quality of code tests and, as a result, the quality of the production code itself. <br>We use it to:</p><ul><li>identify untested parts of the code</li><li>verify whether tests actually validate the intended behavior</li><li>verify correct understanding of tests, e.g. whether instead of a single test fulfilling its purpose we create many tests that do exactly the same thing</li><li>make conscious decisions about the structure and quality of the code</li><li>protect against situations in which new code breaks code already running in production     Executing a test for a given line of code does not automatically mean that the expected behavior has been validated. Conscious use of this metric requires knowledge of the codebase and an understanding of the limitations of automated tests.</li></ul>",
+    "measure": "<p><b>Calculation:</b><br>To use code coverage:</p><p>1. Build a testing strategy and define the goals it is meant to achieve (e.g. between 80–100%).       2. Implement a tool for measuring code coverage.       3. Analyze the report and draw conclusions regarding test and code quality.</p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br>n/a<br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br>n/a<br></p>",
+    "source": "<p>Tools:   <br>- JUnit - SonarQube</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span></p>",
+    "interpretation": "<p>Good signals:</p><ul><li>Code coverage is increasing and there aren’t any repeating defects in covered areas</li><li>Code coverage is stable and all new functionalities are covered with at least 80%</li></ul><p>Warning signals:</p><ul><li>Code coverage is decreasing, new code isn’t covered with tests</li></ul>",
+    "risks": "<p>Risks:</p><ul><li>Focusing on achieving 100% code coverage without analyzing test quality.</li><li>Code coverage indicates the presence of tests, not their quality.</li><li>Writing tests solely to pass and increase the metric result.</li><li>Creating tests involves the cost of their maintenance. If tests become a goal in themselves, these costs increase and software development time may be extended at the expense of quality.</li></ul>",
+    "antiPatterns": "<p>Anti-patterns</p><ul><li>Treating 100% code coverage as a goal in itself.</li><li>This metric is not about achieving the maximum possible score, but about improving code quality.</li></ul><p>Common misuse:</p><ul><li>Treating coverage as a quality guarantee. Coverage only shows which lines were executed, not whether assertions are meaningful, edge cases are tested, business rules are validated or failures would actually be caught.</li><li>Comparing coverage across teams or products or even using coverage to judge people or performance.</li><li>Ignoring what is not covered (risk blindness). Looking only at the percentage, not the uncovered code. The most valuable insight from coverage is often information about not tested modules and whether those modules are high‑risk (payments, security, data integrity).</li><li>Assuming stable coverage means stable quality. Coverage can stay unchanged while code complexity increases, tests become brittle or assertions lose relevance.</li></ul>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M20",
+   "title": "Vacancies",
+   "metricName": null,
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "team"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": "stability",
+   "categories": [
+    "tem"
+   ],
+   "levels": "Team, organization, pillar",
+   "description": {
+    "why": "<p>Each open position does not consume the budget directly, but it slows down the work. We plan the budget for 100% capacity, but due to open recruitments we utilize only, for example, 80%, because 20% of the people are missing.</p>",
+    "level": "<p>Team, organization, pillar</p>",
+    "category": "<p>Team empowerment</p>",
+    "use": "<p>By analyzing this metric, decisions can be made about increasing or decreasing team capacity as well as about training programs. Based on the data from this metric, it is also possible to decide to plan, for example, 115% total capacity, so that over the entire year the organization can effectively get closer to 100% capacity and thus speed up the work.</p>",
+    "measure": "<p>Metric is calculated as cost of unfilled positions regarding the whole budget for planned capacity multiplied by 100%</p><p>Example:</p><p>- 23 – number of currently open vacancies <br>  - 300 000 – monthly cost of unfilled positions <br>  - 15% – percentage of unfilled positions relative to planned capacity</p><p><br><b>Calculation:</b></p><p>The metric can be expressed as the number of vacancies, the monthly cost of vacancies, and the percentage of unfilled positions relative to planned capacity</p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br></p>",
+    "source": "<p>Tools:</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span> <span class=\"mark no\" title=\"not possible\">No</span> <span class=\"mark partly\" title=\"partially / with limitations\">Partly</span></p><p><span class=\"mark partly\" title=\"partially / with limitations\">Partly</span> - possible to automate the calculation of vacancies but this metric has to be carefully analyzed in organizational context</p>",
+    "interpretation": "",
+    "risks": "<p>- Incorrect interpretation of data without considering role specifics and recruitment lead time.</p>",
+    "antiPatterns": "<p>- Ignoring market conditions and the difficulty of hiring specific competencies.</p>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M21",
+   "title": "Predictability / Percentage of Planned Tasks Completed",
+   "metricName": "Predictability",
+   "alternativeNames": "Percentage of Planned Tasks Completed",
+   "family": null,
+   "perspectives": [
+    "pred"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "adapt",
+    "tem",
+    "ols"
+   ],
+   "levels": "team organization",
+   "description": {
+    "why": "<p>This metric is related to the question “Is what was planned actually delivered?”.  It helps teams control predictability and may lead to decisions that improve the planning process and the requirements preparation process.</p>",
+    "level": "<p>team</p><p>organization</p>",
+    "category": "<p>Team empowerment</p><p>Organizational and leadership support</p><p>Adaptability and responsiveness to change</p>",
+    "use": "<p>The metric shows team predictability, so if team is able to complete planned work. It should be considered when observations indicate that the planning process (together with requirements preparation) is a source of unacceptable variability in delivering work outcomes (increments).  The metric does not answer questions about speed, nor about the quality or value of the delivered work. It should be measured in defined time intervals.</p>",
+    "measure": "<p><b>Calculation:</b></p><p>The metric is expressed as a percentage. It occurs in two basic variants:</p><ul><li>it can be calculated based on the number of items</li><li>or based on estimation values (i.e. sum of story points).</li></ul><p>Variant 1:</p><p>Predictability = 100% * number of planned for delivery items delivered at the end of the period / divided by the number of (all) items planned for delivery at the beginning of the period</p><p>Variant 2:</p><p>Predictability = 100% * sum of story points of planned for delivery items delivered at the end of the period / the sum of story points of all items planned for delivery at the beginning of the period</p><p><br>An item may be a task, story, defect, a regulatory element, a test, a product or service release, a process configuration or any other type of work.</p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br></p>",
+    "source": "<p>Tools:</p><p>jira</p><p>Possibility to automate:   <span class=\"mark partly\" title=\"partially / with limitations\">Partly</span></p><p>limited - require data from Jira, can be automated via developing script</p>",
+    "interpretation": "<p>Good signals:</p><ul><li>value stabilize on acceptable level (what is acceptable level should be defined depending on product and baseline situation of the team)</li><li>value is stable, around 80% for product in development or even higher for product in maintenance</li></ul><p>Warning signals:</p><ul><li>value regularly equals 99-100% - it may be signal of very conservative planning, to have &quot;good metrics&quot;</li></ul>",
+    "risks": "<ul><li>Lack of consistent implementation of a work management tool and a common definition of items</li><li>Ambiguous definition of items and definition of delivery.</li><li>Good short-term predictability may not translate into long-term predictability</li><li>Possibility of manipulating the metric</li><li>Inconsistency in estimating (when the metric is based on estimates). If it happens, it is better to base predicatability on amount of items.</li><li>Calculating based on estimating for organization where teams have different scales (for whole organization it is better to base on amount)</li></ul>",
+    "antiPatterns": "<ul><li>Using the metric in teams without regular scope planning</li><li>Manipulating task granularity and the definition of a task</li><li>Declaring only part of the actually delivered work.&quot; (i.e. treating half done as done – manipulating definition of done)</li><li>Treating the metric as an indicator of speed or value.</li></ul>",
+    "other": "<p>The metric should be measured in defined time intervals. For small groups, shorter periods can be considered (week, sprint, month), while for larger parts of the organization longer periods are recommended (month, quarter).</p>",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M22",
+   "title": "Dependencies Between Products",
+   "metricName": null,
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "team",
+    "flow"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": "autonomy",
+   "categories": [
+    "vd",
+    "tem"
+   ],
+   "levels": "Organization, team, pillar",
+   "description": {
+    "why": "<p>Dependencies are interventions required by teams outside their own product structure in order to deliver value. A high number of dependencies lowers the level of empowerment of the Product Owner, negatively impacting the ability to plan work and, consequently, the ability to deliver value. Based on this metric, decisions can be made regarding the need to develop specific competencies, change the product structure, adjust work schedules, or change objectives.</p>",
+    "level": "<p>Organization, team, pillar</p>",
+    "category": "<p>Value Delivery<br>Team Empowerment</p>",
+    "use": "<p>To minimize disruptions (i.e. all types of waste such as waiting time, excessive    alignment meetings, disturbances in prioritization, etc.) caused by cross-team dependencies. This will reduce complexity, accelerate value delivery, and enable faster feedback. Therefore, teams should be empowered to work end-to-end to the greatest extent possible. The focus is on enabling teams to work independently as much as possible while creating value.</p><p>The metric should be tracked either cyclically at regular intervals (e.g. per team or product) or per item (e.g. epic). The metric should serve as input for deeper analysis aimed at eliminating or mitigating unnecessary or burdensome dependencies and seeking better efficiency. This metric correlates with flow metrics (e.g. lead time, waiting time).</p>",
+    "measure": "<p><b>Definition:</b></p><p>The following types of dependencies should be included:</p><ul><li>Product or service delivery dependencies — typically measured at the epic level.</li><li>Action dependencies within a team — when one part of the team must wait for another.</li><li>Role‑based or knowledge dependencies — when delivery requires expertise not present in the team.</li></ul><p><b><br>Calculation:</b></p><p>Possible ways of calculating the indicator:</p><ul><li>weighted average of the distinct number of teams involved in delivering a given item,</li><li>distinct number of external interventions for other teams per team.</li></ul><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b></p><p>The metric may be tracked:</p><ul><li>cyclically (e.g., monthly per team or product),</li><li>or per item (epic‑level analysis).</li></ul><p><br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br></p>",
+    "source": "<p>Tools:</p><ul><li>Backlog management tools (e.g., Jira)</li><li>Dependency boards or integration maps</li><li>Refinement notes</li></ul><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span> <span class=\"mark no\" title=\"not possible\">No</span> <span class=\"mark partly\" title=\"partially / with limitations\">Partly</span></p><p><span class=\"mark partly\" title=\"partially / with limitations\">Partly</span></p>",
+    "interpretation": "<p>Warning signals<br>Dependencies between products indicator trend is growing</p>",
+    "risks": "<ul><li>Risks related to dependency minimization: reproduction of underutilized talents or knowledge.</li><li>Risks related to dependency minimization: decline in service quality.</li><li>Lack of understanding what is dependency</li></ul>",
+    "antiPatterns": "<p>Anti-patterns</p><ul><li>Assuming dependencies cannot be reduced, stopping continuous improvement</li><li>Artificially splitting backlog items to “hide” dependencies, reducing end‑to‑end delivery</li><li>Poor refinement or incorrect mapping of dependencies</li><li>Not tracking all change‑related work in the backlog tool</li><li>Considering architectural or organizational dependencies as uncontrollable without exploring what can be changed</li></ul>",
+    "other": "<p>Cyclically at regular intervals or per item (epic)</p>",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M23",
+   "title": "Customer Satisfaction Gap",
+   "metricName": "Customer Satisfaction Gap",
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "val",
+    "learn"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "vd"
+   ],
+   "levels": "Product",
+   "description": {
+    "why": "<p>A metric describing the difference between the experience customers <i>want</i> and the experience they currently have. It highlights unmet needs and opportunities for product improvement.</p><p>The Customer Satisfaction Gap reflects how far the product is from delivering the experience users expect. A large gap signals that the product is not aligned with user value, while a small gap indicates strong customer centricity.</p><p>It is directly tied to the Customer Satisfaction measure and helps Product Owners identify missing functionalities, pain points, and opportunities for new Product Goals. It also supports strategic decisions by revealing which improvements would have the highest perceived value.</p>",
+    "level": "<p>Product</p>",
+    "category": "<p>Value Delivery</p>",
+    "use": "<ul><li>For existing products, the metric shows the direction in which the product should evolve based on what users say would make it more valuable or easier to use.</li><li>To validate which hypothesized features matter and which do not, reducing the risk of building low value functionality (also for prototypes and new products).</li></ul>",
+    "measure": "<p><b>Definition:</b> The metric is collected by adding an open‑ended question to customer or user satisfaction surveys (internal or external). Example question: “What could be added or improved in this product to make it easier or better to use?”                                                              <b>Calculation:</b></p><p>Because this is a qualitative metric, the calculation focuses on categorizing and quantifying themes. A common approach:</p><ol><li>Collect all open‑ended responses.</li><li>Group them into thematic categories (e.g., usability, missing features, performance).</li><li>Count how many responses fall into each category.</li><li>Compare these categories with current product capabilities to identify gaps.</li></ol><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b></p><p>Aggregate themes <br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b></p><ul><li>User type (beginner, advanced, admin)</li><li>Customer size (enterprise)</li><li>Geography</li><li>Platform (web, mobile, desktop)</li></ul>",
+    "source": "<p>Tools:</p><ul><li>Customer satisfaction surveys</li><li>Internal user surveys</li><li>Support tickets</li><li>Feedback forms</li><li>User interviews</li><li>Voice of Client</li></ul><p>Possibility to automate:   <span class=\"mark no\" title=\"not possible\">No</span></p>",
+    "interpretation": "<p>Good signals:</p><ul><li>Alignment with strategy: Reported needs match the product vision.</li><li>Actionable insights: Feedback points clear.</li><li>Declining gap over time: Indicates successful product improvements.</li></ul><p>Warning signals:</p><ul><li>High volume of missing‑feature requests: Suggests the product is not meeting core expectations.</li><li>Requests contradicting product strategy: Indicates misalignment or unclear communication.</li><li>Gap increasing over time: Product is drifting away from user needs.</li></ul>",
+    "risks": "<p>Risks:</p><ul><li>It’s difficult to assure quality of the survey/questions and easiness of manipulation:</li><li>Fragmented feedback: Many unrelated requests with no clear pattern.</li><li>High consistency: Many users mention the same improvement area.</li><li>Product Owners may feel pressure to satisfy every request.</li><li>The Product Owner bases their strategy exclusively on these expressed needs without playing active role in shaping product vision. <br> <br>   Common misuse:</li><li>Treating every request as a requirement.</li><li>Ignoring context and frequency of feedback.</li><li>Using the metric without segmentation leads to misleading conclusions.</li></ul>",
+    "antiPatterns": "<ul><li>Focusing exclusively on wish lists instead of validated needs.</li><li>Using too small or biased samples.</li><li>Asking leading questions or suggesting solutions in the survey.</li></ul>",
+    "other": "<p><b>Operational notes</b></p><p>Frequency: Quarterly for stable products or more often if necessary <br>Ownership: Product Owner <br>Prerequisites: A functioning satisfaction survey process</p>",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M24",
+   "title": "Sprint Goal Achieved",
+   "metricName": "Sprint Goal Achieved",
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "pred",
+    "team"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": "engage",
+   "categories": [
+    "adapt",
+    "tem"
+   ],
+   "levels": "Team",
+   "description": {
+    "why": "<p>Teams/Products that regularly achieve their goals are more predictable. The Sprint Goal is one of the most important elements of the Scrum framework. Measuring whether we regularly deliver it can help us verify two theses:</p><ul><li>Do we deliver the right things – valuable and usable – do we provide outcome, not output?</li><li>Are we predictable enough as a team to manage and maneuver the Sprint Backlog, which is not a rigid and unchangeable scope, so that we achieve focus on the direction we have set for ourselves and are effective?</li></ul><p>This metric shows how often the team achieves business goals, delivers outcomes and is effective.</p>",
+    "level": "<ul><li>Team</li></ul>",
+    "category": "<ul><li>Team Empowerment</li><li>Adaptability &amp; Responsiveness to Change</li></ul>",
+    "use": "<p>When we observe problems:</p><ul><li>Lack of regular delivery of a valuable and usable Increment.</li><li>PBIs are started but not finished.</li><li>The PO does not know what is truly business-valuable and the team “wanders in the fog” – the team executes tasks instead of solving business problems.</li><li>Lack of focus of all team members on achieving value (outcome) and eliminating task execution (output) – low effectiveness.</li><li>Lack of focus on the whole team, competency silos, and individual benefits of team members (“I did my part”).</li></ul>",
+    "measure": "<p><b>Definition:</b><br>Create a place (e.g. team confluence, spreadsheet) where, at the end of the Sprint (Sprint Review), information is aggregated about what the Sprint Goal was and whether it was achieved.</p><p><b>Calculation:</b><br>Sprint Goal Achieved Ratio = 100% * Number of achieved sprint goals/total sprint goals in defined period</p><p>Measurement is binary:</p><ul><li>Achieved — The Sprint Goal is fully met as defined during Sprint Planning.</li><li>Not achieved — The Sprint Goal is not met, regardless of how many backlog items were completed.</li></ul><p>Optional extensions:</p><ul><li>Qualitative notes — Short explanation of why the goal was or wasn’t achieved.</li></ul><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br></p>",
+    "source": "<p>Tools:</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span> <span class=\"mark no\" title=\"not possible\">No</span> <span class=\"mark partly\" title=\"partially / with limitations\">Partly</span></p><ul><li>Sprint Review outcomes</li><li>Team agreement during the retrospective</li><li>Product Owner validation</li></ul>",
+    "interpretation": "<p>Good signals:</p><ul><li>Consistent achievement — The team plans realistically and adapts well.</li><li>Goals describe value delivered with product, not a list of tasks.</li><li>Strong collaboration — Team members help each other meet the goal rather than focusing on isolated tasks.</li></ul><p>Warning signals:</p><ul><li>Frequent non‑achievement — Planning may be unrealistic, or the team is overloaded.</li></ul>",
+    "risks": "",
+    "antiPatterns": "<p>Anti-patterns</p><ul><li>Not suitable for use by immature teams.</li><li>Data quality is distorted – e.g. the team takes 1–2 PBIs in the sprint as the goal to achieve.&quot;</li><li>The goal is not ambitious enough or is technical and does not bring business value</li><li>The goal is assigned to 1–2 team members.</li><li>The team takes a very conservative goal, e.g. 1–2 PBIs constitute the goal to be achieved, or the goal covers PBIs that take up a maximum of 10–20% of the Sprint Backlog.</li><li>There are two or more goals added to the Sprint.</li></ul>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M25",
+   "title": "Context switching cost",
+   "metricName": null,
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "team"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": "focus",
+   "categories": [
+    "tem"
+   ],
+   "levels": "Team",
+   "description": {
+    "why": "<p>Teams that are not forced to switch context frequently are more effective as they may focus on single item at time and it&#x27;s aligned with finish first approach. <br>This metric shows the cost incurred by the organization when employees have to switch between contexts / tasks / teams. <br>Creative work requires focus and space for thinking; if this space is missing, the quality of delivered solutions is low, Time to Market increases, and Cost of Delay grows.</p><p>Decisions that can be made based on this metric include: <br>    - whenever possible, each developer is a member of only one team, <br>    - discussions with decision-makers about how frequent context switching impacts team effectiveness, <br>    - introducing WIP limits, <br>    - grouping topics from the same area into days (e.g. project/product A on Monday and Tuesday, project/product B on Wednesday, Thursday, and Friday), <br>    - grouping topics from the same area into iterations, where entire iterations are dedicated to work on a single project / product, <br>    - delivering projects / products sequentially, i.e. completing project / product A in full before starting project / product B.</p>",
+    "level": "<p>Team</p>",
+    "category": "<p>Team empowerment</p>",
+    "use": "<p><b>Intended use</b></p><ol><li><b>Use it when you observe:</b></li></ol><ul><li>Team members being allocated to <b>more than one team </b>and becoming overloaded.</li><li>Tasks being <b>started but not finished</b>.</li><li>Tasks spending a long time in active (e.g., <i>In Progress</i>) or passive states.</li><li>Signs of <b>low engineering quality.</b></li></ul><p><b>2. Use it alongside Work in Progress (WIP) observations</b> to understand whether excessive parallel work is creating productivity loss.</p><p><b>3. Use it when analyzing the ratio of open tasks to completed tasks</b>, helping identify whether work is accumulating faster than it is being finished.</p><p><b>4. Use it during Sprint planning</b>, particularly when determining team capacity.</p><p>The broader purpose of the metric is to quantify the organizational cost of people switching between tasks, projects, or teams, and to support decisions such as:</p><ul><li>Limiting WIP.</li><li>Reducing multi-team assignments.</li><li>Grouping related work together.</li><li>Increasing focus time.</li><li>Delivering initiatives more sequentially rather than running many in parallel</li></ul><p>It is important to verify if context switching doesn&#x27;t appear or increasing and results in negative effects.</p>",
+    "measure": "<p>Context switching cost is the cost incurred by a team or organization when employees    have to switch between contexts / tasks / teams. <b>                                          Calculation:</b></p><p><b>Basic formula - cost of context switching in (lost) hours:</b></p><p>Number of context switches × Time needed to regain focus × Number of people × Number of working days</p><p><b>Calculating financial costs:</b></p><p>Lost hours × Hourly cost</p><p><br><b>Or alternatively:</b></p><p>(Number of interruptions × Re-focus time × Hourly rate)</p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br></p>",
+    "source": "<p>Tools: percentage-based assignment of people to the team.</p><p>Possibility to automate:   <span class=\"mark partly\" title=\"partially / with limitations\">Partly</span></p>",
+    "interpretation": "<p>Good signals:       - Lower frequency of context switching and greater focus with more work being completed.      - More completed work and fewer tasks lingering in active and passive statuses.</p><p>Warning signals:       - People assigned percentage-wise to more than one team and high workload.      - Tasks started but not finished, remaining for a long time in statuses.       - Decline in engineering quality as well as increased Time to Market and Cost of Delay.</p>",
+    "risks": "",
+    "antiPatterns": "<ul><li>Ignoring root causes — High switching often reflects unclear priorities, not personal habits.</li><li>Over‑optimizing for zero switching — Some switching is natural and healthy; eliminating it entirely can reduce collaboration.</li></ul>",
+    "other": "<p><b>Operational notes</b></p><p>Frequency:  as needed, depending on project’s specifics (i.e. weekly/monthly/per iteration etc.)</p><p><br>Ownership: Scrum Master, Line Manager <br></p><p>Prerequisites: <br>      - Teams capacity and the matrix of percentage-based assignment of people to teams.<br>      - Ability to observe WIP and the ratio of open to completed tasks.</p>",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M26",
+   "title": "Team member turnover",
+   "metricName": "Team member turnover",
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "team"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": "stability",
+   "categories": [
+    "tem"
+   ],
+   "levels": "Team",
+   "description": {
+    "why": "<p>A stable team composition increases the chance of achieving a high-performance state. <br>    High team turnover may slow team development by disrupting established ways of working and causing the team to revisit earlier stages of group formation. It can also affect delivery and sustainable pace, as new members need onboarding and support before they can contribute effectively, while experienced team members spend time assisting them rather than focusing solely on delivery.</p><p><br>A low employee turnover rate may indicate several positive things:</p><ul><li>High employee satisfaction and engagement – people choose to stay because they feel valued, motivated, and connected to the organization&#x27;s goals.</li><li>Strong team stability – teams can maintain established ways of working, trust, and collaboration, which often supports higher productivity and delivery predictability.</li><li>Retention of knowledge and expertise – less organizational knowledge is lost, reducing the need for frequent onboarding and knowledge transfer.</li><li>Effective leadership and healthy culture – employees may feel supported by their managers and colleagues.</li><li>Lower recruitment and onboarding costs – the organization spends less time and effort replacing staff.</li></ul><p>However, a low turnover rate is not always positive. In some cases, it may also indicate:</p><ul><li>Limited career opportunities elsewhere.</li><li>A lack of fresh perspectives and new skills entering the team.</li><li>Complacency or resistance to change.</li></ul><p><br>    This is a lagging indicator – negative results do not directly show the root cause of the problem. During analysis, it is worth comparing the values of this indicator calculated for different organizational levels and reports regarding the market or domain situation.</p>",
+    "level": "<p>Team</p>",
+    "category": "<p>Team empowerment</p>",
+    "use": "<p>The metric can help diagnose the overall condition of the organization in terms of employee relations and working conditions. As a fact-based metric (employee departures), it may complement metrics based on declarations, such as Employee NPS.</p><p>This metric shouldn&#x27;t be used in isolation. Team Member Turnover is a diagnostic organizational health metric that serves as a starting point for investigating team sustainability, engagement, morale, leadership effectiveness, and systemic organizational issues. It should guide inquiry and improvement, not be used as a performance measure.</p>",
+    "measure": "<p><b>Definition: </b>Overall employee turnover rate. <b>                                        Calculation:</b></p><p>The ratio of the total number of employees who have left the organization during the year to date to the total number of employees currently employed by the organization. <br> This method of measuring turnover has limitations. Employees leaving and newly hired employees are treated equally, the indicator does not take into account the length <br>of service of departing employees nor the reasons for turnover, and it is of limited usefulness in organizations employing seasonal workers. <br> It is worth considering the use of more detailed indicators to better match the measurement to the specific challenge, for example: <br>      - modified overall turnover rate <br>      - stability index <br>      - “Rookie” index</p><p>These are useful complementary indicators because raw turnover only tells you that people are leaving. It does not tell you whether the team remains stable, whether enough experienced people stay, or whether the team is becoming dominated by newcomers.</p><p><b>Note: the indicators are explained as an appendix to this metric, see here.</b></p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b></p><p>During analysis, it is worth comparing the values of this indicator calculated for different organizational levels. <br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b></p><p><br>Adapting the metric and the type of turnover calculated to the challenge, e.g. type of departures (inexperienced employees vs. employees with long tenure). <br></p>",
+    "source": "<p>Tools:</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span></p>",
+    "interpretation": "<p><b>Good</b> <b>signals:</b></p><p>- Low employee turnover may indicates a healthy atmosphere and work environment but can’t be only factor taken into consideration.</p><p><b>   Warning</b> <b>signals:</b>     - High turnover should constitute a warning signal for the organization.</p>",
+    "risks": "<p>Drawing conclusions without considering the scale and context of the challenge, e.g. relying on overall turnover when key specialists with long tenure are leaving.</p><p>Common misuse:     - Combining departures of inexperienced employees and long-tenured employees into a single metric, which obscures the result.</p>",
+    "antiPatterns": "<p>Manipulating the type of turnover calculated, e.g. by excluding tenure</p>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": {
+    "title": "Additional metrics for measuring team member turnover",
+    "html": "<ol><li><b>Modified Overall Turnover Rate</b></li></ol><p>A refinement of the standard turnover metric that focuses on the type of turnover most relevant to a given context.</p><p>Purpose:</p><p>Distinguish between &quot;healthy&quot; and &quot;unhealthy&quot; turnover.</p><p>Exclude cases that can distort interpretation (e.g., internal transfers, temporary contracts ending, reorganizations).</p><p>What it can indicate :</p><ul><li>Whether the organization is losing talent it wanted to keep.</li><li>Whether turnover is concentrated among specific groups (senior staff, specialists, leaders).</li><li>Whether retention initiatives are effective.</li></ul><p>Example</p><p>Standard turnover = 15%</p><p>But 10% consists of temporary contractors whose contracts naturally ended.</p><p>Modified turnover might show only 5% unwanted employee loss.</p><p>Questions it helps answer:</p><ul><li>Are we losing critical knowledge?</li><li>Are key contributors leaving?</li><li>Is turnover mostly voluntary or organizationally driven?</li></ul><p><b>2. Stability Index</b></p><p>Measures how many team members remained in the team throughout a defined period.</p><p>A common form is:</p><p>Stability Index = Employees still in the team at the end of the period ÷ Employees who were in the team at the beginning of the period</p><p>Purpose:</p><p>Focus on retention rather than departures.</p><p>Show whether the core team remains intact.</p><p>What it can indicate:</p><ul><li>Team continuity.</li><li>Ability to preserve knowledge and relationships.</li><li>Risk of disruption to delivery.</li></ul><p>Example:</p><p>Start of year, Still present at end</p><p>10 people, 8 people</p><p>Stability Index = 80%</p><p>Even if the team hired four new members during the year, only 80% of the original team remained.</p><p>Interpretation:</p><p>High stability → strong continuity, retained knowledge, predictable collaboration.</p><p>Low stability → loss of expertise, onboarding burden, potential impact on delivery.</p><p>For agile teams this is often more informative than turnover because stable teams generally build stronger collaboration patterns over time.</p><p><b>3. &quot;Rookie&quot; Index</b></p><p>Measures the proportion of relatively new team members.</p><p>A typical definition could be:</p><p>Rookie Index = Number of members with tenure below X months ÷ Total team size</p><p>(where X might be 3, 6, or 12 months depending on context).</p><p>Purpose:</p><p>Measure team experience composition.</p><p>Highlight onboarding and knowledge-transfer needs.</p><p>What it can indicate:</p><ul><li>Team maturity.</li><li>Knowledge concentration risk.</li><li>Capacity temporarily consumed by onboarding.</li></ul><p>Example</p><p>Team Size, New members (&lt;6 months)</p><p>12, 5</p><p>Rookie Index = 42%</p><p>This means nearly half the team is still relatively new.</p><p>Interpretation:</p><p>High Rookie Index may indicate:</p><ul><li>Rapid growth.</li><li>Recent reorganization.</li><li>High historical turnover.</li><li>Need for stronger mentoring and onboarding.</li></ul><p>Low Rookie Index may indicate:</p><ul><li>Stable team composition.</li><li>Strong domain knowledge.</li><li>Lower onboarding effort.</li></ul><p>However, a very low Rookie Index for many years might also suggest limited influx of new ideas and perspectives.</p><p>How the three indicators work together:</p><p>Metric, Main Question:</p><p>Turnover Rate -&gt; How many people left?</p><p>Modified Turnover Rate -&gt; How many valuable/undesired departures occurred?</p><p>Stability Index → How much of the original team remained?</p><p>Rookie Index -&gt; How much of the team is still new?</p><p>Example interpretation:</p><p>A team might show:</p><p>Turnover = 20%</p><p>Stability Index = 90%</p><p>Rookie Index = 15%</p><p>This suggests that although departures occurred, the team&#x27;s core remained largely intact and only a small portion of the team is inexperienced.</p><p>Conversely:</p><p>Turnover = 20%</p><p>Stability Index = 60%</p><p>Rookie Index = 50%</p><p>This points to a much more significant challenge: loss of continuity, heavy onboarding effort, and elevated risk to team effectiveness.</p>"
+   }
+  },
+  {
+   "code": "M27",
+   "title": "Process Improvement Ratio",
+   "metricName": "Process Improvement Ratio",
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "learn"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "tem",
+    "ols",
+    "ci"
+   ],
+   "levels": "Team Pillar",
+   "description": {
+    "why": "<p>The Process Improvement Ratio measures how effectively a team converts identified improvement opportunities into implemented and validated improvements.</p><p>Teams that are able to improve their working environment and delivery processes are more effective and may demonstrate higher motivation. <br>The metric shows the team’s ability to improve the processes in which it operates, in particular: the incident reporting and resolution process, identifying new business needs and preparing them properly for implementation (writing a piece of code), teamwork organization, fixing defects found during functional or security testing, and addressing comments raised during the code review stage, etc.</p>",
+    "level": "<ul><li>Team</li><li>Pillar</li></ul>",
+    "category": "<ul><li>Team empowerment</li><li>Organizational &amp; Leadership Support</li><li>Continuous Improvements</li></ul>",
+    "use": "<p>It helps evaluate the maturity of the continuous improvement process, visualize improvement backlog health, and identify whether teams consistently invest in improving their ways of working.</p><p>It allows visualization of how many identified improvements are being implemented and what their status is. The metric shows the total number of improvement items identified during retrospectives and beyond, how many of them have been addressed, and how many have been resolved.</p><p>The metric should be analyzed as a trend and supplemented with qualitative assessment of improvement impact and complexity.</p>",
+    "measure": "<p><b>Definition: </b>The process effectiveness improvement items (from retrospectives and beyond) and their status (how many addressed and how many resolved), based on improvements registered in the tool.</p><p><b>Calculation: </b>To use this metric, it is important to register all identified improvements in one tool –e.g. list on Confluence or SharePoint or even Excel file, eventually you may use Jira with dedicated issue type (Improvement or other agreed for tracking all improvements). The list should allow us to track, for example, the number of reported improvements, their status, and resolution time.</p><p><b>Formula:</b> Improvement Ratio Number of resolved improvements / Number of identified improvements in selected period</p><ul><li><b>Identified improvement</b> — any improvement item captured during retrospectives or outside them, registered in the team’s tracking tool.</li><li><b>Resolved improvement</b> — an improvement item that has been completed <i>and its outcome has been validated</i> (e.g., confirmed in a retrospective or via measurable impact).</li></ul><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b></p><p>The metric should be observed over time, with a focus on trend analysis.</p><p>May be good idea to gather more data allowing on in-depth, qualitative analysis, taking into consideration several factors, like issues complexity and urgency to verify if antipatterns aren’t present.</p><p><br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>): </b>N/A<br><br></p>",
+    "source": "<p>Tools:</p><ul><li>List on Confluence or Sharepoint</li><li>Excel file,</li><li>Project management tool or any other tool with registered all identified impediments and their statuses and resolution time.</li></ul><p>Possibility: to automate:  <span class=\"mark partly\" title=\"partially / with limitations\">Partly</span></p>",
+    "interpretation": "<p>Good signals:</p><ul><li>Improvements are identified and addressed regularly (without delay and accordingly to needs),</li><li>constant increasing number of improvements resolved.</li></ul><p>Warning signals:</p><ul><li>No tracking/no identification of necessary improvements</li><li>Declining trend in improvement ratio in a longer term</li></ul>",
+    "risks": "<ul><li>Lack of consistency, diligence, or accuracy in registering improvements distorts the metric and does not reflect the real situation.</li></ul>",
+    "antiPatterns": "<p>Common misuses:</p><ul><li>Using the metric as a tool for individual or team performance accountability.</li><li>Improvement inflation (creating low impact improvements only to increase this ratio)</li><li>Splitting improvement into smaller “tickets” to artificially boost the metric</li><li>Closing improvements and never validating outcomes</li><li>Hiding improvement debt (stopping registering improvements because too few get solved)</li></ul>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M28",
+   "title": "Release Frequency",
+   "metricName": "Release Frequency",
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "flow",
+    "learn"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "vd"
+   ],
+   "levels": "team, product, organization, pillar",
+   "description": {
+    "why": "<p>Teams that deliver valuable product increments frequently can:</p><ul><li>respond faster to changing customer needs,</li><li>learn faster by validating business hypotheses,</li><li>deliver greater business value through shorter feedback loops.</li></ul><p>Release Frequency is a lagging indicator.</p><p>A negative trend (increasing time between releases) may be caused by factors such as:</p><ul><li>growing technical debt,</li><li>nonoptimal deployment decision-making processes,</li><li>insufficient competencies in test automation or release automation</li><li>Overcomplicated release process/adding new (manual) steps to release process.</li></ul><p>Because it reflects the team’s ability to deliver, this metric helps track the overall health of both the product and the team.</p>",
+    "level": "<p>team, product, organization, pillar</p>",
+    "category": "<p>Value Delivery</p>",
+    "use": "<p>Measure how frequently product increments are released to production.</p><p>Monitor delivery of health over time.</p><p>Decision regarding increasing release frequency needs to be taken into account the cost of the release process.</p>",
+    "measure": "<p><b>Definition: </b>The frequency of releases (if releases follow a regular cadence) or the number of deployments to production within a given period (i.e monthly/quarterly/per year).</p><p>To be decided by the team if this metric should include hot-fix releases to this metric (if procedure is simplified and used only to fix after-release poor quality effects, it shouldn’t be included).</p><p><b>Calculation: </b>Count the number of production deployments within the selected time window or measure the interval between releases if cadence is regular.</p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br></p>",
+    "source": "<p>Tools:</p><p>CI/CD pipelines</p><p>Deployment tracking tools</p><p>Version control systems</p><p>Release management systems</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span> <span class=\"mark partly\" title=\"partially / with limitations\">Partly</span></p>",
+    "interpretation": "<p>Release Frequency is a numerical indicator, but its meaning depends heavily on context.</p><ul><li><b>Product type</b> — critical systems vs. commercial applications have different expectations for release of cadence.</li><li><b>Release model</b> — continuous deployment vs. fixed release windows (BBH).</li></ul><p><b>Relationship to Other Metrics</b></p><p>Release Frequency is most valuable when analyzed together with related delivery and quality metrics:</p><ul><li><b>Lead Time</b> — frequent releases without short lead time may indicate pushing small, low‑value increments.</li><li><b>Change Failure Rate</b> — higher release frequency is beneficial only if it does not increase failure rates.</li><li><b>Cycle Time</b> — helps determine whether frequency is driven by efficiency (frequent value delivery) or pressure (delivery for delivery itself, not because of valuable increment readiness).</li></ul><p><b>Good signals:</b></p><p>Predictable, stable release cadence</p><p><b>Warning signals:</b></p><p>Increasing time between releases. A downward trend may signal the need for improvements in areas such as release preparation, automation, or technical quality.</p>",
+    "risks": "<p><b>Risks:</b></p><p>Excessive pressure to release frequently may lead to lower‑quality releases.</p><p>Pressure may result in releases that do not deliver real customer or business value.</p>",
+    "antiPatterns": "<p><b>Common misuse:</b></p><p>Using this metric for accountability or comparison between teams, which can distort behavior.</p>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M29",
+   "title": "Scope Change",
+   "metricName": "Scope Change",
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "pred",
+    "team"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": "focus",
+   "categories": [
+    "adapt"
+   ],
+   "levels": "Team, Product",
+   "description": {
+    "why": "<p>Scope change reveals how stable and predictable a sprint is. Frequent or significant changes disrupt focus, increase context switching, and reduce productivity. The metric helps understand whether the sprint is executed as planned, why changes occur, and how they affect the team’s ability to achieve the Sprint Goal.</p><p>High scope change may indicate:</p><ul><li>the Sprint Goal is at risk,</li><li>the sprint backlog does not reflect current stakeholder needs,</li><li>poor backlog refinement or weak prioritization before the sprint,</li><li>stakeholder pressure or unclear decision pathways,</li><li>limited awareness of the productivity cost of mid‑sprint changes,</li><li>low team empowerment to negotiate scope,</li><li>declining engagement (“the scope will change anyway”)</li></ul>",
+    "level": "<p>Team, Product</p>",
+    "category": "<p>Adaptability &amp; Responsiveness to Change</p>",
+    "use": "<p>This metric allows to assess amount of scope changes and based on this data, to decide if it is acceptable, what impact it has on delivery and if improvement efforts are needed in that area.</p><p>Depending on the reasons behind the changes, the metric draws attention to:</p><ul><li>backlog prioritization by the PO,</li><li>improving the quality and accuracy of backlog refinement,</li><li>increasing team productivity and focus by reducing context switching,</li><li>improving team satisfaction and engagement at work,</li><li>potential risks impacting long term plans and commitments, e.g. release.</li></ul>",
+    "measure": "<p>The measure can be calculated based on the number of PBIs or the sum of their estimates (e.g. in relative points – Story Points). It can be measured as a relative or absolute value. <b>                                        Calculation:</b></p><p>scope change = sum of items added and removed to the sprint / number of items in the initial sprint scope (item planned during spring planning)</p><p>scope change = sum of SP of items added and removed to the sprint / sum of SP of items in the initial sprint scope (from items planned during sprint planning)</p><p>The measure can be based on charts offered by Jira:</p><p>- Velocity Chart – adding an issue to the sprint scope will show added items in the sprint details,       - Sprint Burndown – adding an issue to the sprint scope will increase the trend on the chart and change the sprint details.</p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br>All PBIs vs Only Stories ration vs Only bugs/defects ratio etc</p>",
+    "source": "<p>Tools:</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span> <span class=\"mark no\" title=\"not possible\">No</span> <span class=\"mark partly\" title=\"partially / with limitations\">Partly</span></p><p><span class=\"mark partly\" title=\"partially / with limitations\">Partly</span> - to some extent but human data verification will always be needed</p>",
+    "interpretation": "<p>Good signals:</p><ul><li>Low but non‑zero scope change — healthy adaptation without destabilizing the sprint.</li><li>Stable or decreasing trend — improved backlog preparation and more consistent decision‑making.</li></ul><p>Warning signals:</p><ul><li>High and volatile scope change — unpredictable sprint execution; may signal weak prioritization, poor refinement, stakeholder pressure, or unclear ownership.</li><li>Near‑zero scope change combined with poor outcomes — possible fear of touching the sprint, late discovery pushed forward, or local optimization at the expense of value.</li><li>Large scope changes with high WIP — chronic overload and lack of flow control.</li></ul>",
+    "risks": "<ul><li>treating zero scope changes as a target</li><li>teams optimize for predictability over value</li></ul>",
+    "antiPatterns": "<p>Anti-patterns:</p><ul><li>Not recording all sprint backlog changes so that the metric “looks better”</li><li>A simplified calculation based on summing items at the beginning and end of the sprint may lead to loss of information (example: starting with 20 PBIs, replacing them with 20 different PBIs results in a simplified outcome of &#x27;no changes&#x27;)</li></ul><p>Common misuse:</p><ul><li>Treating all scope changes as bad, mid-sprint changes as a failure</li><li>Treating low scope change as a success signal by itself - zero scope changes means mature team&quot;</li></ul>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M30",
+   "title": "Change Failure Rate",
+   "metricName": null,
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "qual"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "tex"
+   ],
+   "levels": null,
+   "description": {
+    "why": "<p>This metric provides useful information about the quality of deployments (how often after a deployment do we need to fix something). Organizations with a relatively low indicator are more profitable than those with a high value of this metric. A high or increasing value may indicate rising hidden deployment costs, leading to releases that generate negative value (costs exceeding revenue) or fewer releases and longer Time to Market (TTM). It helps assess the quality of delivered value and the scale of defects. The metric aims to maximize rapid iteration while maintaining quality.</p>",
+    "level": "",
+    "category": "<ul><li>Technical Excellence</li></ul>",
+    "use": "<p>The Change Failure Rate metric helps monitor deployment quality and identify when changes are being introduced too quickly, leading to an increased risk of failures.</p><p>Potential actions include: <br>  - improving the quality of the team’s work,</p><ul><li>slowing down the team’s pace,</li><li>changing the approach to quality verification (testing techniques)</li><li>changing the approach to how changes are introduced (analysis, coding).</li></ul>",
+    "measure": "<p><b><br>Definition:</b><br>The metric can be calculated by dividing the number of deployments that caused an error by the total number of deployments.</p><p><b>Calculation:</b> <br>Change Failure rate = 100% * (failed deployments)/total number of deployments</p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br></p>",
+    "source": "<p>Tools: jenkins, grafana</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span>  <span class=\"mark partly\" title=\"partially / with limitations\">Partly</span></p>",
+    "interpretation": "<p>Good signals:</p><ul><li>Low as possible and stable rate</li><li>Deployments are frequent, bring value and rarely fail</li></ul><p>Warning signals:</p><ul><li>A high or rising metric value may signal increasing hidden expenses associated with deploying new solutions.</li><li>A high or increasing relative value of the metric may indicate high or increasing hidden costs of deploying new solutions.</li></ul>",
+    "risks": "<ul><li>The correctness of the metric depends on properly defining what constitutes a “deployment” and an “incident&quot;.</li><li>The quality of incident data varies greatly depending on the team and the organization.</li><li>Incident data often does not clearly distinguish between incidents caused by team changes and those caused by external factors.</li></ul>",
+    "antiPatterns": "<p>Common misuse:</p><p>People overanalyze the metric to explain away poor results, rather than addressing the underlying quality issues.</p><p>Anti patterns:</p><p>Counting all incidents as change failures.</p><p>Manipulating the definition of “changes/failures/incidents.</p>",
+    "other": "",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M31",
+   "title": "Deployment Frequency",
+   "metricName": "Deployment Frequency",
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "flow",
+    "learn"
+   ],
+   "perspectiveProposed": false,
+   "efficacy": null,
+   "categories": [
+    "vd"
+   ],
+   "levels": "Team, organization, product, service, microservice",
+   "description": {
+    "why": "<p>Deployment Frequency reflects how quickly an organization can deliver changes, learn from real-world feedback, and respond to market needs. Organizations that deploy to production more frequently than competitors learn faster, reduce risk, and deliver value sooner.</p><p>Deployment Frequency captures two related but distinct ideas:</p><ul><li>How often code is deployed to production</li><li>How often new functionality is released to users</li></ul><p>Frequent deployments also reduce technical risk: smaller changes are easier to test, easier to roll back, and less likely to cause large-scale incidents.</p>",
+    "level": "<p>Team, organization, product, service, microservice</p>",
+    "category": "<ul><li>Value Delivery</li></ul>",
+    "use": "<p>This metric verifies how often a new version of software is delivered to customers and how quickly teams can respond to change. It is especially useful for products that require frequent updates due to:</p><ul><li>competitive pressure,</li><li>regulatory or environmental changes,</li><li>rapid iteration cycles,</li><li>continuous experimentation.</li></ul><p>Deployment Frequency helps assess a team’s maturity in continuous delivery and responsiveness to customer needs.</p>",
+    "measure": "<p><b>Definition: </b> Deployment frequency measures how often a team deploys changes to production in a specific timeframe.</p><p><b>Calculation:</b>Deployment frequency = number of production deployments/ timeframe. Examples:       - 3 deployments/ month       - 16 deployments / year       - 30 deployments/ day</p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b></p><ul><li>Team</li><li>Product, service or microservice</li></ul>",
+    "source": "<p>Tools:</p><p>Production environment logs</p><p>Release management systems</p><p>Deployment automation tools</p><p>Protech information</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span></p>",
+    "interpretation": "<p>Good signals:</p><ul><li>Ability to deploy on demand</li><li>Small, incremental releases rather than large batches</li><li>Stable deployment frequency over time</li><li>Faster feedback loops and reduced lead time</li></ul><p>Warning signals:</p><ul><li>Frequent releases of software without providing new value to the customer</li><li>Unstable deployment frequency</li><li>Rare deployments despite active development</li><li>Rare releases despite deployment readiness</li></ul>",
+    "risks": "<p>Metric correctness depends on the availability of information related to deployment.</p>",
+    "antiPatterns": "<p>Anti patterns:</p><ul><li>Deploying changes that do not deliver value.</li><li>Splitting deployments into smaller batches solely to improve the metric.</li><li>Focusing on improving this metric without considering other factors affecting deployments (e.g. release cost) which may lead to low-quality or low (or even negative) value releases.&quot;</li></ul><p>Common misuse:</p><ul><li>Confusing deployment frequency with deployment volume (e.g. daily).</li><li>Incorrect/mixed definition of frequency periods which may affect data correctness</li><li>Optimizing the metric without considering other factors affecting deployments.</li><li>Mixing releases and deployments when they aren’t the same (deployed software not always is released to the customers)</li></ul>",
+    "other": "<p><b>Operational notes</b></p><p>Frequency:  <br>Ownership: Tech Lead, Team <br>Prerequisites: Deployment information</p>",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M32",
+   "title": "Time to Restore Services",
+   "metricName": "Time to Restore Services",
+   "alternativeNames": "MTTR - Mean Time to Repair",
+   "family": null,
+   "perspectives": [
+    "qual"
+   ],
+   "perspectiveProposed": true,
+   "efficacy": null,
+   "categories": [
+    "vd"
+   ],
+   "levels": "Team, product, organization",
+   "description": {
+    "why": "<p>Time to Restore Services—often referred to as MTTR (Mean Time to Repair)—measures how long it takes for an organization to recover after a failure. Even the most effective teams experience unplanned outages, incidents, and degraded performance. Because failures are inevitable, the speed and reliability of recovery become critical indicators of operational excellence.</p><p>Short recovery times lead to:</p><ul><li>greater leadership confidence in innovation,</li><li>Better operational efficacy</li><li>reduced business impact of outages,</li><li>stronger competitive advantage.</li></ul><p>Long, costly, or chaotic recoveries push organizations toward risk‑averse behavior, slowing down development and reducing customer trust.</p>",
+    "level": "<p>Team, product, organization</p>",
+    "category": "<p>Value Delivery</p>",
+    "use": "<p>As a lagging indicator, this metric provides a baseline for monitoring recovery performance over time and informing incident management improvements. It should be interpreted alongside other incident management metrics rather than in isolation.</p>",
+    "measure": "<p><b>Definition: </b>                                                          To measure mean recovery time, it is necessary to know the incident creation time and the time of the deployment that resolved the incident.                                                                                     <b>Calculation:</b></p><p>This is calculated by tracking the average time from defect reporting to corrective action (deployment of the fix or backout).</p><p><br>MTTR = corrective action date (time) - defect reporting date (time)</p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b></p><p><br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br></p><ul><li>By corrective action type (backout; fix)</li><li>By failure type or failure class</li><li>By root-cause category</li></ul>",
+    "source": "<p>Tools:</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span></p>",
+    "interpretation": "<p>Good signals:</p><ul><li>Short recovery times; according to DORA research: MTTR below one day.</li></ul><p>Warning signals:</p><ul><li>Long  time required to restore a system or application after an outage; costly and hard-to-recover failures.</li><li>Inconsistent time as potential indicator of unstable recovery process</li></ul>",
+    "risks": "<p>- The metric value depends on data accuracy and on a proper definition of what constitutes &quot;service restoration&quot; and &quot;incident’&quot;</p><p>Common misuse:       - Misuse of the metric may lead to reduced quality of restoration, resulting in subsequent failures.</p>",
+    "antiPatterns": "<ul><li>Superficial fixes that do not address the root cause of the incident.</li><li>In non-critical cases, choosing backout option instead of waiting for the proper fix</li><li>Not reporting incidents to influence the metric</li></ul>",
+    "other": "<p>Data sources:</p><ul><li>Incident management systems (e.g., Jira Service Management)</li><li>spreadsheets</li><li>incident management system</li><li>incident data linked to deployments</li></ul>",
+    "examples": ""
+   },
+   "appendix": null
+  },
+  {
+   "code": "M33",
+   "title": "Team morale",
+   "metricName": "Team morale",
+   "alternativeNames": null,
+   "family": null,
+   "perspectives": [
+    "team"
+   ],
+   "perspectiveProposed": true,
+   "efficacy": "engage",
+   "categories": [
+    "tem",
+    "ols"
+   ],
+   "levels": "Team",
+   "description": {
+    "why": "<p>Team morale and team happiness are not the same. Happiness is more related to comfort and may be influenced by our momentary mood, whereas team morale is linked to performance, self-esteem, and the assessment of one’s own professional qualities. A survey conducted cyclically makes it possible to verify whether team members are enthusiastic about their work and feel challenged.</p>",
+    "level": "<p>Team</p>",
+    "category": "<p>Team empowerment</p><p>Organizational &amp; Leadership Support</p>",
+    "use": "<ul><li>When you need more objective measures of team well-being (for reporting or ongoing monitoring).</li><li>When you need more precise measures focused on tasks and group processes.</li><li>When the team says everything is fine, but you feel it is not, and the team needs to break out of a rut.</li><li>When you need deeper analysis of results, including historical measures.</li><li>When someone in your organization wants to regularly measure team’s well-being</li></ul>",
+    "measure": "<p>A cyclical survey conducted within the team. The cycle should be decided based on discussions with the team. During the survey, employees answer the following questions and assess the statements on a scale, i.e. 1-5 (1 – fully disagree, 5 – fully agree), 1-7 (1 – fully disagree, 7 – fully agree). <br><b>Full version:</b> <br>1. I am enthusiastic about the work that I do for my team</p><ol><li>I find the work that I do for my team of meaning and purpose</li><li>I am proud of the work that I do for my team</li><li>To me, the work that I do for my team is challenging</li><li>In my team, I feel bursting with energy</li><li>In my team, I feel fit and strong</li><li>In my team, I quickly recover from setbacks</li><li>In my team, I can keep going for a long time</li></ol><p><b>Shorter version:</b></p><ol><li>In my team, I feel fit and strong;</li><li>I am proud of the work that I do for my team;</li><li>I am enthusiastic about the work that I do for my team;</li><li>I find the work that I do for my team of meaning and purpose;</li></ol><p>To capture nuanced differences in team morale and perceived energy levels, you may use following <b>scale</b>:</p><p>1 – Strongly disagree</p><p>The statement does not reflect my experience at all.</p><p>2 – Disagree</p><p>The statement mostly does not reflect my experience.</p><p>3 – Slightly disagree</p><p>I lean toward disagreement; the statement is generally untrue for me.</p><p>4 – Neutral</p><p>Neither agree nor disagree; the statement is moderately true or unclear.</p><p>5 – Slightly agree</p><p>I lean toward agreement; the statement is generally true for me.</p><p>6 – Agree</p><p>The statement mostly reflects my experience.</p><p>7 – Strongly agree</p><p>The statement fully reflects my experience. <br> <br></p><p><b>Calculation:</b></p><p>Results processing: regardless of whether you choose the 8-question or 4-question version, obtaining the indicator consists of averaging the survey results. To do this, individual responses are summed up and then divided by the number of responses. Results for a single person can also be averaged by summing their answers and dividing the number of questions.</p><p><b>Aggregation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379710/Aggregation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br><br><b>Segmentation (</b><a href=\"https://tools.bbh.com/confluence/spaces/DW/pages/565379620/Segmentation\" target=\"_blank\" rel=\"noopener\"><b>gloss</b></a><b>):</b><br><br></p>",
+    "source": "<p>Tools: Survey, e.g. Microsoft Forms</p><p>Possibility to automate:  <span class=\"mark yes\" title=\"possible\">Yes</span></p>",
+    "interpretation": "<p><b>Good signals: </b></p><p>Stable team morale (if the initial trend was also stable) or increasing team morale after introducing changes following previous measurements.</p><p><b>Warning signals:</b> <br>Morale and average energy level trends are constantly decreasing on a scale.</p>",
+    "risks": "<ul><li>Fear of honesty or of inappropriate results use</li><li>Survey fatigue (too many surveys may cause mechanical or unthoughtful responses)</li><li>External factors (i.e. economical) highly affecting the survey results</li><li>Insufficient anonymity</li></ul>",
+    "antiPatterns": "<p><b>Common misuse:</b></p><ul><li>Comparing the teams based on the survey results</li><li>Using morale score to evaluate managers</li></ul><p><b>Anti patterns</b>:</p><ul><li>Mixing/changing questions to make them “more suited” to our team.</li><li>Coaching on how to answer the questions</li><li>Survey timing manipulation</li><li>Suppressing negative voices</li><li>Solving the score instead of a problem</li><li>Fear of changes to avoid lowering morale</li></ul>",
+    "other": "<p><b>The questions should not be changed</b>, as those proposed in the original language version were developed using a scientific method. The provided translations reflect their intent; however, modifying the questions or adding new ones may affect the quality and reliability of the measurement.</p>",
+    "examples": ""
+   },
+   "appendix": null
+  }
+ ]
+}

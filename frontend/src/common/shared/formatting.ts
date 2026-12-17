@@ -25,6 +25,17 @@ export function formatDuration(seconds: number | null | undefined): string {
   return rest ? `${days}d ${rest}h` : `${days}d`;
 }
 
+const whole = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
+const decimal = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+
+export function figure(value: number | null | undefined): string {
+  return typeof value === 'number' ? whole.format(value) : '–';
+}
+
+export function percentText(value: number | null | undefined): string {
+  return typeof value === 'number' ? `${decimal.format(value)}%` : '–';
+}
+
 export interface Option<T = unknown> {
   value: T;
   label: string;

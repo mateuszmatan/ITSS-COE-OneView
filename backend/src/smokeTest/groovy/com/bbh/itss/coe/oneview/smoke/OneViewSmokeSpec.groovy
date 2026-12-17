@@ -130,11 +130,12 @@ class OneViewSmokeSpec extends Specification {
         activity.json.dora.daily.size() == 30
     }
 
-    def "the QM Metric Tool and Agile Assessment & Adoption answer for every application"() {
+    def "QM Metrics and Agile COE answer for every application"() {
         when:
         def defaults = api.get('/api/qa/defaults')
         def quality = api.get('/api/qa/applications')
-        def model = api.get('/api/agile/model')
+        def access = api.get('/api/agile/access')
+        def settings = api.get('/api/agile/settings')
         def agile = api.get('/api/agile/applications')
 
         then:
@@ -142,10 +143,31 @@ class OneViewSmokeSpec extends Specification {
         defaults.json.targets.keySet() == ['coveragePercent', 'passRatePercent', 'maxCriticalDefects'] as Set
         quality.status == 200
         quality.json instanceof List
-        model.status == 200
-        model.json.dimensions.size() == 5
+        access.status == 200
+        access.json.administrator
+        access.json.configure
+        settings.status == 200
+        settings.json.delivery.mode in ['RECORD_ONLY', 'WEBHOOK']
         agile.status == 200
         agile.json*.productId as Set == quality.json*.productId as Set
+    }
+
+    def "the QM Metrics dashboards answer with sample figures and the 14 charts to map"() {
+        when:
+        def dashboard = api.get('/api/qa/dashboard')
+        def summary = api.get('/api/qa/summary')
+        def grafana = api.get('/api/qa/grafana')
+
+        then:
+        dashboard.status == 200
+        [dashboard.json.range, dashboard.json.source] == ['30d', 'SAMPLE']
+        dashboard.json.businessServices instanceof List
+        summary.status == 200
+        summary.json.source == 'SAMPLE'
+        grafana.status == 200
+        grafana.json.panels.size() == 14
+        api.get('/api/qa/dashboard?range=1d').status == 400
+        api.get('/api/qa/business-services').json*.name.containsAll(DEPARTMENTS)
     }
 
     @Requires({ OneViewSmokeSpec.uiExpected() })

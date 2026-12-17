@@ -1,0 +1,122 @@
+<ov-agile-view-as [access]="access()" [model]="model()" />
+
+<section class="card teams">
+  <header class="list-header">
+    <div class="list-title">
+      <h2>Teams</h2>
+      @if (applications.hasValue()) {
+        <span class="summary">{{ scopeName() }} · {{ summary() }}</span>
+      }
+    </div>
+  </header>
+  <p class="section-help">
+    Every product of the catalog has one team in Agile COE. Set it up with its name, its way of
+    working, its agile coach and the Apollo ID of the product, and say whether it takes part. The
+    pillar is the one of its department; change it on the Departments tab. Choose a business service
+    or an application above to narrow the list.
+  </p>
+
+  @if (applications.isLoading() || accessResource.isLoading()) {
+    <ov-loading />
+  }
+
+  @if (accessResource.error(); as error) {
+    <ov-load-error
+      class="access-error"
+      what="Your roles in Agile COE"
+      [error]="error"
+      (retry)="accessResource.reload()"
+    >
+      <span class="detail">Nothing can be changed until they are known.</span>
+    </ov-load-error>
+  }
+
+  @if (readOnly(); as reason) {
+    <div class="banner info read-only" role="status">
+      You see the teams but cannot change them. {{ reason }}
+    </div>
+  }
+
+  @if (applications.error(); as error) {
+    <ov-load-error what="The teams" [error]="error" (retry)="applications.reload()" />
+  } @else if (applications.hasValue()) {
+    @if (scoped().length === 0) {
+      <div class="empty-state">
+        <h3>
+          {{ level() === 'bbh' ? 'No products yet' : 'No products in ' + scopeName() + ' yet' }}
+        </h3>
+        <p>Every product of the catalog has a team here. Add products on the Products tab.</p>
+      </div>
+    } @else {
+      <ov-grid label="Teams" [rows]="scoped()" [columns]="columns()" [rowId]="rowId">
+        <ng-template ovCell="name" let-application>
+          <button
+            type="button"
+            class="text-link name"
+            [attr.aria-label]="'Open the team of ' + application.name"
+            [attr.title]="readOnly()"
+            [disabled]="locked()"
+            (click)="edit(application)"
+          >
+            {{ application.name }}</button
+          >&ngsp;<span class="mono muted code">{{ application.code }}</span>
+        </ng-template>
+        <ng-template ovCell="coach" let-application>
+          @if (application.coach) {
+            <span class="coach">{{ application.coach }}</span>
+          }
+          @if (application.coachEmail) {
+            <span class="muted coach-email">{{ application.coachEmail }}</span>
+          }
+        </ng-template>
+        <ng-template ovCell="apolloId" let-application>
+          @if (application.apolloId) {
+            <span class="mono">{{ application.apolloId }}</span>
+          } @else {
+            <span class="muted">{{ notMapped }}</span>
+          }
+        </ng-template>
+        <ng-template ovCell="pillar" let-application>
+          @if (application.pillar) {
+            {{ application.pillar }}
+          } @else {
+            <span class="muted">{{ noPillar }}</span>
+          }
+        </ng-template>
+        <ng-template ovCell="status" let-application>
+          @if (application.enabled) {
+            @if (application.status) {
+              <ov-assessment-status [status]="application.status" />
+            } @else {
+              <span class="muted not-available">{{ notAvailable }}</span>
+            }
+          }
+        </ng-template>
+        <ng-template ovCell="enabled" let-application>
+          <span
+            class="chip"
+            [class.success]="application.enabled"
+            [class.neutral]="!application.enabled"
+            >{{ participation(application) }}</span
+          >
+        </ng-template>
+        <ng-template ovCell="actions" let-application>
+          <span class="actions">
+            <button
+              type="button"
+              class="btn btn-link"
+              [attr.aria-label]="
+                (application.setUp ? 'Edit the team of ' : 'Set up the team of ') + application.name
+              "
+              [attr.title]="readOnly()"
+              [disabled]="locked()"
+              (click)="edit(application)"
+            >
+              {{ application.setUp ? 'Edit' : 'Set up' }}
+            </button>
+          </span>
+        </ng-template>
+      </ov-grid>
+    }
+  }
+</section>

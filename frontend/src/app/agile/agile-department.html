@@ -1,0 +1,189 @@
+@if (!denied() && !missing()) {
+  <ov-agile-filters [periods]="periods()" [period]="period()" [status]="status()">
+    <button
+      type="button"
+      class="btn btn-outline-primary refresh"
+      [disabled]="resource.isLoading()"
+      (click)="resource.reload()"
+    >
+      Refresh
+    </button>
+  </ov-agile-filters>
+}
+
+@if (resource.isLoading()) {
+  <ov-loading class="loading" />
+}
+
+@if (denied()) {
+  <ov-agile-no-access [error]="resource.error()" [access]="access()" />
+} @else if (missing()) {
+  <section class="card empty-state not-found">
+    <h3>{{ name() }} is not in Agile COE</h3>
+    <p>OneView has no department with this number. Choose another department in the bar above.</p>
+  </section>
+} @else if (resource.error(); as error) {
+  <ov-load-error what="The department" [error]="error" (retry)="resource.reload()" />
+} @else if (data(); as d) {
+  <section class="card level-header">
+    <header class="card-header">
+      <div class="title">
+        <h2>{{ d.department.name }}</h2>
+      </div>
+      <dl class="pairs">
+        <div>
+          <dt>Pillar</dt>
+          <dd>{{ d.department.pillar ?? noPillar }}</dd>
+        </div>
+      </dl>
+    </header>
+  </section>
+
+  @if (d.products.length === 0) {
+    <section class="card empty-state no-products">
+      @if (filtered()) {
+        <h3>No products of {{ d.department.name }} match the filters</h3>
+        <p>Choose another assessment period or assessment status in the filters above.</p>
+      } @else {
+        <h3>No products of {{ d.department.name }} take part in Agile COE yet</h3>
+        <p>An administrator sets up the teams of the products in OneView Admin.</p>
+        @if (access()?.configure) {
+          <a class="btn btn-primary" [routerLink]="adminPath">Open OneView Admin</a>
+        }
+      }
+    </section>
+  } @else {
+    @if (d.sample) {
+      <ov-sample-data />
+    }
+    <ov-kpi-cards [items]="kpis()" [label]="'Agile maturity of ' + d.department.name" />
+
+    <div class="charts paired">
+      <div class="stack">
+        <section class="card chart">
+          <header class="card-header">
+            <h2>{{ byProduct().title }}</h2>
+            <span class="muted">Scale 0 to 4</span>
+          </header>
+          <ov-agile-chart [chart]="byProduct()" />
+        </section>
+
+        <section class="card chart participation">
+          <header class="card-header">
+            <h2>Assessment progress</h2>
+            <span class="muted">Participation of each product</span>
+          </header>
+          @if (progress().length === 0) {
+            <p class="chart-empty">No product of this department has an assessment yet.</p>
+          } @else {
+            <ul class="progress-list">
+              @for (row of progress(); track row.productId) {
+                <li class="progress-row">
+                  <span class="product">{{ row.name }}</span>
+                  <ov-progress-bar
+                    [value]="row.value"
+                    [tone]="row.tone"
+                    [label]="'Participation of ' + row.name"
+                  />
+                  <span class="state">{{ row.state }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      </div>
+
+      <section class="card chart radar">
+        <header class="card-header">
+          <h2>{{ radar().title }}</h2>
+          <span class="muted">Scale 0 to 4</span>
+        </header>
+        @if (radar().empty; as nothing) {
+          <p class="chart-empty">{{ nothing }}</p>
+        } @else {
+          <ov-radar-chart
+            [axes]="radar().axes"
+            [label]="radar().summary"
+            [seriesLabel]="radar().seriesLabel"
+            [comparisonLabel]="radar().comparisonLabel ?? 'Comparison'"
+          />
+        }
+      </section>
+    </div>
+
+    <section class="card table">
+      <header class="card-header">
+        <h2>Products</h2>
+        <span class="muted">{{ summary() }}</span>
+      </header>
+      <p class="section-help">
+        View opens the assessment of a product. Request asks for a new assessment of a product; a
+        system owner of the product then starts it. A maturity level marked preliminary is not final
+        until an agile coach uploads the report; it comes from the responses collected when the
+        report was requested.
+      </p>
+      <ov-grid
+        label="Products"
+        [rows]="d.products"
+        [columns]="columns"
+        [rowId]="rowId"
+        [rowClass]="rowClass"
+        (rowClick)="open($event)"
+      >
+        <ng-template ovCell="name" let-row>
+          <button
+            type="button"
+            class="text-link name"
+            [attr.aria-label]="'Open the assessment of ' + row.name"
+            (click)="open(row)"
+          >
+            {{ row.name }}
+          </button>
+          <span class="mono muted code">{{ row.code }}</span>
+        </ng-template>
+        <ng-template ovCell="apolloId" let-row>
+          @if (row.apolloId) {
+            <span class="mono">{{ row.apolloId }}</span>
+          } @else {
+            <span class="muted">{{ notMapped }}</span>
+          }
+        </ng-template>
+        <ng-template ovCell="status" let-row>
+          <ov-assessment-status [status]="row.status" />
+        </ng-template>
+        <ng-template ovCell="maturity" let-row>
+          {{ maturityText(row.maturity, row.maturityLabel) }}
+          @if (row.preliminary && row.maturity !== null) {
+            <span class="chip neutral preliminary">Preliminary</span>
+          }
+        </ng-template>
+        <ng-template ovCell="actions" let-row>
+          @let reason = blocked(row);
+          <span class="actions">
+            <button
+              type="button"
+              class="btn btn-link view"
+              [attr.aria-label]="'View ' + row.name"
+              (click)="open(row)"
+            >
+              View
+            </button>
+            <button
+              type="button"
+              class="btn btn-link request"
+              [attr.aria-label]="'Request an assessment of ' + row.name"
+              [attr.aria-describedby]="reason === null ? null : 'request-reason-' + row.productId"
+              [disabled]="reason !== null"
+              (click)="request(row)"
+            >
+              Request
+            </button>
+          </span>
+          @if (reason !== null) {
+            <span class="reason muted" [id]="'request-reason-' + row.productId">{{ reason }}</span>
+          }
+        </ng-template>
+      </ov-grid>
+    </section>
+  }
+}

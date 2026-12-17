@@ -1,8 +1,11 @@
 package com.bbh.itss.coe.oneview.adapter.in.web
 
+import com.bbh.itss.coe.oneview.domain.shared.AccessDeniedException
 import com.bbh.itss.coe.oneview.domain.shared.InvalidRequestException
 import com.bbh.itss.coe.oneview.domain.shared.InvalidRequestException.FieldProblem
+import org.springframework.dao.CannotAcquireLockException
 import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.dao.PessimisticLockingFailureException
 import org.springframework.orm.ObjectOptimisticLockingFailureException
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
@@ -28,6 +31,7 @@ class ApiExceptionHandlerSpec extends Specification {
 
     static final FieldProblem PROBLEM = new FieldProblem('services[0].build.javaPath', 'is required')
     static final String UNEXPECTED = "The portal could not handle the request. The failure is in the portal's log."
+    static final String NO_PERMISSION = 'You need the permission Request report for Ledger.'
 
     def handler = new ApiExceptionHandler()
 
@@ -45,15 +49,34 @@ class ApiExceptionHandlerSpec extends Specification {
         where:
         failure                    | answer                                                 || status | title
         'a missing record'         | { it.notFound(notFound('Product', 7)) }                || 404    | 'Not found'
+        'a missing permission'     | { it.forbidden(new AccessDeniedException(NO_PERMISSION)) } || 403 | 'Forbidden'
         'a clash with stored data' | { it.conflict(new IllegalStateException('code clash')) }  || 409    | 'Conflict'
         'a concurrent change'      | { it.staleData(new ObjectOptimisticLockingFailureException(Object, 1L)) } || 409 | 'Conflict'
         'a broken business rule'   | { it.invalid(new InvalidRequestException([PROBLEM])) } || 400   | 'Validation failed'
         'an unexpected failure'    | { it.unexpected(new IllegalStateException('at com.bbh')) } || 500 | 'Request failed'
         'an unreachable system'    | { it.unavailable(new UncheckedIOException('InfluxDB timed out', new IOException())) } || 503 | 'Service Unavailable'
 
-        detail << ['Product 7 does not exist', 'code clash', STALE_VERSION, 'is required', UNEXPECTED,
+        detail << ['Product 7 does not exist', NO_PERMISSION, 'code clash', STALE_VERSION, 'is required', UNEXPECTED,
                    'InfluxDB timed out']
-        errors << [null, null, null, [PROBLEM], null, null]
+        errors << [null, null, null, null, [PROBLEM], null, null]
+    }
+
+    def "a row locked by someone else for too long is 409 with a sentence to try again (#failure.class.simpleName)"() {
+        when:
+        def answered = mvc.perform(get('/api/samples/7/locked').param('kind', kind)).andReturn().response
+
+        then:
+        answered.status == 409
+        with(parse(answered.contentAsString)) {
+            it.title == 'Conflict'
+            it.detail == 'Someone else is changing the same record right now. Try again in a moment.'
+        }
+        ApiExceptionHandler.reason(failure) == 'Someone else is changing the same record right now. Try again in a moment.'
+
+        where:
+        kind       | failure
+        'timeout'  | new CannotAcquireLockException('lock timeout on AGL_MATURITY_ASSESSMENT')
+        'deadlock' | new PessimisticLockingFailureException('ORA-00060: deadlock detected')
     }
 
     def "a violated database constraint is 409 without the constraint's name"() {
@@ -64,6 +87,17 @@ class ApiExceptionHandlerSpec extends Specification {
         problem.status == 409
         problem.detail.contains('duplicate')
         !problem.detail.contains('UK_DSO_PRODUCT_CODE')
+    }
+
+    def "a request without the permission it needs answers 403 Forbidden with the sentence that names what is missing"() {
+        when:
+        def response = mvc.perform(get('/api/samples/7/report')).andReturn().response
+        def problem = parse(response.contentAsString)
+
+        then:
+        response.status == 403
+        response.contentType.startsWith('application/problem+json')
+        [problem.title, problem.status, problem.detail, problem.errors] == ['Forbidden', 403, NO_PERMISSION, null]
     }
 
     def "bean validation errors are listed per field"() {
@@ -120,6 +154,17 @@ class ApiExceptionHandlerSpec extends Specification {
         @GetMapping('/api/samples/{id}')
         String read(@PathVariable('id') Long id) {
             throw new UnsupportedOperationException("no sample $id is loaded")
+        }
+
+        @GetMapping('/api/samples/{id}/report')
+        String report(@PathVariable('id') Long id) {
+            throw new AccessDeniedException(NO_PERMISSION)
+        }
+
+        @GetMapping('/api/samples/{id}/locked')
+        String locked(@PathVariable('id') Long id, @RequestParam('kind') String kind) {
+            throw kind == 'timeout' ? new CannotAcquireLockException("sample $id is locked")
+                    : new PessimisticLockingFailureException("sample $id is locked")
         }
 
         @GetMapping('/api/samples')

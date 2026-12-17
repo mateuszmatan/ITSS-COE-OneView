@@ -1,0 +1,191 @@
+<ov-agile-view-as [access]="access()" [model]="model()" />
+
+<section class="card questionnaire">
+  <header class="list-header">
+    <div class="list-title">
+      <h2>Questionnaire</h2>
+      @if (modelResource.hasValue()) {
+        <span class="summary">{{ summary() }}</span>
+      }
+    </div>
+    <button
+      type="button"
+      class="btn btn-primary add-category"
+      [attr.title]="readOnly()"
+      [disabled]="locked() || !modelResource.hasValue()"
+      (click)="addCategory()"
+    >
+      Add category
+    </button>
+  </header>
+  <p class="section-help">
+    The maturity categories and their questions, in the order the questionnaire asks them. Every
+    question has one text for each of the five maturity levels, and the people who answer may say "I
+    don't know". A department can read a question in words of its own.
+  </p>
+  <div class="banner info identity" role="note">{{ identityNote }}</div>
+
+  @if (modelResource.isLoading() || accessResource.isLoading()) {
+    <ov-loading />
+  }
+
+  @if (accessResource.error(); as error) {
+    <ov-load-error
+      class="access-error"
+      what="Your roles in Agile COE"
+      [error]="error"
+      (retry)="accessResource.reload()"
+    >
+      <span class="detail">Nothing can be changed until they are known.</span>
+    </ov-load-error>
+  }
+
+  @if (readOnly(); as reason) {
+    <div class="banner info read-only" role="status">
+      You see the questionnaire but cannot change it. {{ reason }}
+    </div>
+  }
+
+  @if (modelResource.error(); as error) {
+    <ov-load-error what="The questionnaire" [error]="error" (retry)="modelResource.reload()" />
+  } @else if (modelResource.hasValue() && categories().length === 0) {
+    <div class="empty-state">
+      <h3>No categories yet</h3>
+      <p>Add the maturity categories first, then the questions of each of them.</p>
+      @if (!locked()) {
+        <button type="button" class="btn btn-primary" (click)="addCategory()">Add category</button>
+      }
+    </div>
+  }
+</section>
+
+@for (category of categories(); track category.id) {
+  <section
+    class="card category"
+    [class.inactive]="!category.active"
+    [attr.aria-labelledby]="'agile-category-' + category.id"
+  >
+    <header class="list-header">
+      <div class="list-title">
+        <h2 [id]="'agile-category-' + category.id">
+          <span class="position">{{ category.position }}.</span> {{ category.name }}
+        </h2>
+        <span class="mono muted code">{{ category.code }}</span>
+        <span class="chip" [class.success]="category.active" [class.neutral]="!category.active">{{
+          category.active ? 'Active' : 'Inactive'
+        }}</span>
+        <span class="summary">{{ questionCount(category) }}</span>
+      </div>
+      <span class="header-actions">
+        <button
+          type="button"
+          class="btn btn-link"
+          [attr.aria-label]="'Add a question to ' + category.name"
+          [attr.title]="readOnly()"
+          [disabled]="locked()"
+          (click)="addQuestion(category)"
+        >
+          Add question
+        </button>
+        <button
+          type="button"
+          class="btn btn-link"
+          [attr.aria-label]="'Edit the category ' + category.name"
+          [attr.title]="readOnly()"
+          [disabled]="locked()"
+          (click)="editCategory(category)"
+        >
+          Edit
+        </button>
+        <button
+          type="button"
+          class="btn btn-link danger"
+          [attr.aria-label]="'Delete the category ' + category.name"
+          [attr.title]="readOnly()"
+          [disabled]="locked()"
+          (click)="deleteCategory(category)"
+        >
+          Delete
+        </button>
+      </span>
+    </header>
+    @if (category.description) {
+      <p class="section-help description">{{ category.description }}</p>
+    }
+    @if (category.questions.length === 0) {
+      <p class="no-questions muted">No questions in this category yet.</p>
+    } @else {
+      <div class="table-scroll">
+        <table class="plain questions" [attr.aria-label]="'Questions of ' + category.name">
+          <thead>
+            <tr>
+              <th scope="col" class="number">#</th>
+              <th scope="col">Code</th>
+              <th scope="col">Question</th>
+              <th scope="col">Team controlled</th>
+              <th scope="col">Active</th>
+              <th scope="col">Department wordings</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (question of category.questions; track question.id) {
+              <tr class="question" [class.inactive]="!question.active">
+                <td class="number">{{ question.position }}</td>
+                <td class="mono nowrap">{{ question.code }}</td>
+                <td class="question-title">
+                  {{ question.title }}
+                  @if (question.shortTitle && question.shortTitle !== question.title) {
+                    <span class="detail">Short: {{ question.shortTitle }}</span>
+                  }
+                </td>
+                <td class="nowrap team">{{ question.teamControlled ? 'Yes' : 'No' }}</td>
+                <td class="nowrap">
+                  <span
+                    class="chip"
+                    [class.success]="question.active"
+                    [class.neutral]="!question.active"
+                    >{{ question.active ? 'Active' : 'Inactive' }}</span
+                  >
+                </td>
+                <td class="nowrap wordings">{{ wordings(question.variants) }}</td>
+                <td class="row-actions">
+                  <button
+                    type="button"
+                    class="btn btn-link"
+                    [attr.aria-label]="'Edit the question ' + question.code"
+                    [attr.title]="readOnly()"
+                    [disabled]="locked()"
+                    (click)="editQuestion(question, category.id)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-link"
+                    [attr.aria-label]="'Department wording of the question ' + question.code"
+                    [attr.title]="readOnly()"
+                    [disabled]="locked()"
+                    (click)="word(question)"
+                  >
+                    Department wording
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-link danger"
+                    [attr.aria-label]="'Delete the question ' + question.code"
+                    [attr.title]="readOnly()"
+                    [disabled]="locked()"
+                    (click)="deleteQuestion(question)"
+                  >
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}

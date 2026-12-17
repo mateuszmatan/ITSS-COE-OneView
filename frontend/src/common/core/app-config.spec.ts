@@ -1,4 +1,6 @@
 import { DEFAULT_DIALOG_CONFIG, Dialog, DialogRef } from '@angular/cdk/dialog';
+import { HttpClient, HttpInterceptorFn } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationInitStatus, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
@@ -91,5 +93,42 @@ describe('appConfig', () => {
     );
     const svg = await firstValueFrom(TestBed.inject(SvgIconRegistryService).getSvgByName('badge')!);
     expect(svg?.tagName.toLowerCase()).toBe('svg');
+  });
+
+  it('runs the HTTP interceptors of the app on every request, in their order', () => {
+    const marked =
+      (mark: string): HttpInterceptorFn =>
+      (request, next) =>
+        next(
+          request.clone({
+            setHeaders: {
+              'X-Marked': [request.headers.get('X-Marked'), mark].filter(Boolean).join(' '),
+            },
+          }),
+        );
+    TestBed.configureTestingModule({
+      providers: [
+        ...appConfig('Test Portal', [], [marked('first'), marked('second')]).providers,
+        provideHttpClientTesting(),
+      ],
+    });
+
+    TestBed.inject(HttpClient).get('/api/anything').subscribe();
+    const request = TestBed.inject(HttpTestingController).expectOne('/api/anything');
+
+    expect(request.request.headers.get('X-Marked')).toBe('first second');
+    request.flush({});
+  });
+
+  it('needs no interceptor', () => {
+    TestBed.configureTestingModule({
+      providers: [...appConfig('Test Portal', []).providers, provideHttpClientTesting()],
+    });
+
+    TestBed.inject(HttpClient).get('/api/anything').subscribe();
+    const request = TestBed.inject(HttpTestingController).expectOne('/api/anything');
+
+    expect(request.request.headers.keys()).toEqual([]);
+    request.flush({});
   });
 });

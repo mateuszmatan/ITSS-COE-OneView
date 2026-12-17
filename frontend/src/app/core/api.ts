@@ -4,11 +4,6 @@ import { Observable, catchError, map, of } from 'rxjs';
 import { ContextScope, scopeParams } from '@common/context/oneview-context';
 import {
   ActionLog,
-  AgileApplication,
-  AgileAssessment,
-  AgileAssessmentRequest,
-  AgileModel,
-  AgileProfileRequest,
   DepartmentPipelines,
   GlobalSettings,
   GlobalSettingsRequest,
@@ -21,10 +16,6 @@ import {
   PipelineType,
   PortfolioActivity,
   Product,
-  QualityApplication,
-  QualityApplicationRequest,
-  QualityDefaults,
-  QualityDefaultsRequest,
   ProductMonitoring,
   ProductRequest,
   ProductSummary,
@@ -256,66 +247,6 @@ export class SammApi {
 
   application(pipelineId: number): Observable<SammApplicationScore> {
     return this.http.get<SammApplicationScore>(`/api/samm/pipelines/${pipelineId}`);
-  }
-}
-
-@Injectable({ providedIn: 'root' })
-export class QualityApi {
-  private readonly http = inject(HttpClient);
-
-  defaults(): Observable<QualityDefaults> {
-    return this.http.get<QualityDefaults>('/api/qa/defaults');
-  }
-
-  changeDefaults(request: QualityDefaultsRequest): Observable<QualityDefaults> {
-    return this.http.put<QualityDefaults>('/api/qa/defaults', request);
-  }
-
-  applications(): Observable<QualityApplication[]> {
-    return this.http.get<QualityApplication[]>('/api/qa/applications');
-  }
-
-  application(productId: number): Observable<QualityApplication> {
-    return this.http.get<QualityApplication>(`/api/qa/applications/${productId}`);
-  }
-
-  change(productId: number, request: QualityApplicationRequest): Observable<QualityApplication> {
-    return this.http.put<QualityApplication>(`/api/qa/applications/${productId}`, request);
-  }
-}
-
-@Injectable({ providedIn: 'root' })
-export class AgileApi {
-  private readonly http = inject(HttpClient);
-
-  model(): Observable<AgileModel> {
-    return this.http.get<AgileModel>('/api/agile/model');
-  }
-
-  applications(): Observable<AgileApplication[]> {
-    return this.http.get<AgileApplication[]>('/api/agile/applications');
-  }
-
-  application(productId: number): Observable<AgileApplication> {
-    return this.http.get<AgileApplication>(`/api/agile/applications/${productId}`);
-  }
-
-  changeProfile(productId: number, request: AgileProfileRequest): Observable<AgileApplication> {
-    return this.http.put<AgileApplication>(`/api/agile/applications/${productId}`, request);
-  }
-
-  recordAssessment(
-    productId: number,
-    request: AgileAssessmentRequest,
-  ): Observable<AgileAssessment> {
-    return this.http.post<AgileAssessment>(
-      `/api/agile/applications/${productId}/assessments`,
-      request,
-    );
-  }
-
-  deleteAssessment(id: number): Observable<void> {
-    return this.http.delete<void>(`/api/agile/assessments/${id}`);
   }
 }
 

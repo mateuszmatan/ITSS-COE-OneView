@@ -1,0 +1,151 @@
+@if (grafana.isLoading()) {
+  <ov-loading />
+}
+
+@if (grafana.error(); as error) {
+  <ov-load-error what="The Grafana panels" [error]="error" (retry)="grafana.reload()" />
+} @else if (shown()) {
+  @if (conflict()) {
+    <div class="banner danger conflict" role="alert">
+      <div class="banner-text">
+        <strong
+          >Someone else saved the Grafana panels or the BBH quality targets after you opened this
+          page.</strong
+        >
+        The two are stored together. Your changes were not saved, so nothing was overwritten. Reload
+        to get the current settings, then make your changes again.
+      </div>
+      <button type="button" class="btn btn-primary" (click)="reload()">Reload</button>
+    </div>
+  }
+
+  <form class="grafana" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <section class="card dashboard">
+      <header class="list-header">
+        <div class="list-title">
+          <h2>Quality dashboard in Grafana</h2>
+          <span class="summary">{{ summary() }}</span>
+        </div>
+      </header>
+      <p class="section-help">
+        The charts of an application in QM Metrics are panels of Grafana, shown inside OneView. Give
+        the dashboard they come from and, chart by chart, the id of the panel. A chart without a
+        panel shows a labelled placeholder, so the pages work before every panel is chosen.
+      </p>
+      <div class="form-fields settings">
+        <ov-form-field
+          class="span-8"
+          help="The Grafana dashboard that holds the quality charts. Every chart with a panel id is taken from it, unless the chart or the application has a dashboard of its own."
+        >
+          <ov-label>Default quality dashboard</ov-label>
+          <input
+            ovInput
+            formControlName="dashboardUrl"
+            autocomplete="off"
+            [placeholder]="dashboardExample"
+          />
+          <ov-hint>{{ dashboardHint() }}</ov-hint>
+          <ov-error>{{ errorText(form.controls.dashboardUrl, urlError) }}</ov-error>
+        </ov-form-field>
+        <ov-form-field
+          class="span-4"
+          help="The name of the variable of the dashboard that selects the application. OneView hands the Apollo ID of the application to Grafana in it, so that one dashboard serves every application. Leave it empty to use apollo_id."
+        >
+          <ov-label>Dashboard variable for the Apollo ID</ov-label>
+          <input
+            ovInput
+            class="mono"
+            formControlName="variable"
+            autocomplete="off"
+            [placeholder]="defaultVariable"
+          />
+          <ov-hint>{{ variableHint() }}</ov-hint>
+          <ov-error>{{ errorText(form.controls.variable) }}</ov-error>
+        </ov-form-field>
+      </div>
+    </section>
+
+    @for (category of categories(); track category.key) {
+      <section class="card category">
+        <header class="list-header">
+          <div class="list-title">
+            <h2>{{ category.title }}</h2>
+            <span class="summary">{{ category.summary }}</span>
+          </div>
+        </header>
+        @for (row of category.charts; track row.chart) {
+          <div class="chart" role="group" [attr.aria-labelledby]="row.titleId">
+            <h3 class="chart-title" [id]="row.titleId">{{ row.title }}</h3>
+            <ov-form-field
+              class="panel-id"
+              [help]="
+                'The number of the Grafana panel that draws ' +
+                row.title +
+                '. Grafana shows it in the address of the panel, as viewPanel or panelId. Leave it empty to show a placeholder.'
+              "
+            >
+              <ov-label>Panel id</ov-label>
+              <input
+                ovInput
+                type="number"
+                min="1"
+                step="1"
+                inputmode="numeric"
+                [formControl]="row.form.controls.panelId"
+              />
+              <ov-error>{{ errorText(row.form.controls.panelId) }}</ov-error>
+            </ov-form-field>
+            <ov-form-field
+              class="own-dashboard"
+              [help]="
+                'Only when the panel of ' +
+                row.title +
+                ' is on another dashboard than the default one: the address of that dashboard. It then applies to every application.'
+              "
+            >
+              <ov-label>Own dashboard</ov-label>
+              <input
+                ovInput
+                autocomplete="off"
+                placeholder="Empty: the default dashboard"
+                [formControl]="row.form.controls.dashboardUrl"
+              />
+              <ov-error>{{ errorText(row.form.controls.dashboardUrl, urlError) }}</ov-error>
+            </ov-form-field>
+            <p class="fate">
+              <span class="chip" [class]="row.fate.tone">{{ row.fate.label }}</span
+              >&ngsp;<span class="fate-text">{{ row.fate.text }}</span>
+            </p>
+          </div>
+        }
+      </section>
+    }
+
+    <div class="save-bar">
+      @if (saveError(); as message) {
+        <span class="save-error" role="alert">{{ message }}</span>
+      } @else if (form.dirty) {
+        <span class="muted">Unsaved changes</span>
+      }
+      <span class="spacer"></span>
+      <button
+        type="button"
+        class="btn btn-link"
+        [disabled]="saving() || !form.dirty"
+        (click)="discard()"
+      >
+        Discard changes
+      </button>
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="saving() || conflict() || !form.dirty"
+      >
+        @if (saving()) {
+          <ov-spinner />
+        }
+        Save Grafana panels
+      </button>
+    </div>
+  </form>
+}

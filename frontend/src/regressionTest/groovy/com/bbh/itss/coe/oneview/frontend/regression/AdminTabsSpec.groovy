@@ -11,8 +11,14 @@ class AdminTabsSpec extends OvSpecification {
             'Catalog'                    : ['Business Services': '/admin/departments', Products: '/admin/products'],
             'DevSecOps'                  : ['Service template'    : '/admin/template', 'Library defaults': '/admin/settings',
                                             'Bitbucket automation': '/admin/bitbucket', 'Jenkins automation': '/admin/jenkins'],
-            'QM Metric Tool'             : ['Applications and targets': '/admin/qa'],
-            'Agile Assessment & Adoption': ['Teams and assessments': '/admin/agile']]
+            'QM Metrics'                 : ['Applications and targets': '/admin/qa/applications', 'Business services': '/admin/qa/business-services',
+                                            'Grafana panels'          : '/admin/qa/grafana'],
+            'Agile COE'                  : [Teams                  : '/admin/agile/teams', Departments: '/admin/agile/departments',
+                                            Questionnaire          : '/admin/agile/questionnaire', 'Roles and permissions': '/admin/agile/roles',
+                                            Settings               : '/admin/agile/settings']]
+
+    static final Map<String, String> AGILE_HEADINGS = [Departments            : 'Departments and their pillar', Questionnaire: 'Questionnaire',
+                                                       'Roles and permissions': 'Roles of people', Settings: 'Assessments', Teams: 'Teams']
 
     def "the Admin page shows its heading, its description and its parts, with the pages of the open part below them"() {
         when:
@@ -21,7 +27,7 @@ class AdminTabsSpec extends OvSpecification {
         then:
         assertThat(page.locator('h1')).hasText('OneView Admin')
         assertThat(page.locator('.page-header .page-description'))
-                .hasText('Set up OneView for everyone: business services and their applications, what a new DevSecOps service gets and the settings every pipeline shares, the quality targets of the QM Metric Tool and the agile teams and their assessments.')
+                .hasText('Set up OneView for everyone: business services and their applications, what a new DevSecOps service gets and the settings every pipeline shares, the applications and quality targets of QM Metrics and the teams and assessments of Agile COE.')
         assertThat(page.locator('nav.part-bar a')).hasText(PARTS.keySet() as String[])
         PARTS.every { label, pages ->
             assertThat(part(label)).hasAttribute('href', pages.values().first())
@@ -101,28 +107,60 @@ class AdminTabsSpec extends OvSpecification {
         ownErrors().isEmpty()
     }
 
-    def "the parts of the QM Metric Tool and of Agile Assessment & Adoption open their administration"() {
+    def "the parts of QM Metrics and of Agile COE open their administration"() {
         given:
         open('/admin/template')
 
         when:
-        part('QM Metric Tool').click()
-        page.waitForURL('**/admin/qa')
+        part('QM Metrics').click()
+        page.waitForURL('**/admin/qa/applications')
 
         then:
-        isOpen('QM Metric Tool')
-        assertThat(page).hasTitle('QM Metric Tool · OneView Admin · BBH ITSS COE OneView')
+        isOpen('QM Metrics', 'Applications and targets')
+        assertThat(page).hasTitle('Applications and targets · QM Metrics · OneView Admin · BBH ITSS COE OneView')
         assertThat(page.locator('.bbh h2')).hasText('BBH quality targets')
         assertThat(contextBar()).isVisible()
 
         when:
-        part('Agile Assessment & Adoption').click()
-        page.waitForURL('**/admin/agile')
+        tab('Business services').click()
+        page.waitForURL('**/admin/qa/business-services')
 
         then:
-        isOpen('Agile Assessment & Adoption')
-        assertThat(page).hasTitle('Agile Assessment & Adoption · OneView Admin · BBH ITSS COE OneView')
-        assertThat(page.locator('.teams h2')).hasText('Application teams')
+        isOpen('QM Metrics', 'Business services')
+        assertThat(page).hasTitle('Business services · QM Metrics · OneView Admin · BBH ITSS COE OneView')
+        assertThat(page.locator('.business-services h2')).hasText('Business services and their line of business')
+        assertThat(contextBar()).hasCount(0)
+
+        when:
+        tab('Grafana panels').click()
+        page.waitForURL('**/admin/qa/grafana')
+
+        then:
+        isOpen('QM Metrics', 'Grafana panels')
+        assertThat(page).hasTitle('Grafana panels · QM Metrics · OneView Admin · BBH ITSS COE OneView')
+        assertThat(page.locator('.dashboard h2')).hasText('Quality dashboard in Grafana')
+        assertThat(contextBar()).hasCount(0)
+
+        when:
+        part('Agile COE').click()
+        page.waitForURL('**/admin/agile/teams')
+
+        then:
+        isOpen('Agile COE', 'Teams')
+        assertThat(page).hasTitle('Teams · Agile COE · OneView Admin · BBH ITSS COE OneView')
+        assertThat(page.locator('.teams h2')).hasText('Teams')
+        assertThat(page.locator('ov-agile-view-as')).isVisible()
+
+        and:
+        AGILE_HEADINGS.every { String name, String heading ->
+            tab(name).click()
+            page.waitForURL("**${PARTS['Agile COE'][name]}")
+            isOpen('Agile COE', name)
+            assertThat(page).hasTitle("${name} · Agile COE · OneView Admin · BBH ITSS COE OneView".toString())
+            assertThat(page.locator('main h2').first()).hasText(heading)
+            assertThat(page.locator('ov-agile-view-as')).isVisible()
+            true
+        }
 
         when:
         part('DevSecOps').click()
@@ -131,6 +169,17 @@ class AdminTabsSpec extends OvSpecification {
         then:
         isOpen('DevSecOps', 'Service template')
         assertThat(contextBar()).hasCount(0)
+        ownErrors().isEmpty()
+    }
+
+    def "the former address of the QM Metrics administration forwards to its first page and keeps its query parameters"() {
+        when:
+        open('/admin/qa?range=90d')
+        page.waitForURL('**/admin/qa/applications?range=90d')
+
+        then:
+        isOpen('QM Metrics', 'Applications and targets')
+        assertThat(page.locator('.bbh h2')).hasText('BBH quality targets')
         ownErrors().isEmpty()
     }
 

@@ -30,6 +30,12 @@ product page, or from `api/pipeline-key.sh`.
 | [api/dso-config.sh](api/dso-config.sh) | the configuration the library reads for a key, as JSON and as YAML |
 | [api/import-config.sh](api/import-config.sh) | a `devsecops_config.yaml`, a `config.yaml` or a rendered configuration read back into new service forms |
 | [api/monitoring.sh](api/monitoring.sh) | the monitoring status, every product, all pipelines together, one product and one pipeline |
+| [api/qm-dashboard.sh](api/qm-dashboard.sh) | QM Metrics for all business services and, when given, for one application with its Grafana panels |
+| [api/agile-dashboard.sh](api/agile-dashboard.sh) | the Agile COE dashboard of all departments for a period |
+| [api/agile-assessment.sh](api/agile-assessment.sh) | an Agile COE assessment of a product requested and started with invitations |
+| [api/agile-product.sh](api/agile-product.sh) | the Agile COE page of one product, with the maturity results once they exist |
+| [api/agile-view-as.sh](api/agile-view-as.sh) | Agile COE as another person sees it, with the header `X-OneView-View-As` |
+| [api/agile-delivery-test.sh](api/agile-delivery-test.sh) | the test notification of Agile COE and its delivery state |
 | [config/payhub-gateway-full.json](config/payhub-gateway-full.json), [.yaml](config/payhub-gateway-full.yaml) | the configuration of the full pipeline of the sample product Payments Hub, service `gateway` |
 | [config/orders-db-full.json](config/orders-db-full.json), [.yaml](config/orders-db-full.yaml) | the configuration of the full pipeline of the Liquibase service with database changes `orders-db` of `ORDERSDB` |
 
@@ -148,7 +154,57 @@ examples/api/dso-config.sh "$KEY"
   `/activity?range=`, `/products/{id}` and `/pipelines/{id}?range=` (`30d` by default) and shortens each answer;
   without `INFLUX_URL` the status says that the metrics store is not configured and the runs stay empty.
 
-`create-product.sh`, `create-database-product.sh`, `rotate-key.sh` and `revoke-key.sh` change the data of OneView.
+The scripts of QM Metrics and Agile COE read the sample data of the local database (changeset 063), so they show
+something right after the first start; on a database without it they need applications and teams set up first. The
+product IDs of the sample applications are found with `list-products.sh SAMPLE`.
+
+```bash
+ADX=$(examples/api/list-products.sh SAMPLE-ADX | jq '.[0].id')
+examples/api/qm-dashboard.sh "$ADX" 90d
+examples/api/agile-dashboard.sh 2026-H2
+examples/api/agile-product.sh "$ADX"
+examples/api/agile-view-as.sh alex.sample@example.com "$ADX"
+ETF=$(examples/api/list-products.sh SAMPLE-ETF-BASKETS | jq '.[0].id')
+examples/api/agile-assessment.sh "$ETF" ana.sample@example.com "Ben Sample <ben.sample@example.com>"
+examples/api/agile-delivery-test.sh casey.sample@example.com
+```
+
+- `qm-dashboard.sh [PRODUCT_ID] [RANGE]` calls `GET /api/qa/dashboard?range=` (`30d` by default; `7d`, `30d`,
+  `90d`, `180d` or `365d`) and shows the totals and every business service with its LOB and quality status; with a
+  product ID it also calls `GET /api/qa/dashboard/applications/{productId}?range=` and shows the application, its
+  totals, the targets it works to, its defects by severity and the 14 panels with `embedUrl` and `dashboardUrl`
+  (`null` until a Grafana panel is configured). `source` is `SAMPLE`: the figures are sample data.
+- `agile-dashboard.sh [PERIOD]` calls `GET /api/agile/dashboard?period=` (`LATEST` by default, or a half-year such as
+  `2026-H2`) and shows the totals, the products by status, the average of every category and every department with
+  its pillar and maturity. It needs View executive dashboard; the default administrator has it.
+- `agile-assessment.sh PRODUCT_ID EMAIL [EMAIL ...]` calls `POST /api/agile/products/{productId}/assessments` with
+  the note of `NOTE`, then `POST /api/agile/products/{productId}/assessments/start` with the people as
+  `participants`, which leaves the response deadline (today plus the response days of the settings) and the assessment
+  owner (the person who starts it) to their defaults, and lists the participants with
+  `GET /api/agile/assessments/{id}/participants`. An address may be written as `Name <name@example.com>`. A product
+  that does not take part, or has an open assessment, answers 409 ("An assessment of <product> is already open.").
+  Every invitation is a notification, recorded with the action and delivered after it is saved; the answers show
+  `delivery` (`sent`, `recorded`, `failed`, `detail`), and without `ONEVIEW_AGILE_DELIVERY_URL` every invitation is
+  recorded and not sent. The stored invitation carries "[personal link, sent only to the participant]" instead of the
+  link; the participants list answers the links while the assessment is in progress. A report needs the threshold
+  (`thresholdPercent`) and at least `minimumResponses` (3) responses.
+- `agile-product.sh PRODUCT_ID` calls `GET /api/agile/products/{productId}`, the page of a product: its team, status,
+  current assessment, history, next assessment due and the permissions of the caller; when the current assessment
+  shows its results (only once the questionnaire is closed by the report request; before that the API answers 409
+  "Results are shown once the report is requested. ..."), it also calls `GET /api/agile/assessments/{id}/results`.
+  Scores are `null` for a caller without View results.
+- `agile-view-as.sh EMAIL [PRODUCT_ID]` sends the header `X-OneView-View-As: <EMAIL>` with `GET /api/agile/access`
+  and, with a product ID, `GET /api/agile/products/{productId}`: OneView answers as that person would see it, with
+  their roles and permissions, and with 403 where they have none. Only the administrator can view as someone; for
+  anyone else OneView ignores the header. It changes nothing; an action sent with the header is recorded under the
+  administrator.
+- `agile-delivery-test.sh RECIPIENT_EMAIL` calls `POST /api/agile/settings/delivery-test` with `{"recipient": ...}`
+  and shows `delivery` and `detail`: `RECORDED` ("Recorded, not sent: no delivery address is configured for Agile
+  COE.") without `ONEVIEW_AGILE_DELIVERY_URL`, `SENT` when the flow accepted it, `FAILED` with the reason otherwise.
+  It needs Configure Agile COE.
+
+`create-product.sh`, `create-database-product.sh`, `rotate-key.sh`, `revoke-key.sh`, `agile-assessment.sh` and
+`agile-delivery-test.sh` change the data of OneView.
 Rotating or revoking a key of a pipeline no Jenkins job uses changes nothing in Jenkins.
 
 ## Configuration sample
@@ -203,7 +259,7 @@ describes Liquibase services with and without database changes.
 
 ## Screenshots
 
-`screenshots/v1` to `screenshots/v21`, `screenshots/v23` and `screenshots/v24` hold screenshots of the GUI across versions. `v1` to `v18` show the portal under its working name, DevSecOps Management Portal; `v19` to `v22` show it as ITSS COE OneView.
+`screenshots/v1` to `screenshots/v21`, `screenshots/v23`, `screenshots/v24` and `screenshots/v25` hold screenshots of the GUI across versions. `v1` to `v18` show the portal under its working name, DevSecOps Management Portal; `v19` and later show it as ITSS COE OneView.
 - `v7` shows the departments.
 - `v8` shows the demo integrations with the charts of Product Management and Pipeline Monitoring.
 - `v10` shows the Self-service wizard and the Admin tabs of DevSecOps Management.
@@ -223,7 +279,7 @@ describes Liquibase services with and without database changes.
   - `10-qa-metrics.png`: the area QA with the page QA Metrics and what is planned.
   - `11-agile-maturity.png`: the area Agile with the page Agile Maturity and what is planned.
   The area switch in the header of `01` and the names QA and Agile of `10` and `11` were replaced in `v20`.
-- `v20` shows the Main Landing Page and the menu on the left that replace the area switch, and the new names of the areas QM Metric Tool (was QA) and Agile Assessment & Adoption (was Agile), taken the same way as `v19` at 1440 by 900 with Trade Archive in Custody (`api/create-product.sh`) and Payments Hub in Fund Services (`config/payhub-gateway-full.yaml`). No InfluxDB was connected.
+- `v20` shows the Main Landing Page and the menu on the left that replace the area switch, and the names the areas had from 2026-11-22 to 2026-12-16, QM Metric Tool (was QA) and Agile Assessment & Adoption (was Agile), taken the same way as `v19` at 1440 by 900 with Trade Archive in Custody (`api/create-product.sh`) and Payments Hub in Fund Services (`config/payhub-gateway-full.yaml`). No InfluxDB was connected.
   - `01-main-landing-page.png`: the Main Landing Page at `/`, with one card for each area: DevSecOps with its six sections, QM Metric Tool and Agile Assessment & Adoption. The menu on the left marks Main Landing Page, and the header shows no sections.
   - `02-main-landing-page-card-hover.png`: the same page with the pointer on the DevSecOps card, which is raised and opens Pipeline Monitoring on a click.
   - `03-devsecops-pipeline-monitoring.png`: DevSecOps marked in the menu on the left, its six sections in the header and Pipeline Monitoring open.
@@ -231,7 +287,7 @@ describes Liquibase services with and without database changes.
   - `05-qm-metric-tool.png` and `06-agile-assessment-and-adoption.png`: the pages of the two other areas under their new names, with what is planned.
   - `07-main-landing-page-narrow-window.png`: the Main Landing Page in a window 800 pixels wide, where the menu on the left becomes a row under the header and the cards wrap; nothing scrolls sideways.
   The sections Action history and Admin of DevSecOps in `01` and `03` moved to the menu on the left in `v21`.
-- `v21` shows the bar that chooses a business service and an application, and the QM Metric Tool and Agile Assessment & Adoption with their Admin tabs, taken the same way as `v20` at 1440 by 900 from the boot jar on a fresh H2 database. The applications are Trade Archive (`api/create-product.sh`), Orders Database and Orders (`api/create-database-product.sh`, once the example databases and the Nexus repositories of the database packages were set in the Library defaults) in Custody, and Payments Hub in Fund Services (`config/payhub-gateway-full.yaml`). Trade Archive and Orders take part in the QM Metric Tool, Trade Archive with a code coverage target of its own; Payments Hub was set up and does not take part; Orders Database is not set up. The teams of Trade Archive, Orders and Payments Hub take part in Agile Assessment & Adoption, with four assessments, two of them of Trade Archive. The QA leads, agile coaches, Grafana addresses, levels and notes were set through the REST API of chapters 20 and 21 of the guide and are made up for the pictures. No InfluxDB was connected. `07` and `08` show the whole page, the others the window as it is.
+- `v21` shows the bar that chooses a business service and an application, and the QM Metric Tool and Agile Assessment & Adoption with their Admin tabs, taken the same way as `v20` at 1440 by 900 from the boot jar on a fresh H2 database. The applications are Trade Archive (`api/create-product.sh`), Orders Database and Orders (`api/create-database-product.sh`, once the example databases and the Nexus repositories of the database packages were set in the Library defaults) in Custody, and Payments Hub in Fund Services (`config/payhub-gateway-full.yaml`). Trade Archive and Orders take part in the QM Metric Tool, Trade Archive with a code coverage target of its own; Payments Hub was set up and does not take part; Orders Database is not set up. The teams of Trade Archive, Orders and Payments Hub take part in Agile Assessment & Adoption, with four assessments, two of them of Trade Archive. The QA leads, agile coaches, Grafana addresses, levels and notes were set through the REST API of that time and are made up for the pictures; the window that records an assessment and Teams and assessments were replaced by Agile COE on 2026-12-17. No InfluxDB was connected. `07` and `08` show the whole page, the others the window as it is.
   - `01-main-landing-page-all-of-bbh.png`: the Main Landing Page with All business services: the bar above the page, the note that the figures are for the whole of BBH, and the figures of the cards: 6 pipelines; 2 of 4 applications take part in the QM Metric Tool, 2 with a Grafana dashboard; 3 of 4 teams take part, 3 assessed, average level 2.9. The menu on the left has Action history and Admin below the areas.
   - `02-main-landing-page-business-service.png`: the same page with Custody chosen: Application offers All applications of Custody, the bar says "Showing Custody: 3 applications", and the cards count only its applications.
   - `03-main-landing-page-application.png`: Trade Archive chosen: the cards show its 2 pipelines, that it takes part in the QM Metric Tool with at least 85% code coverage, its own target, and at least 95% test pass rate, the BBH target, and its agile level 3.2, assessed on 13 Nov 2026.
@@ -245,6 +301,7 @@ describes Liquibase services with and without database changes.
   - `11-admin-record-an-assessment.png`: the window that records an assessment of Orders, with the day of today and the agile coach of the team filled in and a level to choose in every dimension. The browser shows the day in its own format.
   - `12-action-history-of-the-business-service.png`: OneView Action History with Custody chosen: the products created, two of them refused at first because the Library defaults allowed no database yet, the applications and teams set up, and the assessments recorded. The columns Details and Status go on to the right of the picture.
   - `13-main-landing-page-narrow-window.png`: the Main Landing Page with Custody chosen in a window 800 pixels wide: the menu on the left is a row under the header, the bar puts its summary under the two choices, and the cards wrap; nothing scrolls sideways.
+  The names QM Metric Tool and Agile Assessment & Adoption in `v20` and `v21` were replaced by QM Metrics and Agile COE on 2026-12-17.
 - `v23` shows Self-service with what OneView does by itself, and the two Admin pages that set it up; it replaces `v22`, the pictures of the separate flow *Create a pipeline step by step* that is gone. The pictures were taken from OneView on a fresh H2 database, at a width of 1440 pixels and twice the resolution; each shows the whole page. Bitbucket, Jenkins and OIS are the stand-ins of `tools/automation-stubs.py` on `localhost`, so the addresses, the repository and the job are made up; OneView fetched the secret of the generic user `svc-oneview` from the OIS stand-in over mutual TLS.
   - `01-admin-bitbucket-automation-not-set-up.png`: Admin with its two rows, the parts and the pages of DevSecOps, and Bitbucket automation before a generic user is set: the note names what is missing and the connection check is switched off.
   - `02-self-service-product-with-apollo-id.png`: step 1 of Self-service for the new product Trade Archive with its Apollo ID.
@@ -274,3 +331,31 @@ describes Liquibase services with and without database changes.
   - `13-next-steps-extended.png`: the Next steps of the Extended pipelines, with the step "Name the Security and the Extended job in each other".
   - `14-extended-pipeline-settings.png`: Edit pipeline settings of an Extended pipeline on the product page, with the job of the Security pipeline typed as Security pipeline job. The dialog changes a stored pipeline; its type cannot be changed.
   - `15-edit-product.png`: Edit product: the details of the product and the services it has, each with Edit settings, and Add services and pipelines for a new one.
+- `v25` (2026-12-17) shows QM Metrics and Agile COE, the pictures that chapters 20 and 21 of `docs/documentation.md` show. They were taken from the boot jar on a fresh local H2 database with the sample data of the profile `local` (products `SAMPLE-...`, people `@example.com`, all of it sample data), at a width of 1440 pixels and twice the resolution, and saved with 256 colours to keep the repository small. The assessment of Sample Finance Reporting was taken through every stage on the pages themselves: requested, started with four people invited, answered by three of them in the questionnaire, report requested, reviewed and completed with an uploaded final report. No Grafana and no delivery flow was connected, so the charts of Level 3 of QM Metrics are placeholders and every notification is "Recorded, not sent". `04` shows one part of the page, `03`, `13`, `16`, `18`, `19`, `23` and `24` the window, the others the whole page. The full set of 201 pictures of every area, with `index.md`, was handed over outside the repository.
+  - `01-qm-level-1-all-of-bbh.png`: QM Metrics Level 1, all of BBH, last 30 days: the sample-data banner, five key figures, four charts and the business services with their quality status.
+  - `02-qm-level-2-business-service.png`: Level 2, the business service Fund Services opened from the table: breadcrumb, six key figures, four charts and its applications with their quality status.
+  - `03-qm-level-3-header.png`: Level 3, the top of the page: Apollo ID, business service, LOB, QA lead, quality targets, the Application filter and the key figures.
+  - `04-qm-level-3-test-execution.png`: Level 3, category Test execution: three charts, each a placeholder until a Grafana panel is configured, with the note for the administrator.
+  - `05-admin-qm-applications-and-targets.png`: Admin, QM Metrics, Applications and targets: the BBH quality targets and every application of the catalog with its set-up.
+  - `06-admin-qm-business-services.png`: Admin, QM Metrics, Business services: every business service with its line of business.
+  - `07-admin-qm-grafana-panels.png`: Admin, QM Metrics, Grafana panels: the default dashboard address and the panel of each of the 14 charts; none is configured.
+  - `08-agile-level-1.png`: Agile COE Level 1, all of BBH: View as, the filters, the sample-data banner, six key figures, the charts and the departments.
+  - `09-agile-level-2-department.png`: Level 2, the department Fund Services: key figures, three charts and its products with View and Request.
+  - `10-agile-level-3-in-progress.png`: Level 3, the Overview of Sample Private Equity Insights, In progress: the summary cards, the stages, and the actions with the reason of each one that is off.
+  - `11-agile-level-3-completed.png`: Level 3, the Overview of Sample Alts Data Explorer (ADX), Completed.
+  - `12-agile-tab-participants-in-progress.png`: Participants & responses of an assessment in progress: Copy link, Remind and Remove per person, Invite participants and Send reminder.
+  - `13-agile-request-report-disabled.png`: Request report stays off below 70% participation, with the sentence that says so.
+  - `14-q-introduction.png`, `15-q-category-page-answered.png` and `16-q-confirmation.png`: the questionnaire as a participant sees it: the introduction, a category page (Value Delivery) with its answers, one "I don't know", a comment and the progress above, and the confirmation after Submit answers.
+  - `17-agile-tab-results-shown.png`: Maturity results of ADX: the radar of the six categories, the overall level, the distribution, the share of "I don't know" and the comparison with the previous assessment.
+  - `18-story-request-report-dialog.png`: Request report for Sample Finance Reporting: participation 3 of 4 (75%), the agile coach, Cc and the three drafts.
+  - `19-story-upload-dialog.png`: Upload final report with a file chosen and a note.
+  - `20-agile-tab-reports-final.png`: Reports of ADX: the final report with View and Download, and the history of reports.
+  - `21-agile-tab-notifications.png`: Notifications of ADX: every notification with its recipients and state, one opened with its text.
+  - `22-agile-tab-metrics.png`: Metrics of ADX: the implementation by perspective, the metrics in use with their trend, and the catalogue.
+  - `23-viewas-bar.png`: the View as bar: OneView has no sign-in yet, so an administrator chooses a person to see Agile COE with that person's roles.
+  - `24-viewas-team-member-refused.png`: Agile COE viewed as a team member of Sample Private Equity Insights, refused another product, with the places the person may open.
+  - `25-admin-agile-teams.png`: Admin, Agile COE, Teams: every product of the catalog with its team, way of working, agile coach and whether it takes part.
+  - `26-admin-agile-departments.png`: Departments: every department with its pillar.
+  - `27-admin-agile-questionnaire.png`: Questionnaire: the six categories with their questions and the five level texts of each, the provisional starting set.
+  - `28-admin-agile-roles-and-permissions.png`: Roles and permissions: the people with their roles and scope, and the provisional permission matrix of the seven roles.
+  - `29-admin-agile-settings-test-notification.png`: Settings, with Delivery of notifications after Send a test notification: recorded, not sent, because no delivery address (`ONEVIEW_AGILE_DELIVERY_URL`) is configured.

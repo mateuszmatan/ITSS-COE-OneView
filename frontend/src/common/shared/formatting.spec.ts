@@ -2,9 +2,11 @@ import {
   CountedPipe,
   capitalized,
   counted,
+  figure,
   formatDuration,
   formatRelative,
   listed,
+  percentText,
 } from './formatting';
 
 describe('formatDuration', () => {
@@ -71,5 +73,15 @@ describe('capitalized', () => {
     expect(capitalized('sast')).toBe('Sast');
     expect(capitalized('Nexus IQ GoldenFix')).toBe('Nexus IQ GoldenFix');
     expect(capitalized('')).toBe('');
+  });
+});
+
+describe('figure and percentText', () => {
+  it('show whole numbers, percentages to a tenth and a dash for no value', () => {
+    expect(figure(12345.6)).toBe('12,346');
+    expect(figure(null)).toBe('–');
+    expect(percentText(83.33)).toBe('83.3%');
+    expect(percentText(100)).toBe('100%');
+    expect(percentText(undefined)).toBe('–');
   });
 });

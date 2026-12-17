@@ -36,6 +36,7 @@ dependencies {
 
     implementation 'org.apache.commons:commons-lang3'
     implementation libs.commons.collections4
+    implementation libs.poi.ooxml
     implementation 'org.yaml:snakeyaml'
 
     runtimeOnly 'com.h2database:h2'

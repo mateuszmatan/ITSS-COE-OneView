@@ -1,5 +1,6 @@
 package com.bbh.itss.coe.oneview.frontend.smoke
 
+import com.bbh.itss.coe.oneview.frontend.support.OneViewStubApi
 import com.bbh.itss.coe.oneview.frontend.support.OvSpecification
 import com.microsoft.playwright.Page
 import spock.lang.IgnoreIf
@@ -23,14 +24,17 @@ class GuiSmokeSpec extends OvSpecification {
             [label      : 'Action history', heading: 'OneView Action History', path: '/history',
              description: 'History and audit log of all operations in OneView, in every area: who, when, what was done and the result.'],
             [label      : 'Admin', heading: 'OneView Admin', path: '/admin/products',
-             description: 'Set up OneView for everyone: business services and their applications, what a new DevSecOps service gets and the settings every pipeline shares, the quality targets of the QM Metric Tool and the agile teams and their assessments.']]
+             description: 'Set up OneView for everyone: business services and their applications, what a new DevSecOps service gets and the settings every pipeline shares, the applications and quality targets of QM Metrics and the teams and assessments of Agile COE.']]
 
     static final Map<String, Map<String, String>> ADMIN_PARTS = [
             'Catalog'                    : ['Business Services': '/admin/departments', Products: '/admin/products'],
             'DevSecOps'                  : ['Service template'    : '/admin/template', 'Library defaults': '/admin/settings',
                                             'Bitbucket automation': '/admin/bitbucket', 'Jenkins automation': '/admin/jenkins'],
-            'QM Metric Tool'             : ['Applications and targets': '/admin/qa'],
-            'Agile Assessment & Adoption': ['Teams and assessments': '/admin/agile']]
+            'QM Metrics'                 : ['Applications and targets': '/admin/qa/applications', 'Business services': '/admin/qa/business-services',
+                                            'Grafana panels'          : '/admin/qa/grafana'],
+            'Agile COE'                  : [Teams                  : '/admin/agile/teams', Departments: '/admin/agile/departments',
+                                            Questionnaire          : '/admin/agile/questionnaire', 'Roles and permissions': '/admin/agile/roles',
+                                            Settings               : '/admin/agile/settings']]
 
     static final String REGENERATED_KEY = '3f9d2c4e-8a1b-4c7d-9e2f-5b6a7c8d1e04'
 
@@ -126,9 +130,11 @@ class GuiSmokeSpec extends OvSpecification {
         [['/pipelines', 'DevSecOps Pipelines'],
          ['/pipelines/1', 'Full pipeline'],
          ['/history', 'OneView Action History'],
-         ['/qa', 'QM Metric Tool'],
-         ['/agile', 'Agile Assessment & Adoption'],
+         ['/qa', 'QM Metrics'],
+         ['/agile', 'Agile COE'],
          ['/admin/qa', 'OneView Admin'],
+         ['/admin/qa/business-services', 'OneView Admin'],
+         ['/admin/qa/grafana', 'OneView Admin'],
          ['/admin/agile', 'OneView Admin'],
          ['/admin/products/1', 'CertScanner'],
          ['/monitoring/products/1', 'CertScanner'],
@@ -142,10 +148,51 @@ class GuiSmokeSpec extends OvSpecification {
 
         and:
         page.setViewportSize(800, 900)
-        ['/', '/pipelines', '/self-service', '/monitoring', '/qa', '/agile', '/admin/products', '/admin/qa', '/admin/agile'].every { String path ->
+        ['/', '/pipelines', '/self-service', '/monitoring', '/qa', '/agile', '/admin/products', '/admin/qa', '/admin/qa/business-services',
+         '/admin/qa/grafana', '/admin/agile'].every { String path ->
             open(path)
             assert (page.evaluate('() => document.documentElement.scrollWidth - document.documentElement.clientWidth') as int) == 0
             true
+        }
+        ownErrors().isEmpty()
+    }
+
+    @IgnoreIf({ OvSpecification.remoteBaseUrl() })
+    def "every page of Agile COE opens from a direct link: the three levels, the tabs of a product, a personal questionnaire link and the administration"() {
+        given:
+        open('/')
+        def link = (api as OneViewStubApi).agile.with {
+            startedAssessment(1, ['cert.member01@bbh.com', 'cert.member02@bbh.com', 'cert.member03@bbh.com'], 1)
+            linkOf('cert.member03@bbh.com')
+        }
+        def pages = [['/agile', null, 'Agile maturity by department'],
+                     ['/agile', 3, 'Maturity by product'],
+                     ['/agile', 1, 'Agile maturity assessment']] +
+                ['questionnaire', 'participants', 'results', 'reports', 'metrics', 'notifications'].collect { ["/agile?tab=$it".toString(), 1, 'Agile maturity assessment'] } +
+                [[link, null, 'Introduction'],
+                 ['/admin/agile/teams', null, 'Teams'],
+                 ['/admin/agile/departments', null, 'Departments and their pillar'],
+                 ['/admin/agile/questionnaire', null, 'Value Delivery'],
+                 ['/admin/agile/roles', null, 'Permissions of the roles'],
+                 ['/admin/agile/settings', null, 'Delivery of notifications']]
+
+        expect:
+        [WIDTH, 800].every { int width ->
+            page.setViewportSize(width, 900)
+            pages.every { List entry ->
+                def (path, scope, text) = entry
+                page.evaluate("""() => {
+                    localStorage.removeItem('oneview.department');
+                    localStorage.removeItem('oneview.application');
+                    ${scope == 3 ? "localStorage.setItem('oneview.department', '3');" : ''}
+                    ${scope == 1 ? "localStorage.setItem('oneview.department', '3'); localStorage.setItem('oneview.application', '1');" : ''}
+                }""".toString())
+                open(path as String)
+                assertThat(page.locator('main')).containsText(text as String)
+                assert page.locator('svg-icon').count() == page.locator('ov-help svg-icon').count()
+                assert (page.evaluate('() => document.documentElement.scrollWidth - document.documentElement.clientWidth') as int) == 0
+                true
+            }
         }
         ownErrors().isEmpty()
     }
@@ -259,19 +306,19 @@ class GuiSmokeSpec extends OvSpecification {
         assertThat(page.locator('header nav.areas')).hasCount(0)
 
         when:
-        page.locator('a.area-card', new Page.LocatorOptions().setHasText('QM Metric Tool')).click()
+        page.locator('a.area-card', new Page.LocatorOptions().setHasText('QM Metrics')).click()
 
         then:
         page.waitForURL('**/qa')
-        assertThat(page.locator('h1')).hasText('QM Metric Tool')
-        assertThat(page.locator('nav.sidebar a.active')).hasText('QM Metric Tool')
+        assertThat(page.locator('h1')).hasText('QM Metrics')
+        assertThat(page.locator('nav.sidebar a.active')).hasText('QM Metrics')
 
         when:
-        sideLink('Agile Assessment & Adoption').click()
+        sideLink('Agile COE').click()
 
         then:
         page.waitForURL('**/agile')
-        assertThat(page.locator('h1')).hasText('Agile Assessment & Adoption')
+        assertThat(page.locator('h1')).hasText('Agile COE')
 
         when:
         sideLink('DevSecOps').click()

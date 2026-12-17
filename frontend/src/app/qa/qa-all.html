@@ -1,0 +1,116 @@
+<div class="filters" role="group" aria-label="Filters">
+  <ov-qa-period [range]="range()" />
+  <ov-form-field
+    class="filter"
+    help="Shows only the business services of one line of business. An administrator assigns the line of business of a business service in OneView Admin."
+  >
+    <ov-label>Line of business (LOB)</ov-label>
+    <select ovInput [formControl]="lob">
+      <option [ngValue]="null">All lines of business</option>
+      @for (name of data()?.linesOfBusiness ?? []; track name) {
+        <option [ngValue]="name">{{ name }}</option>
+      }
+    </select>
+  </ov-form-field>
+  <ov-form-field
+    class="filter"
+    help="Opens the dashboard of one business service, like the choice in the bar above. The list follows the line of business."
+  >
+    <ov-label>Business service</ov-label>
+    <select ovInput [formControl]="businessService">
+      <option [ngValue]="null">All business services</option>
+      @for (row of services(); track row.departmentId) {
+        <option [ngValue]="row.departmentId">{{ row.name }}</option>
+      }
+    </select>
+  </ov-form-field>
+  <button
+    type="button"
+    class="btn btn-outline-primary refresh"
+    [disabled]="resource.isLoading()"
+    (click)="resource.reload()"
+  >
+    Refresh
+  </button>
+</div>
+
+@if (resource.isLoading()) {
+  <ov-loading class="loading" />
+}
+
+@if (resource.error(); as error) {
+  <ov-load-error what="QM Metrics" [error]="error" (retry)="resource.reload()" />
+} @else if (data(); as d) {
+  @if (d.source === 'SAMPLE') {
+    <ov-sample-data
+      >They come from a sample source until the test and defect tools are connected.</ov-sample-data
+    >
+  }
+
+  @if (d.businessServices.length === 0) {
+    <section class="card empty-state">
+      @if (lineOfBusiness(); as chosen) {
+        <h3>No applications in the line of business {{ chosen }}</h3>
+        <p>Choose another line of business, or all of them, in the filter above.</p>
+      } @else {
+        <h3>No applications take part in QM Metrics yet</h3>
+        <p>
+          An administrator sets up the applications, their business services and their lines of
+          business in OneView Admin.
+        </p>
+        <a class="btn btn-primary" [routerLink]="adminPath">Open OneView Admin</a>
+      }
+    </section>
+  } @else {
+    <ov-kpi-cards [items]="kpis()" label="Quality of all business services" />
+
+    <div class="charts">
+      @for (chart of charts(); track chart.title) {
+        <section class="card chart">
+          <header class="card-header">
+            <h2>{{ chart.title }}</h2>
+          </header>
+          <ov-qa-chart [chart]="chart" />
+        </section>
+      }
+    </div>
+
+    <section class="card table">
+      <header class="card-header">
+        <h2>Business services</h2>
+        <span class="muted">{{ summary() }}</span>
+      </header>
+      <p class="section-help">
+        Open a business service to see its applications. The quality status compares the pass rate,
+        the automation coverage and the open critical defects with the quality targets; its
+        thresholds are provisional.
+      </p>
+      <ov-grid
+        label="Business services"
+        [rows]="d.businessServices"
+        [columns]="columns"
+        [rowId]="rowId"
+        [rowClass]="rowClass"
+        (rowClick)="open($event)"
+      >
+        <ng-template ovCell="name" let-row>
+          @if (row.departmentId === null) {
+            <span class="name plain">{{ row.name }}</span>
+          } @else {
+            <button
+              type="button"
+              class="text-link name"
+              [attr.aria-label]="'Open the dashboard of ' + row.name"
+              (click)="open(row)"
+            >
+              {{ row.name }}
+            </button>
+          }
+        </ng-template>
+        <ng-template ovCell="status" let-row>
+          <ov-quality-status [status]="row.totals.status" />
+        </ng-template>
+      </ov-grid>
+    </section>
+  }
+}

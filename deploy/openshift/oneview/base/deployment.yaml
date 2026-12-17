@@ -30,6 +30,9 @@ spec:
             - secretRef:
                 name: oneview-influx
                 optional: true
+            - secretRef:
+                name: oneview-agile
+                optional: true
           resources:
             requests:
               cpu: 250m

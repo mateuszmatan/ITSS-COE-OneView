@@ -17,8 +17,9 @@ class ContextBarSpec extends OvSpecification {
         then:
         assertThat(page.locator('.scope-note')).hasText('The figures on the cards are for the whole of BBH. Choose a business service or an application above to see only theirs.')
         assertThat(figures('DevSecOps')).hasText(['9 pipelines', '6 passed', '2 failed or with warnings'] as String[])
-        assertThat(figures('QM Metric Tool')).hasText(['1 of 2 applications take part', '1 with a Grafana dashboard'] as String[])
-        assertThat(figures('Agile Assessment & Adoption')).hasText(['1 of 2 teams take part', '1 assessed', '3.2 average level, of 5'] as String[])
+        assertThat(figures('QM Metrics')).hasText(['1 application takes part', '80% automation coverage', '12 open defects', '1 not set up'] as String[])
+        assertThat(holding(page.locator('a.area-card'), "h2:text-is('QM Metrics')").locator('.area-sample')).hasText('Sample data: these figures are examples, not production metrics.')
+        assertThat(figures('Agile COE')).hasText(['1 product takes part', '2.23 average maturity, Defined', '1 assessment completed', '0 in progress', '1 does not take part'] as String[])
         optionsOf(contextBar(), 'Business service') == BUSINESS_SERVICES
         optionsOf(contextBar(), 'Application') == ['All applications', 'CertScanner', 'Payments Hub']
         contextBar().locator('optgroup').evaluateAll('groups => groups.map((group) => group.label)') == ['Corporate Technology', 'Fund Services']
@@ -30,8 +31,8 @@ class ContextBarSpec extends OvSpecification {
         then:
         assertThat(page.locator('.scope-note')).hasText('The figures on the cards are for Fund Services. Choose All business services above to see the whole of BBH.')
         assertThat(figures('DevSecOps')).hasText(['6 pipelines', '3 passed', '2 failed or with warnings'] as String[])
-        assertThat(figures('QM Metric Tool')).hasText(['0 of 1 application takes part', '0 with a Grafana dashboard'] as String[])
-        assertThat(figures('Agile Assessment & Adoption')).hasText(['0 of 1 team takes part', '0 assessed', '– average level, of 5'] as String[])
+        assertThat(figures('QM Metrics')).hasText(['0 applications take part', '1 not set up'] as String[])
+        assertThat(figures('Agile COE')).hasText(['0 products take part', '1 does not take part'] as String[])
         optionsOf(contextBar(), 'Application') == ['All applications of Fund Services', 'Payments Hub']
         assertThat(summary()).hasText('Showing Fund Services: 1 application')
 
@@ -40,8 +41,8 @@ class ContextBarSpec extends OvSpecification {
 
         then:
         assertThat(page.locator('.scope-note')).hasText('The figures on the cards are for Payments Hub. Choose All business services above to see the whole of BBH.')
-        assertThat(figures('QM Metric Tool')).hasText(['Not set up in the QM Metric Tool', 'at least 80% code coverage', 'at least 95% test pass rate'] as String[])
-        assertThat(figures('Agile Assessment & Adoption')).hasText(['Not set up in Agile Assessment & Adoption', 'Not assessed yet'] as String[])
+        assertThat(figures('QM Metrics')).hasText(['Does not take part in QM Metrics'] as String[])
+        assertThat(figures('Agile COE')).hasText(['Does not take part in Agile COE'] as String[])
         assertThat(summary()).hasText('Showing Payments Hub (PAYHUB) of Fund Services')
         ownErrors().isEmpty()
     }
@@ -52,22 +53,21 @@ class ContextBarSpec extends OvSpecification {
         chooseApplication('Payments Hub')
 
         when:
-        sideLink('QM Metric Tool').click()
+        sideLink('QM Metrics').click()
         page.waitForURL('**/qa')
 
         then:
-        assertThat(page.locator('.profile h2')).hasText('Payments Hub PAYHUB')
-        assertThat(page.locator('.not-taking-part .banner-text')).hasText('Payments Hub does not take part in the QM Metric Tool yet. An administrator sets it up in OneView Admin with its QA lead, where its results are and its own quality targets.')
+        assertThat(page.locator('.level-header h2')).hasText('Payments Hub PAYHUB')
+        assertThat(page.locator('.not-taking-part h3')).hasText('Payments Hub does not take part in QM Metrics')
         assertThat(selected(contextBar(), 'Business service')).hasText('Fund Services')
         assertThat(selected(contextBar(), 'Application')).hasText('Payments Hub')
 
         when:
-        sideLink('Agile Assessment & Adoption').click()
+        sideLink('Agile COE').click()
         page.waitForURL('**/agile')
 
         then:
-        assertThat(page.locator('.not-taking-part .banner-text')).containsText('The team of Payments Hub does not take part in Agile Assessment & Adoption yet.')
-        assertThat(page.locator('.latest .empty-state h3')).hasText('No assessment of Payments Hub yet')
+        assertThat(page.locator('.not-taking-part h3')).hasText('Payments Hub does not take part in Agile COE')
 
         when:
         sideLink('DevSecOps').click()

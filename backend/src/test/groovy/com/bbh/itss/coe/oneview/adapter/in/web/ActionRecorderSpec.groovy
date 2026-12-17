@@ -2,6 +2,7 @@ package com.bbh.itss.coe.oneview.adapter.in.web
 
 import com.bbh.itss.coe.oneview.application.actionlog.port.in.ActionLogUseCase
 import com.bbh.itss.coe.oneview.application.actionlog.port.in.ActionRecord
+import com.bbh.itss.coe.oneview.domain.shared.AccessDeniedException
 import com.bbh.itss.coe.oneview.domain.user.UserProfile
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.orm.ObjectOptimisticLockingFailureException
@@ -50,6 +51,7 @@ class ActionRecorderSpec extends Specification {
         'a database constraint'    | new DataIntegrityViolationException('insert into DSO_DEPARTMENT violates UK') || 'The change violates a database constraint, most likely a duplicate name or key.'
         'an unexpected error'      | new NullPointerException('Cannot invoke "Product.id()"')                       || "The portal could not handle the request. The failure is in the portal's log."
         'an unknown product'       | new NoSuchElementException('Product 12 does not exist')                        || 'Product 12 does not exist'
+        'a missing permission'     | new AccessDeniedException('You need the permission Configure Agile COE.')      || 'You need the permission Configure Agile COE.'
     }
 
     def "the change stands when the history cannot record it"() {

@@ -1,6 +1,6 @@
 # Code reference of ITSS COE OneView
 
-The code of OneView carries no comments. This file says what its classes, methods, functions, types and scripts are for, in the order of the source folders; an entry names the declaration it describes, and a declaration without an entry needs no more than its name. The architecture and the build are in `README.md`, and what the portal does for its users is in `docs/documentation.md`. Whoever changes what a declaration does changes its entry here in the same commit.
+The code of OneView carries no comments. This file says what its classes, methods, functions, types and scripts are for, in the order of the source folders; an entry names the declaration it describes, and a declaration without an entry needs no more than its name. The last two parts, QM Metrics and Agile COE, describe the rules of those areas that span several files. The architecture and the build are in `README.md`, and what the portal does for its users is in `docs/documentation.md`. Whoever changes what a declaration does changes its entry here in the same commit.
 
 ## Backend
 
@@ -10,11 +10,12 @@ Runs a change the user asked for and records it, failed or done, in the Action H
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/adapter/in/web/AgileController.java`
 
-Agile Assessment & Adoption: how every application takes part and the maturity assessments of its team.
+Agile COE: the settings, the pillars of the departments and the teams of the products. The settings and the departments need Configure Agile COE; the list of teams and one team are open to every viewer, because the context bar and the admin pages need their names, but status, coach and coach e-mail are answered only where the viewer may view the product or configure.
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/adapter/in/web/ApiExceptionHandler.java`
 
 - `reason()`: The reason the API gives for a failed change, also recorded in the Action History: never the portal's internals.
+- `busy()`: A `PessimisticLockingFailureException` (a lock wait the database gave up, also a deadlock) is 409 "Someone else is changing the same record right now. Try again in a moment.", so the 409 path of the frontend reloads the page. The two `findForUpdate()` queries of Agile COE carry no lock timeout: on Oracle a waiting action waits until the other one commits.
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/adapter/in/web/BitbucketAutomationController.java`
 
@@ -79,7 +80,7 @@ A recorded decoration of a pull request with its findings. It has no pipeline ke
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/adapter/in/web/QualityController.java`
 
-The QM Metric Tool: the quality targets of BBH and how every application takes part.
+QM Metrics: the quality targets of BBH, the set-up of every application, the LOB of the business services and the Grafana panels. `/defaults` and `/grafana` share one `version` (see the part QM Metrics below).
 
 - `DefaultsRequest`: The targets as the defaults read them, and the version they were read at.
 
@@ -196,28 +197,17 @@ A change a user made, as the Action History shows it. The department (business s
 
 - `findAll()`: The newest first.
 
-### `backend/src/main/java/com/bbh/itss/coe/oneview/application/agile/AgileAssessmentService.java`
-
-- `EARLIEST_TIME_ZONE`: The earliest time zone in the world. An assessment can be made on any day up to today there, so the today of a browser anywhere is never refused as a day in the future.
-
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/application/agile/package-info.java`
 
-Area Agile Assessment & Adoption: the use cases of the agile maturity assessments, with their ports in `port.in` and `port.out`.
+Area Agile COE: the use cases of the agile maturity assessments, with their ports in `port.in` and `port.out`.
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/application/agile/port/in/AgileApplicationView.java`
 
-An application (a product of the catalog) with its profile in Agile Assessment & Adoption and its assessments, the latest first.
+A product (an application of the catalog) with its team in Agile COE, its department and pillar, and the status it shows.
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/application/agile/port/in/AgileAssessmentUseCase.java`
 
-Agile Assessment & Adoption: how every application takes part and the maturity assessments of its team.
-
-- `applications()`: Every application of the catalog, by business service and name, whether it takes part or not.
-
-### `backend/src/main/java/com/bbh/itss/coe/oneview/application/agile/port/out/AgileRepositoryPort.java`
-
-- `findAssessments()`: The assessments of every application, the latest first.
-- `findAssessments()`: The assessments of one application, the latest first.
+Agile COE: the assessments of a product, from the request through the invitations and reminders to the results.
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/application/automation/ConnectionCheck.java`
 
@@ -310,15 +300,15 @@ Jenkins as OneView uses it, as the generic user. The only change OneView ever ma
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/application/qa/package-info.java`
 
-Area QM Metric Tool: the use cases of the quality assurance metrics, with their ports in `port.in` and `port.out`.
+Area QM Metrics: the use cases of the quality assurance metrics, with their ports in `port.in` and `port.out`.
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/application/qa/port/in/QualityApplicationView.java`
 
-An application (a product of the catalog) with its profile in the QM Metric Tool and the targets it has.
+An application (a product of the catalog) with its profile in QM Metrics and the targets it has.
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/application/qa/port/in/QualityManagementUseCase.java`
 
-The QM Metric Tool: the quality targets of BBH and how every application takes part.
+QM Metrics: the quality targets of BBH and how every application takes part.
 
 - `applications()`: Every application of the catalog, by business service and name, whether it takes part or not.
 
@@ -337,30 +327,19 @@ Finds the pipeline that a Jenkins run reports for. The pipeline report and the r
 
 - `overview()`: The overview of one business service, or of one application (product), when given; else of BBH.
 
-### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/agile/AgileAssessment.java`
-
-One agile maturity assessment of an application: the day it was made, who made it, the level reached in every `AgileDimension` (1 to 5) and notes. Its overall level is the mean of the levels, to one decimal.
-
-- `record()`: A new assessment, checked: every dimension rated, the day not in the future.
-- `overallLevel()`: The mean of the levels of the dimensions, to one decimal; `null` without levels.
-
-### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/agile/AgileDimension.java`
-
-The dimensions an agile maturity assessment rates, each from level 1 to 5. They are the starting set of the ITSS COE; the BBH model is still to be agreed (TODO O.2).
-
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/agile/AgileFramework.java`
 
 The agile way of working a team follows.
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/agile/AgileProfile.java`
 
-How an application (a product of the catalog) takes part in Agile Assessment & Adoption: whether it does, the team that builds it, the way of working of that team and its agile coach. The version is `null` while the profile has never been saved.
+How a product (an application of the catalog) takes part in Agile COE: whether it does, the team that builds it, the way of working of that team, its agile coach and the coach e-mail. The version is `null` while the profile has never been saved.
 
-- `none()`: The profile of an application that has never been set up for Agile Assessment & Adoption.
+- `none()`: The profile of a product that has never been set up for Agile COE.
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/agile/package-info.java`
 
-Area Agile Assessment & Adoption: the agile maturity of teams and business services (dimensions, levels, assessments). The domain of the area lives here; its use cases and ports in `application.agile`, its REST controllers in `adapter.in.web` and its persistence in `adapter.out.persistence`.
+Area Agile COE: the agile maturity assessments of products (questionnaire, participation, results, reports, notifications, roles and permissions, metrics). The domain of the area lives here; its use cases and ports in `application.agile`, its REST controllers in `adapter.in.web`, its persistence in `adapter.out.persistence`, the delivery of its notifications in `adapter.out.notification` and its documents in `adapter.out.document`. The rules that span several classes are in the part Agile COE at the end of this file.
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/automation/GenericLogin.java`
 
@@ -608,26 +587,26 @@ The kinds of Jenkins job OneView creates.
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/qa/QualityDefaults.java`
 
-The quality targets of BBH, which every application of the QM Metric Tool has unless it sets its own. The version is `null` while the targets have never been saved.
+The quality targets of BBH, which every application of QM Metrics has unless it sets its own. The version is `null` while the targets have never been saved.
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/qa/QualityProfile.java`
 
-How an application (a product of the catalog) takes part in the QM Metric Tool: whether it does, its QA lead, where its quality data is (SonarQube project, defect project, Grafana dashboard) and the targets it sets for itself. The version is `null` while the profile has never been saved.
+How an application (a product of the catalog) takes part in QM Metrics: whether it does, its QA lead, where its quality data is (SonarQube project, defect project, Grafana dashboard) and the targets it sets for itself. The version is `null` while the profile has never been saved.
 
 - `DASHBOARD_URL`: The addresses the form of the portal takes: no blank of any kind, double quote, backslash, $ or backtick.
-- `none()`: The profile of an application that has never been set up for the QM Metric Tool.
+- `none()`: The profile of an application that has never been set up for QM Metrics.
 - `effectiveTargets()`: The targets of this application, with the ones of BBH where it sets none.
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/qa/QualityTargets.java`
 
-The quality targets of the QM Metric Tool: the least code coverage and test pass rate in percent, and the most open critical defects. On an application a target left out (`null`) is the target of BBH.
+The quality targets of QM Metrics: the least code coverage and test pass rate in percent, and the most open critical defects. On an application a target left out (`null`) is the target of BBH.
 
 - `BBH`: The targets of BBH while no administrator has changed them.
 - `over()`: Each target of this one, and the one of `fallback` where this one has none.
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/qa/package-info.java`
 
-Area QM Metric Tool: the quality assurance metrics of products and services (test results, code quality, defects). The domain of the area lives here; its use cases and ports in `application.qa`, its REST controllers in `adapter.in.web` and its InfluxDB and Grafana adapters in `adapter.out`.
+Area QM Metrics: the quality figures of the applications (test cases and executions, pass rate, automation coverage, defects, manual hours saved), their quality status against the targets and the Grafana panels of an application. The domain of the area lives here; its use cases and ports in `application.qa`, its REST controllers in `adapter.in.web`, its persistence in `adapter.out.persistence` and its sample figures in `adapter.out.sample`. The rules that span several classes are in the part QM Metrics at the end of this file.
 
 ### `backend/src/main/java/com/bbh/itss/coe/oneview/domain/settings/DatabaseDefaults.java`
 
@@ -674,7 +653,7 @@ The line coverage, the waiting times of the scans and the two switches of the st
 
 ### `backend/src/regressionTest/groovy/com/bbh/itss/coe/oneview/regression/AreaRegressionSpec.groovy`
 
-The areas QM Metric Tool and Agile Assessment & Adoption are kept per application (a product of the catalog) and every change to them is in the action history under its business service and application.
+The areas QM Metrics and Agile COE are kept per application (a product of the catalog) and every change to them is in the action history under its business service and application.
 
 ### `backend/src/regressionTest/groovy/com/bbh/itss/coe/oneview/regression/PipelineReportRegressionSpec.groovy`
 
@@ -713,7 +692,7 @@ The report of a pull request decoration of the DSOEnhanced library: after it has
 
 ### `backend/src/test/groovy/com/bbh/itss/coe/oneview/adapter/out/persistence/AreaPersistenceAdapterSpec.groovy`
 
-The tables of the areas QM Metric Tool (QA_) and Agile Assessment & Adoption (AGL_).
+The tables of the areas QM Metrics (QA_) and Agile COE (AGL_).
 
 ### `backend/src/test/groovy/com/bbh/itss/coe/oneview/adapter/out/persistence/BusinessServiceCopyMigrationSpec.groovy`
 
@@ -782,52 +761,10 @@ A rendered config as the DSOEnhanced library reads it.
 
 ## Frontend
 
-### `frontend/src/app/agile/agile-admin.ts`
+### `frontend/src/app/agile/agile-models.ts`
 
-- `AssessmentRow`: An assessment with the application it belongs to.
-- `AgileAdmin`: The Agile Assessment & Adoption tab of OneView Admin: the team of every application and its assessments.
-- `assessments`: Every assessment of the applications shown, the latest first.
-- `assessHint()`: Why an assessment cannot be recorded for the application, or null when it can.
-- `reloaded`: The list shows what someone else saved even when the window is then closed unsaved.
-- `show()`: Shows the team of an application in the list as the portal has it now.
-
-### `frontend/src/app/agile/agile-assessment-dialog.ts`
-
-- `notAfter()`: A day no later than the one given; days are compared as written, 2026-11-23.
-- `lastDay`: Today in the time zone of the browser, the latest day an assessment can have.
-- `error`: The portal refuses with 409 the assessment of a team that does not take part, and says why.
-
-### `frontend/src/app/agile/agile-overview.ts`
-
-- `scoped`: The applications of the chosen business service or the chosen application, or every one.
-- `assessed`: The teams that take part and were assessed: the summaries count only them.
-- `dimensionAverages`: The mean level of every dimension over the latest assessments in the scope.
-- `departmentLevels`: The mean overall level of every business service, over the latest assessments of its applications.
-- `latestLevels`: The levels of the latest assessment of the application shown, with those of the one before it.
-- `open()`: Shows one application alone, as if it had been chosen above.
-
-### `frontend/src/app/agile/agile-profile-dialog.ts`
-
-- `reloaded`: Told what someone else saved, once the window has loaded it after a conflict.
-- `version`: The version a save must find: the one read on opening, or after someone else's change.
-- `reload()`: Shows what someone else saved meanwhile, so the change is made again on top of it.
-- `valuesOf()`: The values of the form for the team of an application as the portal has it.
-- `enabled`: A team that is set up takes part; saving it unticked keeps it out.
-
-### `frontend/src/app/agile/agile-texts.ts`
-
-- `AGILE_MAX_LEVEL`: The highest level of an assessment, for the pages that do not read the model.
-- `latestAssessment()`: The latest assessment of an application, if it was ever assessed.
-- `levelText()`: A level to one decimal, for example 3.2, or a dash without one.
-- `averageLevel()`: The mean of the levels there are, to one decimal; null without any.
-- `averageOf()`: The mean level of one dimension over the latest assessment of every application given.
-- `frameworkLabel()`: The label of a way of working, or that none is set.
-- `agileParticipation()`: Whether an application takes part in Agile Assessment & Adoption, in words.
-- `firstStepToAssess()`: What brings the team of an application that does not take part into Agile Assessment & Adoption.
-- `notTakingPartText()`: Why the team of an application is not in Agile Assessment & Adoption, and how an administrator brings it in.
-- `dayText()`: A day of an assessment, for example 2 Nov 2026.
-- `levelShare()`: The share of the highest level a level reaches, in percent, for a bar.
-- `today()`: Today in the time zone of the browser, as an assessment records it: 2026-11-23.
+- `AgileModel`: The levels, the categories with their questions, the respondent roles, the agreements, the pillars, the ways of working, the statuses, the roles and the permissions with their labels.
+- `AgileApplication`: A product (an application of the catalog) and how its team takes part in Agile COE. `version` is null while the team was never set up.
 
 ### `frontend/src/app/core/api.ts`
 
@@ -868,16 +805,6 @@ A rendered config as the DSOEnhanced library reads it.
 - `PullRequestDecoration`: A decoration of a pull request that the pipeline library reported after it commented on the pull request or opened it: what it posted and the findings of the decoration. `findings` holds the first ones sent, `findingsTotal` counts them all. A kind the portal does not know reads as `null`. It never holds a pipeline key.
 - `departmentId`: The business service the action was on, when it was on one; older entries have only its name.
 - `productId`: The application (product) the action was on, when it was on one.
-- `QualityTargets`: The quality targets of the QM Metric Tool; on an application a target left out is the one of BBH.
-- `version`: Null while the BBH targets were never saved.
-- `QualityApplication`: An application (a product of the catalog) and how it takes part in the QM Metric Tool.
-- `targets`: The targets the application sets for itself.
-- `effectiveTargets`: Its own targets, and the BBH ones where it sets none.
-- `version`: Null while the application was never set up.
-- `AgileModel`: The dimensions an agile maturity assessment rates, the ways of working and the levels.
-- `overallLevel`: The mean of the levels, to one decimal.
-- `AgileApplication`: An application (a product of the catalog) and how its team takes part in Agile Assessment & Adoption.
-- `assessments`: The latest first.
 - `JenkinsfileFacts`: What a Jenkinsfile says about its pipeline, as far as its text shows it.
 - `SourceInspection`: What OneView detected in the sources of a repository, without changing anything.
 - `branch`: The branch that was read: the one asked for, else the default branch of the repository.
@@ -903,13 +830,14 @@ A rendered config as the DSOEnhanced library reads it.
 
 - `actionInScope()`: Whether an action was on the chosen application, or on an application or the chosen business service itself. Entries from before the history kept the business service by its ID are matched by its name.
 - `all`: The actions on what is chosen: an application, a business service or the whole of BBH.
+- `ACTION_OPTIONS`, `RESOURCE_OPTIONS`: The labels of every action type and resource type that a controller records, plus the former `RECORD_AGILE_ASSESSMENT`, `DELETE_AGILE_ASSESSMENT` and `INITIALIZE_PORTAL` (changeset 028) that stay in the history. `action-history.spec.ts` reads `backend/src/main/java` and fails when the backend records a type without a label: the first argument of `ActionRecord.of`, `record` or `productRecord` gives the action, the second, as a literal or a `static final String` constant of the same file, the resource.
 
 ### `frontend/src/app/landing/landing-page.ts`
 
 - `AreaFigure`: One figure on the card of an area: a value and what it counts.
 - `devSecOpsFigures()`: The pipelines of the products shown, and how their latest runs ended.
-- `qualityFigures()`: How the applications shown take part in the QM Metric Tool; one application shows its targets.
-- `agileFigures()`: How the teams of the applications shown take part and how mature they are.
+- `qualityFigures()`: The card of QM Metrics: how many applications take part, their automation coverage and open defects, and those not set up; one application shows its quality status, or that it does not take part.
+- `agileFigures()`: The card of Agile COE: how many products take part, their average maturity and the assessments completed, in progress and overdue; one product shows the state of its assessment and its maturity.
 - `figures`: The figures of every area for what is chosen above: BBH, a business service or an application.
 
 ### `frontend/src/app/monitoring/metrics-banner.ts`
@@ -1113,15 +1041,25 @@ A rendered config as the DSOEnhanced library reads it.
 
 ### `frontend/src/app/qa/qa-admin.ts`
 
-- `QaAdmin`: The QM Metric Tool tab of OneView Admin: the targets of BBH and how every application takes part.
+- `QaAdmin`: Admin, QM Metrics, Applications and targets: the targets of BBH and how every application takes part.
 - `reloaded`: The list shows what someone else saved even when the window is then closed unsaved.
 - `show()`: Shows an application in the list as the portal has it now.
+- `columns`: Every column wraps its text in a fixed width instead of taking the width of its content, so that the ten columns fit the page in a window of 1440 pixels; a column sized to its content gets the content plus the padding of the cell and 20 pixels of autosize padding. The departments of `agile/agile-executive.ts`, the products of `agile/agile-department.ts` and the teams of `agile/agile-admin-teams.ts` are sized the same way; the teams show the coach e-mail under the agile coach for the same reason. The column *Business service* wraps its header as well, since its fixed width is narrower than the header.
 
-### `frontend/src/app/qa/qa-overview.ts`
 
-- `scoped`: The applications of the chosen business service or the chosen application, or every one.
-- `open()`: Shows one application alone, as if it had been chosen above.
+### `frontend/src/app/qa/qa-chart.ts`
 
+- `QaChartView`: One chart of QM Metrics with its data as a table for screen readers. The table sits in a `div` of the class `visually-hidden`, not on the table itself: a table keeps its own height under that class, so a long hidden table made the page scroll on below its footer. The charts of Agile COE (`agile-chart.ts`, `metrics-chart.ts`) and the radar of `shared/radar-chart.ts` hide their tables the same way.
+
+### `frontend/src/app/qa/qa-charts.ts`
+
+- `BAR_VALUE_TICK_PIXELS`: The room, in pixels, between two values on the value axis of a bar chart, so that the labels of the narrow axis under the bars are shown whole instead of cut with an ellipsis.
+
+### `frontend/src/app/qa/qa-models.ts`
+
+- `QualityTargets`: The quality targets of QM Metrics; on an application a target left out is the one of BBH.
+- `QualityDefaults`: `version` is null while the BBH targets were never saved; it is the same version as that of the Grafana panels.
+- `QualityApplication`: An application (a product of the catalog) and how it takes part in QM Metrics: `targets` are those it sets for itself, `effectiveTargets` its own and the BBH ones where it sets none, and `version` is null while it was never set up.
 ### `frontend/src/app/qa/quality-application-dialog.ts`
 
 - `bbhTargets`: The targets of BBH, which apply where the application sets none.
@@ -1130,6 +1068,7 @@ A rendered config as the DSOEnhanced library reads it.
 - `reload()`: Shows what someone else saved meanwhile, so the change is made again on top of it.
 - `valuesOf()`: The values of the form for an application as the portal has it.
 - `enabled`: A new application is set up to take part; saving it unticked keeps it out.
+- `styles`: The body is 720 pixels wide, so that the three targets, with the long label "Open critical defects (at most)", stand side by side on one line.
 
 ### `frontend/src/app/qa/quality-texts.ts`
 
@@ -1138,10 +1077,8 @@ A rendered config as the DSOEnhanced library reads it.
 - `help`: What the target asks for.
 - `text`: The target in words, for example "at least 80%".
 - `targetText()`: One target in words, or that it is not set.
-- `targetsSummary()`: Every target in one line: "Code coverage at least 80%, test pass rate at least 95%, ...".
 - `ownTargetsSummary()`: The targets an application sets for itself, in words, or that it follows BBH.
-- `notTakingPartText()`: Why an application is not in the QM Metric Tool, and how an administrator brings it in.
-- `participation()`: Whether an application takes part in the QM Metric Tool, in words.
+- `participation()`: Whether an application takes part in QM Metrics, in words.
 
 ### `frontend/src/app/samm/samm-overview.spec.ts`
 
@@ -1253,10 +1190,6 @@ A rendered config as the DSOEnhanced library reads it.
 
 - `OIS_CREDENTIAL_LINE`: A line of the credentials in OIS: a credentials ID followed by off, or by one to three of apiKey=, account= and username=. The backend also refuses a part given twice and a credentials ID with two lines.
 - `createDatabaseDefaultsForm()`: The tools, allowed databases and package repositories of every Liquibase service with database changes.
-
-### `frontend/src/app/shared/area-plan.ts`
-
-- `AreaPlan`: What an area of OneView is to show next, every item marked as planned.
 
 ### `frontend/src/app/shared/build-options.ts`
 
@@ -1403,13 +1336,31 @@ A rendered config as the DSOEnhanced library reads it.
 
 - `installAutomations()`: What OneView does by itself: the generic users of the Admin page, the read of the sources and the Jenkins jobs it creates.
 - `installAutomation()`: A generic user of the Admin page, saved as the portal saves it: the OIS API key is kept and never sent back.
-- `installQuality()`: The QM Metric Tool: the BBH targets and the applications, saved as the portal saves them.
-- `installAgile()`: Agile Assessment & Adoption: the model, the teams and their assessments, saved as the portal saves them.
-- Before `if (sent.assessedOn && LocalDate.parse(sent.assessedOn as ...`: As the portal: any day up to today in the earliest time zone, UTC+14.
+- `installQuality()`: QM Metrics: the BBH targets and the applications, saved as the portal saves them.
+- `installQuality()` lists on Level 1 every business service with its LOB, also one without counted applications (zeros and No data), plus "No business service" when needed, as `QualityDashboardService` does; the summary counts only visible applications and answers 404 for an unknown business service, and a hidden application answers 404 "<name> is not shown in QM Metrics".
+- `installAgile()`: Agile COE as the backend answers it, by `agile`, an `AgileStub`.
+- `agile`: The stateful Agile COE stub of the GUI tests.
 - `pullRequestDecorations()`: The decorations of pull requests the pipeline library reported for a pipeline, the newest first and as many as asked for, as the portal answers them: none for a pipeline without a fixture, 404 for a pipeline that does not exist.
 - `sammOverview()`: The OWASP SAMM maturity of the applications in the business service or the application asked for.
 
+### `frontend/src/testFixtures/groovy/com/bbh/itss/coe/oneview/frontend/support/AgileStub.groovy`
+
+- `AgileStub`: Agile COE of the GUI tests, with state: assessments per product, participants with personal tokens, reports, notifications, metrics, settings, pillars, role assignments and the permission matrix. The header `X-OneView-View-As` selects the viewer, and access, refusals (with the 403 texts of the backend), the levels, the summary, the D1 lock of results until the report request and the lifecycle follow the backend. Its fixtures (`agile-*.json` in the test fixture resources) were taken from the answers of the real application with the sample data and renamed (CertScanner holds the Sample ADX assessment); they are stub data of the browser tests, not sample data of the application, and carry `sample: false`. To refresh them, capture the answers of a running backend again and compare key structure and types. The stub does not model department wordings, the questionnaires of a person (`mine` is always empty) or the period filter (the period is echoed).
+- `startedAssessment(productId, invited, responded)`: Starts an assessment of the product with the people invited and the first `responded` of them completed, for example 3 of 10 (below the threshold) or 7 of 10 (ready for review).
+- `linkOf(email)`: The personal questionnaire link of an invited person.
+- `current(productId)`, `assessment(id)`: The current assessment of a product, and one assessment, as the stub holds them.
+
+### `frontend/src/testFixtures/groovy/com/bbh/itss/coe/oneview/frontend/support/RecordedRequest.groovy`
+
+- `headers`: The headers of the request, names in lower case, so a spec can check `x-oneview-view-as`.
+
+### `frontend/src/testFixtures/groovy/com/bbh/itss/coe/oneview/frontend/support/StubResponse.groovy`
+
+- `file(contentType, fileName, text)`: A download, with `disposition` set to the `Content-Disposition` the backend sends (plain and UTF-8 file name); `GuiServer` sends it.
+
 ### `frontend/src/testFixtures/groovy/com/bbh/itss/coe/oneview/frontend/support/StubApi.groovy`
+
+- `handle(method, path, query, body, headers)`: The headers are passed on to the recorded request; they default to none.
 
 - Before `departments = new ...`: Plain maps: the lazily parsed ones are not safe when two requests read them at once.
 
@@ -1500,3 +1451,133 @@ BBH DevSecOps Documentation Renderer: Markdown to Enterprise HTML Converts user-
 
 - Before `toc_items = []`: Extract headings for Table of Contents
 - Before `body_html = markdown.markdown(processed_md, ...`: Convert markdown to HTML body
+
+## QM Metrics
+
+The rules of QM Metrics (`/qa`, `/api/qa`) that no single declaration shows. What the pages do for their users is in chapter 20 of the guide.
+
+### One version for the BBH targets and the Grafana settings
+
+`GET /api/qa/defaults` and `GET /api/qa/grafana` answer the same `version`, because both live in the one row of `QA_SETTINGS` (check `CK_QA_SETTINGS_ONE_ROW`): the BBH targets since changeset 047, the default dashboard (`DASHBOARD_URL`) and its variable (`DASHBOARD_VARIABLE`) since changeset 060. `QualityPersistenceAdapter.saveDefaults()` and `saveGrafana()` both check the version of that row with `requireVersion()` and raise it on save. A client that saved one of the two reads the other again before it saves that one, otherwise the save is refused with 409; the conflict text of Admin, QM Metrics says that the two are stored together. The panels themselves are rows of `QA_PANEL`, one per chart, written in the same transaction as the row of `QA_SETTINGS`. `QualityGrafana.change()` keeps the mapping of every chart that a `PUT /api/qa/grafana` does not name, removes the one whose `panelId` is `null`, and refuses a chart named twice; `QualityGrafana` always holds all 14 charts of `QualityChart`, unmapped ones with `panelId` null.
+
+### The address of a Grafana panel
+
+`QualityGrafana.panelsOf()` takes, for every chart, the first dashboard address of: the dashboard of the panel (`QA_PANEL.DASHBOARD_URL`), the dashboard of the application (`QA_APPLICATION.DASHBOARD_URL`), the default dashboard of `QA_SETTINGS`. `QualityPanelAddress` then builds two addresses from it:
+
+- `embed()`: the address of the frame. The path segment `/d/` becomes `/d-solo/`, so Grafana renders one panel; the query keeps the parameters of the stored address and adds or replaces `panelId`, `var-<variable>=<Apollo ID>`, `from=now-<range>`, `to=now` and `theme=light`; a fragment (`#...`) is dropped. An address without `/d/` after its host, or a chart without a panel id, gives `null`, and the page shows the placeholder of the chart.
+- `dashboard()`: the address behind "Open in Grafana": the stored address with the same variable and period, so the dashboard opens on the application and period of the frame.
+
+The variable is `QA_SETTINGS.DASHBOARD_VARIABLE`, `apollo_id` when empty (`QualityGrafana.DEFAULT_VARIABLE`); it may hold letters, digits and `_` only. The name of the variable and the Apollo ID are percent-encoded byte by byte (UTF-8), with only letters, digits and `-._~:` left as they are, so no value can add a parameter. An application without an Apollo ID gets no `var-` parameter. Every stored address passes `DashboardAddress`: `http://` or `https://`, at most 1000 characters, no blank, double quote, backslash, `$` or backtick.
+
+### The sample figures
+
+The only `QualityMetricsPort` is `SampleQualityMetricsAdapter` in `adapter/out/sample`, which answers the source `QualitySource.SAMPLE`; every answer of `/api/qa/dashboard...` and `/api/qa/summary` carries `source`, and the GUI shows the sample-data banner for it. The figures are computed, not stored and not random: `SampleApplication.of(productId)` picks the size, coverage, failure rate and defect backlog of an application from its product ID with a fixed mixing function (one of five shapes: steady, catching up, mature, blocked, unstable), and `history()` derives 365 days of `SampleDay` from those values and the date, with fewer runs at weekends and more manual tests in the release days of a two-week sprint. The same application therefore shows the same figures on every reload and in every test on the same day, and the figures move only with the date (`Clock` of the application). A real source of the figures replaces this adapter behind the same port (`TODO.md`, O.1); the domain, the use cases and the GUI do not change for it.
+
+The quality status (`QualityStatus.of()`) is No data without executions; At risk when the critical defects exceed the target or the pass rate is more than 10 points below its target (`AT_RISK_MARGIN`); Needs attention when the pass rate or the automation coverage is below its target; On target otherwise. A business service and BBH show the worst status of their applications, ignoring No data. A hidden application (`VISIBLE` 0) is in no total and its Level 3 answers 404; an application that does not take part is answered with `enabled: false` and no figures.
+
+## Agile COE
+
+The rules of Agile COE (`/agile`, `/api/agile`) that no single declaration shows. What the pages do for their users is in chapter 21 of the guide.
+
+### Stored stage and shown status
+
+`AGL_MATURITY_ASSESSMENT.STAGE` stores only what a person did: `AssessmentStage` REQUESTED, IN_PROGRESS, REPORT_REQUESTED, UNDER_REVIEW, COMPLETED or CANCELLED, moved only along `AssessmentStage.next()`. The status a product shows, `AssessmentStatus`, is derived on every read by `MaturityAssessment.status(today, participation)` and never stored: Not started for no assessment or a cancelled one; Overdue for a requested or started assessment whose `DUE_ON` has passed, or a completed one whose `VALID_UNTIL` has passed; Ready for review for an assessment in progress that reached the threshold and the minimum of responses; otherwise the label of the stage. Only the current assessment of a product (its newest one that is not cancelled) is shown as Overdue; an older completed assessment stays Completed in the history. No job changes a stage when a date passes, so the status is right on any day without a scheduler.
+
+`request()` and `start()` take a pessimistic write lock on the `AGL_APPLICATION` row of the product before they look for an open assessment, so two requests at the same time cannot open two assessments of one product.
+
+### Results only after the questionnaire closes, and at least three responses
+
+Results, scores, the analysis and the three drafts exist only when the stage closes the questionnaire (`AssessmentStage.closesQuestionnaire()`: REPORT_REQUESTED, UNDER_REVIEW, COMPLETED). While an assessment is IN_PROGRESS nobody sees results, whatever the participation: live results next to the list of who completed would let a reader work out the answers of one person from the change between two looks. `overallScore`, `satisfaction` and the labels of an assessment are `null` for a viewer without View results on the product.
+
+A report can be requested only when the participation reaches the threshold of the assessment (`Participation.reached()`, the threshold copied into `THRESHOLD_PERCENT` at the start) and at least `MINIMUM_RESPONSES` = 3 people responded; Ready for review follows the same rule. Below the threshold the refusal is "At least <n>% participation is required to request a report."; with the threshold reached and fewer than three responses it is "At least 3 responses are required to request a report, so that no single person's answers can be read." The API answers `minimumResponses` next to `thresholdPercent`, so the GUI never holds the number. It is not a setting, and it is pending confirmation by the Agile COE. The preview of the report request (`GET /api/agile/assessments/{id}/report-request/preview`) carries no analysis and no scores: recipients, subject, note, participation and the names of the three documents.
+
+When a taken-back invitation makes the threshold reached, `THRESHOLD_REACHED_AT` is set and the notification to the owner is recorded, as for a response.
+
+### The snapshot
+
+The report request closes the questionnaire and stores the snapshot (`AssessmentSnapshot`): `RESPONSE_COUNT`, `OVERALL_SCORE` and `SATISFACTION_SCORE` of `AGL_MATURITY_ASSESSMENT`, and the average and "I don't know" share of every category in `AGL_ASSESSMENT_CATEGORY`. The score columns are `NUMBER(9,6)`: the snapshot holds the values unrounded, the labels are derived from them, and rounding to two decimals happens only in the JSON answers and the documents. Results of an assessment with a snapshot list the categories of the snapshot, also one deactivated since, and score the questions that were scored when it was taken; the dashboards and the comparison with the previous assessment read the snapshot. The response submit (`AgileQuestionnaireService`) and the report request take a pessimistic write lock on the assessment row, so a response is either in the snapshot or refused with "This assessment no longer takes responses.". "Send the request again" sends the same package and does not take the snapshot again. The sample data of changeset 063 holds snapshots equal to what `MaturityScore` computes from its responses.
+
+### Anonymity by construction, and its limit
+
+The data model holds no link from an answer to a person:
+
+- `AGL_RESPONSE` has a random ID (`RandomKeys.responseId()`, from `SecureRandom`), not a sequence, and no column for a participant, an e-mail or a time; `AGL_RESPONSE_ANSWER` and `AGL_RESPONSE_COMMENT` hang on the response only.
+- `AGL_PARTICIPANT` keeps that and on which day a person completed (`COMPLETED_ON`, a `DATE`), never which response is theirs. The token of the personal link is 32 random bytes, 43 characters in Base64 URL form (`RandomKeys.token()`).
+- A submit writes no Action history entry and no log line that names the person; `RequestLog` logs the route pattern, never the token.
+- Comments and support texts are answered by the API and written into the documents only for a viewer with Review assessment on the product (`AssessmentReport.texts`); a workbook downloaded by anyone else has no sheet "All comments" and no answer texts in "Areas pointed by team". The package of the report request goes to the coaches and holds them. `MaturityScore` trims comments, drops empty ones and sorts them by category position, then by text with case ignored; support texts and the texts of each support topic are sorted the same way, so no order follows the respondents. The contact field of a response is stored and never answered or written anywhere.
+- The text of a notification stored in `AGL_NOTIFICATION` and shown in the tab Notifications carries "[personal link, sent only to the participant]" instead of the link; only the message handed to the delivery port carries it. Copy link of a pending participant is answered only to who may manage participants.
+
+The response and the completion of the participant are written in one transaction, so that no answer is lost and no second submit is possible. The guarantee is therefore about the data model and the API: a database administrator who can read commit times or the redo logs of Oracle can match a response to the participant completed in the same transaction. That is outside what OneView protects, and was accepted on purpose.
+
+### Roles, scopes and permissions
+
+`AgileAccess.of()` builds what a viewer may do from the rows of `AGL_ROLE_ASSIGNMENT` held by their e-mail address (stored and compared in lower case), plus Team member of every product they are invited to (`AGL_PARTICIPANT`), and the matrix (`PermissionMatrix`: the default of OneView, overridden cell by cell by `AGL_ROLE_PERMISSION`).
+
+- A role holds everywhere, for one pillar, one department or one product (`RoleAssignment.covers()`); at most one of the three is set. A pillar covers the departments that `AGL_DEPARTMENT` puts in it; a role for a product does not cover its department.
+- The permissions on a product are the union of the matrix rows of every role that covers it. Administrator everywhere has every permission; Configure Agile COE counts only from a role that holds everywhere (`configure()`).
+- Level 1 needs View executive dashboard and counts only the departments covered by such a role; a department needs View department dashboard or View executive dashboard for it. `GET /api/agile/summary` counts only products the viewer may view, takes `averageMaturity` (and its label) only from those on which the viewer holds View results (`AgileTotals.withMaturityOf`), so that a team member never reads the score of a single product through it, and answers 403 for a `productId` or `departmentId` outside their scope. `GET /api/agile/applications` stays open, but status, coach and coach e-mail are `null` where the viewer has neither View product nor Configure Agile COE.
+- A refusal is `AccessDeniedException`, answered with 403. Its text never names a product or department the viewer may not see: "You do not have access to this product." with the missing permission by its label.
+
+The matrix and the permission labels are provisional, pending confirmation by the Agile COE.
+
+### View as
+
+OneView has no sign-in, so every request is the default administrator (`CurrentUserProvider`). `AgileViewer.current()` reads the header `X-OneView-View-As` only when the actual user is an administrator, and then answers with a `Viewer` of that e-mail address without administrator rights: every use case computes access, levels, actions and 403 answers as that person would get them. For anyone else the header is ignored. `AgileViewer.actual()` stays the administrator, and the Action history records every action under the actual user, also while viewing as someone. The GUI keeps the choice per browser tab (`sessionStorage`, `oneview.agile.viewAs`) in `AgileViewer` of `frontend/src/app/agile/agile-viewer.ts`, and `agileViewAsInterceptor` adds the header to the requests under `/api/agile` only; `GET /api/agile/access` answers the people of View as (`people`) only to the administrator.
+
+### Notifications: recorded in the transaction, delivered after the commit
+
+An action records its notifications (`AssessmentNotifier.record()`) as `RECORDED` rows of `AGL_NOTIFICATION` inside its own transaction. Delivery through `NotificationDeliveryPort` (`NotificationDeliveryAdapter`, one HTTP POST of JSON to the flow, `CONNECT_TIMEOUT` 5 seconds to connect and `READ_TIMEOUT` 10 seconds to answer) happens after that transaction has committed, outside it, and the outcome, `SENT` or `FAILED` with its reason, is stored in a transaction of its own. A failed or slow flow therefore never rolls an action back and never holds a database connection, and a notification of an action that failed is never sent. The answer of the action and the Action history say what happened: "recorded, not sent", "sent" or "failed", never "sent" for a notification that was only recorded. Without `ONEVIEW_AGILE_DELIVERY_URL` the state stays `RECORDED` with "Recorded, not sent: no delivery address is configured for Agile COE.". A `FAILED` reason is one of the fixed sentences of `NotificationDeliveryAdapter` (HTTP status, timeout, refused connection, unknown host, failed TLS) and never quotes the address or the answer of the flow. Nothing is sent again by itself, and no job sends reminders: a person sends them.
+
+### Why OneView does not start with a malformed delivery address
+
+`AgileDeliveryProperties` (`oneview.agile.delivery-url`, `ONEVIEW_AGILE_DELIVERY_URL`) refuses at start-up a value that is not an `http://` or `https://` address with a host. A mistyped address would otherwise show only later as `FAILED` notifications, after people had acted on the assumption that their invitations went out. The message names the setting and never the value, because the address of a Power Automate flow carries its signature (`sig=...`) as a query parameter and is a secret: it is never stored, never answered by the API and never logged. In OpenShift it comes from the optional Secret `oneview-agile` (`envFrom` with `optional: true` in `deploy/openshift/oneview/base/deployment.yaml`), not from the ConfigMap `oneview-config`; `ApplicationProfilesSpec` checks that the ConfigMap does not carry it.
+
+### Where the rules of the review fixes live
+
+Backend (packages under `backend/src/main/java/com/bbh/itss/coe/oneview/`):
+
+- `domain/agile/MaturityAssessment`: `resultsVisible()` (true only when the stage closes the questionnaire), `RESULTS_HIDDEN` (the 409 text of results and drafts asked for earlier), `MINIMUM_RESPONSES`, `MINIMUM_REQUIRED`, `reportable(participation)` (threshold and minimum; Ready for review, the report request and `THRESHOLD_REACHED_AT` use it) and `status(today, participation, current)` (Overdue only for the current assessment).
+- `domain/agile/NotificationMessage.storedText` and `AssessmentMessages.PERSONAL_LINK`: the text stored in `AGL_NOTIFICATION` next to the text handed to the delivery; only invitations and reminders differ.
+- `domain/agile/OutgoingNotification` (a recorded notification with its message and attachments, delivered after the commit), `DeliveryOutcome` (the counts, `allSent`, the first failure and the summary of the history texts), `DeliveryReceipt.PENDING`; `application/agile/port/in/Notified<T>` (an answer with its outgoing notifications); `AgileDeliveryService.deliver()` (`@WithoutTransaction`, stores each result with `NotificationRepositoryPort.markDelivered()`; delivers one notification after the other while less than `BUDGET`, 10 seconds, has passed since it began and records the rest as `DeliveryReceipt.deferred()`, `RECORDED` with `DEFERRED`, counted by `DeliveryOutcome.deferred()` and summed up as `NOT_TRIED`; `NotificationDeliveryAdapterSpec` checks that `BUDGET` plus one delivery stays below the 30 seconds of the OpenShift route); `adapter/in/web/DeliveryResponse` (the `delivery` object and `told()`, the suffix of the history texts) and `Delivered<T>`.
+- `AssessmentRepositoryPort.lockProduct()` and `lockAssessment()`, implemented with `findForUpdate()` of `AgileApplicationJpaRepository` and `AgileMaturityAssessmentJpaRepository` (`PESSIMISTIC_WRITE`); `AssessmentRecords.locked()` loads an assessment under the lock; submit, the report request, `invite()`, `removeParticipant()` and `remind()` load it so, always the assessment row first, so none of them changes an assessment whose report is being requested and two of them never lock in opposite order. `lockProduct()` needs the `AGL_APPLICATION` row of the product, which every product with an Agile profile has.
+- `AssessmentRecords.reachesThreshold()`: sets `THRESHOLD_REACHED_AT` once, on a response or on a taken-back invitation; `AssessmentRecords.score()` scores an assessment with a snapshot from the categories of the snapshot (`Questionnaire.takenWith()`) and the questions answered (`MaturityScore.asked()`). `AgileReportService.requestReport()` builds the drafts of the first request and of "Send the request again" with `score()`, like `document()`, so the package and every download agree; `liveScore()` only takes the snapshot. A question that was answered and then made inactive before the snapshot is listed with its answers although the snapshot left it out of its category average: the snapshot stores no list of the questions it scored.
+- `AgileAccess.opensDepartments(role)` and `AgileAccessView.dashboards`: the roles whose permissions open department dashboards, answered as `departmentDashboard` by `GET /api/agile/access`.
+- `AgileNotification.MAX_RECIPIENTS`: `ReportRequest.of()` refuses copies whose stored form, joined with "; ", is longer than 2000 bytes (field `copyTo`).
+- `domain/agile/MaturityCount` (products per maturity level 0 to 4, `maturityDistribution` of Level 1), `SampleProducts` (a product is sample data when its code starts with `SAMPLE-`, case ignored; `sample` of the dashboards, the summary and `product.sample`), `ProductStanding.open()` (`products[].open` of Level 2); `ProductStanding.of()` derives the status with `current` true only for the newest assessment that was not cancelled, so a past period shows a superseded one as it ended.
+- `MaturityScale.percent(share)` (a share as a percent with one decimal, used by `Participation.rate()` and the controllers), `MaturityScale.QUESTION_LIMITS` and `CATEGORY_LIMITS` (also the formulas of `ProcessedDataWorkbook.levelFormula()`; `level()` compares the value rounded half up to the six stored decimals, so a mean of `double` values just below a limit, such as (0.01 + 3.59) / 2, gets the level of the limit), `MaturityAnalysis.UNCERTAIN_QUESTION`, `UNCERTAIN_PERCENT` and `uncertain(share)` (`uncertain` and `uncertainPercent` of the results).
+- `AgileModelController.LevelResponse` and `AgreementResponse` are shared with `AgileQuestionnaireController`; `AgileAssessmentController.record()` and `productRecord()` with `AgileReportController` and `AgileMetricsController`.
+- `AgileAssessmentService.participants()` answers `link` only while `takesResponses()` (stage In progress).
+- `UK_AGL_ROLE_ASSIGNMENT` (changeset 061) on `EMAIL`, `ROLE_NAME`, `PILLAR`, `DEPARTMENT_ID`, `PRODUCT_ID`: Oracle enforces a composite unique index whenever one column is not null and treats nulls in the same columns as equal, and `EMAIL` and `ROLE_NAME` are never null, so a duplicate assignment at any scope is refused; H2 in Oracle mode behaves the same. The application check gives the friendly text; on a race the second insert gets the generic 409 of a violated constraint. E-mail addresses of participants and role assignments are stored in lower case, so a row written by hand in upper case is not found.
+
+Frontend (under `frontend/src/`):
+
+- `app/agile/agile-product-rules.ts`: `reportable()`, `stillNeeded()` (the threshold and the minimum together; `responsesNeeded` of the API counts only the threshold), `refusal()`, `minimumSentence()`, `RESULTS_LOCKED`, `DRAFTS_LOCKED`, `NOT_AVAILABLE` (a score `null` for the viewer), `copyReason(dashboard, assessment, participant, model)`.
+- `app/agile/agile-confirm-dialog.ts`: `staleAction`, `isStale`, `RELOADED` and the data flag `reloadsOnConflict`. Only the product actions set the flag: a 409 then closes the dialog, the page shows the reason with `RELOADED` and loads again. Admin dialogs keep the 409 in their banner.
+- `app/agile/agile-report-request-dialog.ts`: `copyAddresses` (Cc split on spaces, `;` and commas, every part an e-mail address), `COPY_TO_MAX` (2000), `DRAFTS_ON_REQUEST`.
+- `app/agile/agile-charts.ts` `maturityDistribution()`, `app/agile/agile-totals.ts` `maturityKpis(totals, level)` (the labels of Level 1 and Level 2).
+- `app/agile/metrics-rules.ts` `embeddable(address, type)`: Power BI only from `powerbi.com`, Grafana only from a host of `bbh.com` with a label that starts with `grafana`, Office files only from `sharepoint.com`; otherwise `embedUrl` is `null` and only the link is shown. The frame of `metrics-evidence.ts` is sandboxed (`allow-scripts allow-same-origin allow-forms allow-popups`). A Grafana of BBH under another host name must be added here.
+- `app/agile/agile-no-access.ts`: offers a department only for a role with `departmentDashboard`, otherwise the products of that department from the context bar.
+- `common/shared/grouping-dialog.ts`: `GroupingDialog<T>` (`ov-grouping-dialog`) with `GroupingDialogData`, `GroupingTexts` and `GroupingValue`, the one dialog for the LOB of a business service and the pillar of a department; `departmentDialog()` (`app/agile/agile-department-dialog.ts`) and `businessServiceDialog()` (`app/qa/quality-business-service-dialog.ts`) build its data with the words of their area.
+- `common/shared/formatting.ts` `figure()` and `percentText()`, `common/core/errors.ts` `notFound()`: the single definitions; `agile-figures.ts` and `qa-figures.ts` re-export them.
+- Removed: `maturityLabel`, `MATURITY_LABELS`, `MATURITY_LIMITS` (labels come only from the backend), `UNKNOWN_HIGH`, `OPEN_STATUSES`, `MaturityAnalysis` of the frontend models, and the components `AgileDepartmentDialog` and `QualityBusinessServiceDialog`.
+
+### Office documents only in adapter/out/document
+
+The three drafts (`ProcessedDataWorkbook`, `SummaryBrief`, `DraftReportDeck`, styled by `OfficeStyle`) are written with Apache POI (`poi-ooxml` in `gradle/libs.versions.toml`) behind `AssessmentDocumentPort` in `adapter/out/document`. `ArchitectureSpec` lets no other package depend on `org.apache.poi..` or `org.openxmlformats..`, so the use cases only hand over an `AssessmentReport` and a `DocumentKind` and receive bytes, and POI can be upgraded or replaced in one package. The documents hold aggregated data only; comments and support texts go into them only for a viewer with Review assessment.
+
+### Tests: Spring context cache and the sample data
+
+- `backend/src/test/resources/spring.properties` sets `spring.test.context.cache.maxSize=6`. With the entities of Agile COE mapped, the many `@DataJpaTest` contexts that Spring keeps by default no longer fit the 512 MB heap of the test JVM next to the classes `ArchitectureSpec` imports, and `:backend:test` ended in `OutOfMemoryError`. At most six cached contexts keep the live heap below about 360 MB; a spec whose context was dropped starts it again, a little slower. Raising `maxHeapSize` in `backend/build.gradle` is the other way.
+- The sample data of changeset 063 carries the Liquibase context `@sample-data` (the `@` makes it mandatory): it runs only when the runtime contexts name `sample-data`. The profile `local` of `application.yml` sets `spring.liquibase.contexts` to `${ONEVIEW_LIQUIBASE_CONTEXTS:sample-data}`; the Oracle profiles set nothing, and `dbms:h2` keeps it off Oracle anyway. Every test suite that starts Spring opts out with `spring.liquibase.contexts=none` in `backend/src/testFixtures/resources/config/application-local.properties`, which is not in the boot jar, and a Liquibase update without contexts (as `liquibase.update('')` of the migration specs) skips it, so no test sees sample rows unless it asks: `SampleDataMigrationSpec` runs the changesets with the context, and `SampleDataRegressionSpec` sets `spring.liquibase.contexts=sample-data`. `ApplicationProfilesSpec` checks the default, the switch-off and that the Oracle profiles never load it.
+
+### Local H2: the pool keeps its connections
+
+- The profile `local` of `backend/src/main/resources/application.yml` sets `spring.datasource.hikari.max-lifetime: 0`, so Hikari never retires a connection. H2 2.4.240, the version Spring Boot manages for this project, keeps the session that created a check constraint of the form `X IN (two or more constants)` (also `X = a OR X = b`, which H2 rewrites to `IN`) inside the constraint: `org.h2.expression.condition.ConditionInConstantSet` holds a `TreeSet` whose comparator is that session. Once that session is closed, every insert or update of the table fails with 23514 "Check constraint invalid" (cause 90098 "The database has been closed") on every connection, until the database is opened again; constraints read from the catalog at open belong to the system session. `BETWEEN`, `=`, comparisons and `IN` with one constant are not affected. The Liquibase changesets run on a connection of the pool, so with the default `maxLifetime` of 30 minutes the saves of a fresh local database failed about half an hour after its first start, with 409 "The change violates a database constraint" from `ApiExceptionHandler`. Oracle is not affected and its profiles keep the default.
+- `ApplicationProfilesSpec` checks the setting for the profile `local`, also with the test configuration of `testFixtures` (every Spring context of the test suites runs that profile, and a context that lives longer than 30 minutes in a long run would meet the defect), and that the Oracle profiles do not set it; `LocalDatabasePoolSpec` checks the `HikariDataSource` that Spring builds.
+- The setting can go once the H2 that Spring Boot manages is 2.5.252 or later, which no longer keeps the session in the constraint. Do not upgrade H2 outside the version management of Spring Boot for it.
+
+### Layout of the Agile COE dashboards
+
+- Level 1 (`agile-executive.html`) and Level 2 (`agile-department.html`) put their charts in `div.charts.paired` (`agile-dashboard.scss`): two equal columns, cards as high as their content (`align-items: start`), `.wide` for a card over both columns, one column below 1100 px. Level 1: the card *Agile maturity overview* is `.wide` and holds the radar and *Maturity distribution across products* in `div.overview` (two `div.overview-part`, stacked below 1100 px); *Assessment completion trends*, the last of `charts()`, is `.wide`. Level 2: `div.stack` holds *Maturity by product* and *Assessment progress* in the left column, the radar is in the right one. The page of a product (`agile-product-overview.ts`) keeps the plain `.charts` grid.
+- The tab *Maturity results* (`agile-product-results.ts`) puts the radar and the table *Categories* in `div.grid.by-category`, two fifths and three fifths of the row, one column below 1100 px; the cells of that table wrap and have 6 px of side padding, so the table fits its card without scrolling from 800 px up. `AgileSpec` (browser regression) checks that the table neither scrolls nor cuts a cell at 1440, 1120 and 800 px.
+

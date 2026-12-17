@@ -1,0 +1,209 @@
+<ov-agile-view-as [access]="access()" [model]="model()" />
+
+@if (denied()) {
+  <ov-agile-no-access [error]="roles.error()" [access]="access()" />
+} @else {
+  <section class="card assignments">
+    <header class="list-header">
+      <div class="list-title">
+        <h2>Roles of people</h2>
+        @if (roles.hasValue()) {
+          <span class="summary">{{ summary() }}</span>
+        }
+      </div>
+      <button
+        type="button"
+        class="btn btn-primary add-role"
+        [disabled]="!roles.hasValue()"
+        (click)="add()"
+      >
+        Add a role
+      </button>
+    </header>
+    <p class="section-help">
+      Who does what in Agile COE. A role applies everywhere, in the departments of one pillar, in
+      one department or for one product. A person who is invited to an assessment of a product is a
+      team member of that product without a role given here.
+    </p>
+
+    @if (roles.isLoading()) {
+      <ov-loading />
+    }
+
+    @if (roles.error(); as error) {
+      <ov-load-error what="The roles" [error]="error" (retry)="roles.reload()" />
+    } @else if (roles.hasValue()) {
+      @if (assignments().length === 0) {
+        <div class="empty-state">
+          <h3>Nobody has a role yet</h3>
+          <p>
+            Until people have roles, only administrators can open Agile COE. Give the department
+            heads, system owners and agile coaches their roles.
+          </p>
+          <button type="button" class="btn btn-primary" (click)="add()">Add a role</button>
+        </div>
+      } @else {
+        <ov-grid
+          label="Roles of people"
+          [rows]="assignments()"
+          [columns]="columns()"
+          [rowId]="rowId"
+        >
+          <ng-template ovCell="email" let-assignment>
+            <span class="name">{{ assignment.email }}</span>
+          </ng-template>
+          <ng-template ovCell="actions" let-assignment>
+            <span class="actions">
+              <button
+                type="button"
+                class="btn btn-link"
+                [attr.aria-label]="'Edit the role of ' + assignment.email"
+                (click)="edit(assignment)"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                class="btn btn-link danger"
+                [attr.aria-label]="'Remove the role of ' + assignment.email"
+                (click)="remove(assignment)"
+              >
+                Remove
+              </button>
+            </span>
+          </ng-template>
+        </ov-grid>
+      }
+    }
+  </section>
+
+  @if (roles.hasValue()) {
+    <section class="card matrix" aria-labelledby="agile-permissions-heading">
+      <header class="list-header">
+        <div class="list-title">
+          <h2 id="agile-permissions-heading">Permissions of the roles</h2>
+          <span class="summary">{{ matrixSummary() }}</span>
+        </div>
+      </header>
+      <p class="section-help">
+        What each role may do where it applies. An administrator always has every permission. Tick
+        or clear a permission, then save; the change applies to everybody with that role.
+      </p>
+      <div class="banner warning provisional" role="note">{{ provisional }}</div>
+
+      <div class="table-scroll">
+        <table class="plain permissions">
+          <caption class="visually-hidden">
+            Permissions by role; a marked entry differs from the default
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Permission</th>
+              @for (column of roleColumns(); track column.role) {
+                <th scope="col" class="role">{{ column.label }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.permission) {
+              <tr>
+                <th scope="row" class="permission">
+                  {{ row.label }}
+                  @if (row.description) {
+                    <span class="detail">{{ row.description }}</span>
+                  }
+                </th>
+                @for (cell of row.cells; track cell.key) {
+                  <td
+                    class="cell"
+                    [class.fixed]="cell.fixed"
+                    [class.differs]="cell.differs"
+                    [class.unsaved]="cell.unsaved"
+                  >
+                    <input
+                      type="checkbox"
+                      class="form-check-input"
+                      [checked]="cell.allowed"
+                      [disabled]="cell.fixed || saving()"
+                      [attr.title]="
+                        cell.fixed ? 'Fixed: an administrator has every permission' : null
+                      "
+                      [attr.aria-label]="
+                        cell.label +
+                        (cell.fixed ? ', fixed' : '') +
+                        (cell.differs ? ', differs from the default' : '')
+                      "
+                      (change)="toggle(cell, $any($event.target).checked)"
+                    />
+                    @if (cell.differs) {
+                      <span class="mark" aria-hidden="true">*</span>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="legend-text muted">
+        <span class="mark" aria-hidden="true">*</span> differs from the default; a highlighted entry
+        is not saved yet. The permissions of Administrator are fixed.
+      </p>
+
+      @if (differing().length) {
+        <div class="differences">
+          <h3>Entries that differ from the default</h3>
+          <ul>
+            @for (entry of differing(); track entry.cell.key) {
+              <li>
+                <span class="difference">{{ entry.text }}</span>
+                @if (entry.cell.unsaved) {
+                  &ngsp;<span class="chip warning">Not saved</span>
+                }
+                <button
+                  type="button"
+                  class="btn btn-link back"
+                  [attr.aria-label]="'Back to the default: ' + entry.cell.label"
+                  [disabled]="saving()"
+                  (click)="backToDefault(entry.cell)"
+                >
+                  Back to the default
+                </button>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </section>
+
+    <div class="save-bar">
+      @if (saveError(); as message) {
+        <span class="save-error" role="alert">{{ message }}</span>
+      } @else if (changes()) {
+        <span class="muted"
+          >{{ changes() }} unsaved {{ changes() === 1 ? 'change' : 'changes' }}</span
+        >
+      }
+      <span class="spacer"></span>
+      <button
+        type="button"
+        class="btn btn-link"
+        [disabled]="saving() || !changes()"
+        (click)="discard()"
+      >
+        Discard changes
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary save"
+        [disabled]="saving() || !changes()"
+        (click)="save()"
+      >
+        @if (saving()) {
+          <ov-spinner />
+        }
+        Save permissions
+      </button>
+    </div>
+  }
+}

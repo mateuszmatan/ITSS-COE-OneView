@@ -1,0 +1,70 @@
+<ov-agile-view-as [access]="access()" [model]="model()" />
+
+@if (denied()) {
+  <ov-agile-no-access [error]="departments.error()" />
+} @else {
+  <section class="card departments">
+    <header class="list-header">
+      <div class="list-title">
+        <h2>Departments and their pillar</h2>
+        @if (departments.hasValue()) {
+          <span class="summary">{{ summary() }}</span>
+        }
+      </div>
+    </header>
+    <p class="section-help">
+      The pillar groups the departments in Agile COE: the overview of all departments can be
+      narrowed to one pillar, and a role can be given for a whole pillar. A department of Agile COE
+      is a business service of the Catalog; departments themselves are added and renamed there.
+    </p>
+
+    @if (departments.isLoading()) {
+      <ov-loading />
+    }
+
+    @if (departments.error(); as error) {
+      <ov-load-error what="The departments" [error]="error" (retry)="departments.reload()" />
+    } @else if (departments.hasValue()) {
+      @if (departments.value().length === 0) {
+        <div class="empty-state">
+          <h3>No departments yet</h3>
+          <p>Add the business services of BBH in the Catalog; they are listed here at once.</p>
+          <a class="btn btn-primary" [routerLink]="catalog.path">Open {{ catalog.label }}</a>
+        </div>
+      } @else {
+        <ov-grid
+          label="Departments"
+          [rows]="departments.value()"
+          [columns]="columns"
+          [rowId]="rowId"
+        >
+          <ng-template ovCell="name" let-department>
+            <span class="name">{{ department.name }}</span>
+          </ng-template>
+          <ng-template ovCell="pillar" let-department>
+            @if (department.pillar) {
+              {{ department.pillar }}
+            } @else {
+              <span class="muted">{{ noPillar }}</span>
+            }
+          </ng-template>
+          <ng-template ovCell="actions" let-department>
+            <span class="actions">
+              <button
+                type="button"
+                class="btn btn-link"
+                [attr.aria-label]="
+                  (department.pillar ? 'Change the pillar of ' : 'Set the pillar of ') +
+                  department.name
+                "
+                (click)="edit(department)"
+              >
+                {{ department.pillar ? 'Change pillar' : 'Set pillar' }}
+              </button>
+            </span>
+          </ng-template>
+        </ov-grid>
+      }
+    }
+  </section>
+}

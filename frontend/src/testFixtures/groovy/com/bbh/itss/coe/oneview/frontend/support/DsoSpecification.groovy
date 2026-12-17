@@ -6,7 +6,7 @@ abstract class OvSpecification extends GuiSpecification {
 
     static final List<String> MENU = ['Pipelines', 'Self-service', 'Pipeline Monitoring', 'OWASP SAMM']
 
-    static final List<String> AREAS = ['DevSecOps', 'QM Metric Tool', 'Agile Assessment & Adoption']
+    static final List<String> AREAS = ['DevSecOps', 'QM Metrics', 'Agile COE']
 
     static final List<String> TOOLS = ['Action history', 'Admin']
 

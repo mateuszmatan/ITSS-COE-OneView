@@ -1,11 +1,13 @@
 package com.bbh.itss.coe.oneview.adapter.in.web;
 
+import com.bbh.itss.coe.oneview.domain.shared.AccessDeniedException;
 import com.bbh.itss.coe.oneview.domain.shared.InvalidRequestException;
 import com.bbh.itss.coe.oneview.domain.shared.InvalidRequestException.FieldProblem;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -26,6 +28,7 @@ import java.util.NoSuchElementException;
 import static com.bbh.itss.coe.oneview.domain.shared.Failures.STALE_VERSION;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.CONFLICT;
+import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE;
@@ -37,9 +40,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final String CONSTRAINT_VIOLATED =
             "The change violates a database constraint, most likely a duplicate name or key.";
+    private static final String BUSY = "Someone else is changing the same record right now. Try again in a moment.";
     private static final String UNEXPECTED = "The portal could not handle the request. The failure is in the portal's log.";
     private static final List<Class<? extends RuntimeException>> TOLD_AS_IS = List.of(NoSuchElementException.class,
-            IllegalStateException.class, UncheckedIOException.class, InvalidRequestException.class);
+            IllegalStateException.class, UncheckedIOException.class, InvalidRequestException.class,
+            AccessDeniedException.class);
 
     static String reason(RuntimeException e) {
         if (e instanceof OptimisticLockingFailureException) {
@@ -48,12 +53,20 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         if (e instanceof DataIntegrityViolationException) {
             return CONSTRAINT_VIOLATED;
         }
+        if (e instanceof PessimisticLockingFailureException) {
+            return BUSY;
+        }
         return TOLD_AS_IS.stream().anyMatch(type -> type.isInstance(e)) ? e.getMessage() : UNEXPECTED;
     }
 
     @ExceptionHandler(NoSuchElementException.class)
     ProblemDetail notFound(NoSuchElementException e) {
         return problem(NOT_FOUND, "Not found", e.getMessage());
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    ProblemDetail forbidden(AccessDeniedException e) {
+        return problem(FORBIDDEN, "Forbidden", e.getMessage());
     }
 
     @ExceptionHandler(IllegalStateException.class)
@@ -64,6 +77,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(OptimisticLockingFailureException.class)
     ProblemDetail staleData(OptimisticLockingFailureException e) {
         return problem(CONFLICT, "Conflict", STALE_VERSION);
+    }
+
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    ProblemDetail busy(PessimisticLockingFailureException e) {
+        return problem(CONFLICT, "Conflict", BUSY);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

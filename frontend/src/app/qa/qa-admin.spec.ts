@@ -20,7 +20,7 @@ import {
   toast,
   unexplained,
 } from '@common/testing/dom';
-import { QualityApplication } from '../core/models';
+import { QualityApplication } from './qa-models';
 import { notInQuality, qualityApplication, qualityDefaults } from '../testing/fixtures';
 import { QaAdmin } from './qa-admin';
 import {
@@ -95,14 +95,23 @@ describe('QaAdmin', () => {
     );
     expect(gridHeaders(page())).toEqual([
       'Application',
+      'Apollo ID',
       'Business service',
-      'QM Metric Tool',
+      'LOB',
+      'QM Metrics',
+      'Visible',
       'QA lead',
       'Targets',
       'Last changed',
       '',
     ]);
+    expect(gridColumn(page(), 'apolloId')).toEqual(['APL-1001', 'Not mapped']);
+    expect(gridColumn(page(), 'lineOfBusiness')).toEqual(['Technology', 'Not assigned']);
     expect(gridColumn(page(), 'enabled')).toEqual(['Takes part', 'Not set up']);
+    expect(gridColumn(page(), 'visible')).toEqual(['Visible', 'Visible']);
+    expect(text(page().querySelector('.applications .section-help'))).toContain(
+      'The LOB is the one of its business service; change it on the Business services tab.',
+    );
     expect(text(gridCell(row('CertScanner'), 'actions'))).toBe('Edit');
     expect(text(gridCell(row('PayHub'), 'actions'))).toBe('Set up');
   });
@@ -177,8 +186,8 @@ describe('QaAdmin', () => {
       .flush({ detail: 'stale' }, { status: 409, statusText: 'Conflict' });
     await fixture.whenStable();
 
-    expect(text(bbh().querySelector('.conflict .banner-text'))).toContain(
-      'Someone else saved the BBH targets after you opened this page.',
+    expect(text(bbh().querySelector('.conflict .banner-text'))).toBe(
+      'Someone else saved the BBH targets or the Grafana panels after you opened this page. The two are stored together. Your changes were not saved, so nothing was overwritten. Reload to get the current targets, then make your changes again.',
     );
     expect(bbh().querySelector('.save-problem')).toBeNull();
 
@@ -203,9 +212,35 @@ describe('QaAdmin', () => {
     expect(gridColumn(page(), 'name')).toEqual(['PayHub PAY']);
   });
 
+  it('shows the whole Business service header, on two lines in its narrow column', async () => {
+    await load();
+
+    const header = page().querySelector('.ag-header-cell[col-id="department"]');
+    expect(header?.classList.contains('ag-header-cell-wrap-text')).toBe(true);
+    expect(text(header)).toBe('Business service');
+  });
+
+  it('marks the hidden applications and counts them', async () => {
+    await load([qualityApplication({ visible: false }), notInQuality()]);
+
+    expect(text(page().querySelector('.applications .summary'))).toBe(
+      'BBH · 1 of 2 applications take part, 1 hidden',
+    );
+    expect(gridColumn(page(), 'visible')).toEqual(['Hidden', 'Visible']);
+    expect(
+      [...gridCell(row('CertScanner'), 'visible').querySelector('.chip')!.classList].sort(),
+    ).toEqual(['chip', 'warning']);
+  });
+
   it('sets up an application in a dialog and shows what was saved', async () => {
     await load();
-    const saved = notInQuality({ enabled: true, qaLead: 'Eve Ray', version: 0 });
+    const saved = notInQuality({
+      enabled: true,
+      apolloId: 'APL-2002',
+      qaLead: 'Eve Ray',
+      setUp: true,
+      version: 0,
+    });
     const open = dialogClosing(saved, undefined);
 
     buttonOf(row('PayHub'), 'Set up PayHub').click();
@@ -217,13 +252,49 @@ describe('QaAdmin', () => {
       bbhTargets: { coveragePercent: 80, passRatePercent: 95, maxCriticalDefects: 0 },
       reloaded: expect.any(Function),
     });
-    expect(text(toast())).toContain('PayHub saved. It takes part in the QM Metric Tool.');
+    expect(text(toast())).toContain('PayHub saved. It takes part in QM Metrics.');
+    expect(text(gridCell(row('PayHub'), 'apolloId'))).toBe('APL-2002');
     expect(text(gridCell(row('PayHub'), 'qaLead'))).toBe('Eve Ray');
     expect(text(gridCell(row('PayHub'), 'actions'))).toBe('Edit');
 
     buttonOf(row('CertScanner'), 'Edit CertScanner').click();
     await fixture.whenStable();
     http.expectNone('/api/qa/applications');
+  });
+
+  it('opens the dialog of an application from its name too, so no sideways scrolling is needed', async () => {
+    await load();
+    const open = dialogClosing(undefined);
+    const name = gridCell(row('CertScanner'), 'name').querySelector<HTMLButtonElement>(
+      'button.name',
+    )!;
+
+    expect(text(name)).toBe('CertScanner');
+    expect(name.getAttribute('aria-label')).toBe('Open the QM Metrics settings of CertScanner');
+    name.click();
+    await fixture.whenStable();
+
+    expect(open.mock.calls[0][0]).toBe(QualityApplicationDialog);
+    expect((open.mock.calls[0][1]?.data as QualityApplicationDialogData).application).toEqual(
+      qualityApplication(),
+    );
+    expect(toast()).toBeNull();
+  });
+
+  it('says that a saved application is hidden when it is', async () => {
+    await load();
+    dialogClosing(qualityApplication({ visible: false, version: 3 }));
+
+    buttonOf(row('CertScanner'), 'Edit CertScanner').click();
+    await fixture.whenStable();
+
+    expect(text(toast())).toContain(
+      'CertScanner saved. It takes part in QM Metrics but is hidden, so no dashboard shows it.',
+    );
+    expect(text(gridCell(row('CertScanner'), 'visible'))).toBe('Hidden');
+    expect(text(page().querySelector('.applications .summary'))).toBe(
+      'BBH · 1 of 2 applications take part, 1 hidden',
+    );
   });
 
   it('shows what someone else saved once the dialog loaded it, also when it closes unsaved', async () => {

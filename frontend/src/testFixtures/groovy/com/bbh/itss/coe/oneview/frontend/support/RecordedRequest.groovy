@@ -10,6 +10,7 @@ class RecordedRequest {
     String path
     String query
     String body
+    Map<String, String> headers
 
     Object json() {
         body ? new JsonSlurper().parseText(body) : null

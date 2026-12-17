@@ -1,0 +1,169 @@
+@if (!denied() && !missing()) {
+  <div class="toolbar">
+    <button
+      type="button"
+      class="btn btn-outline-primary refresh"
+      [disabled]="resource.isLoading()"
+      (click)="resource.reload()"
+    >
+      Refresh
+    </button>
+  </div>
+}
+
+@if (resource.isLoading()) {
+  <ov-loading class="loading" />
+}
+
+@if (denied()) {
+  <ov-agile-no-access [error]="resource.error()" [access]="access()" />
+} @else if (missing()) {
+  <section class="card empty-state not-found">
+    <h3>{{ name() }} is not in Agile COE</h3>
+    <p>OneView has no product with this number. Choose another product in the bar above.</p>
+  </section>
+} @else if (resource.error(); as error) {
+  <ov-load-error what="The product" [error]="error" (retry)="resource.reload()" />
+} @else if (data(); as d) {
+  <section class="card level-header">
+    <header class="card-header">
+      <div class="title">
+        <h2>
+          {{ d.product.name }}
+          <span class="mono muted code">{{ d.product.code }}</span>
+        </h2>
+        @if (d.product.enabled) {
+          <ov-assessment-status [status]="d.status" />
+        } @else {
+          <span class="chip neutral">Does not take part</span>
+        }
+      </div>
+    </header>
+    <dl class="pairs">
+      <div>
+        <dt>Apollo ID</dt>
+        <dd [class.mono]="!!d.product.apolloId" [class.muted]="!d.product.apolloId">
+          {{ d.product.apolloId ?? notMapped }}
+        </dd>
+      </div>
+      <div>
+        <dt>Department</dt>
+        <dd>{{ d.product.departmentName ?? 'No department' }}</dd>
+      </div>
+      <div>
+        <dt>Pillar</dt>
+        <dd>{{ d.product.pillar ?? noPillar }}</dd>
+      </div>
+      <div>
+        <dt>Team</dt>
+        <dd>{{ d.product.teamName ?? notSet }}</dd>
+      </div>
+      <div>
+        <dt>Way of working</dt>
+        <dd>{{ framework() }}</dd>
+      </div>
+      <div>
+        <dt>Agile coach</dt>
+        <dd>
+          {{ d.product.coach ?? notSet }}
+          @if (d.product.coachEmail) {
+            <span class="muted">({{ d.product.coachEmail }})</span>
+          }
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  @if (d.product.sample) {
+    <ov-sample-data />
+  }
+
+  @if (!d.product.enabled) {
+    <section class="card empty-state not-taking-part">
+      <h3>{{ d.product.name }} does not take part in Agile COE</h3>
+      <p>
+        The product has no assessment and is in no dashboard of Agile COE. An administrator sets up
+        its team in OneView Admin and ticks "Takes part in Agile COE".
+      </p>
+      @if (access()?.configure) {
+        <a class="btn btn-primary" [routerLink]="adminPath">Open OneView Admin</a>
+      }
+    </section>
+  } @else {
+    <ov-kpi-cards [items]="cards()" [label]="'Assessment of ' + d.product.name" />
+
+    <section class="card lifecycle">
+      <header class="card-header">
+        <h2>Agile maturity assessment</h2>
+      </header>
+      <ov-agile-lifecycle [current]="d.current" [threshold]="d.settings.participationThreshold" />
+      <p class="lifecycle-note">{{ note() }}</p>
+    </section>
+
+    <ov-tabs
+      #bar
+      label="Parts of the product page"
+      [tabs]="tabs"
+      [selected]="selected()"
+      (selectedChange)="select($event)"
+    />
+    <div
+      class="tab-panel"
+      role="tabpanel"
+      [id]="bar.panelId(selected())"
+      [attr.aria-labelledby]="bar.tabId(selected())"
+    >
+      @if (viewed()) {
+        <div class="banner info read-only-view" role="status">
+          <span class="banner-text">{{ viewedNote() }}</span>
+          <button type="button" class="btn btn-outline-primary back" (click)="open(null)">
+            Back to the current assessment
+          </button>
+        </div>
+      }
+      @switch (selected()) {
+        @case ('questionnaire') {
+          <ov-agile-product-questionnaire [dashboard]="d" />
+        }
+        @case ('participants') {
+          <ov-agile-product-participants
+            [dashboard]="d"
+            [assessment]="shown()"
+            [readOnly]="readOnly()"
+            [model]="model()"
+            (changed)="reload()"
+          />
+        }
+        @case ('results') {
+          <ov-agile-product-results [dashboard]="d" [assessment]="shown()" [model]="model()" />
+        }
+        @case ('reports') {
+          <ov-agile-product-reports
+            [dashboard]="d"
+            [assessment]="shown()"
+            [readOnly]="readOnly()"
+            [model]="model()"
+            (changed)="reload()"
+          />
+        }
+        @case ('metrics') {
+          <ov-agile-product-metrics [dashboard]="d" [model]="model()" />
+        }
+        @case ('notifications') {
+          <ov-agile-product-notifications [dashboard]="d" [model]="model()" />
+        }
+        @default {
+          <ov-agile-product-overview
+            [dashboard]="d"
+            [assessment]="shown()"
+            [readOnly]="readOnly()"
+            [model]="model()"
+            [ownerEmail]="ownerEmail()"
+            (changed)="reload()"
+            (opened)="open($event)"
+          />
+        }
+      }
+    </div>
+  }
+}

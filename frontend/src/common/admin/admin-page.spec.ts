@@ -47,7 +47,7 @@ const GROUPED_ADMIN: AdminArea = {
     { path: '/grouped/admin/departments', label: 'Business Services', group: 'Catalog' },
     { path: '/grouped/admin/products', label: 'Products', group: 'Catalog' },
     { path: '/grouped/admin/template', label: 'Service template', group: 'DevSecOps' },
-    { path: '/grouped/admin/quality', label: 'Applications and targets', group: 'QM Metric Tool' },
+    { path: '/grouped/admin/quality', label: 'Applications and targets', group: 'QM Metrics' },
     { path: '/grouped/admin/jenkins', label: 'Jenkins automation', group: 'DevSecOps' },
   ],
 };
@@ -174,7 +174,7 @@ describe('AdminPage', () => {
       expect(page().querySelector('nav.part-bar')?.getAttribute('aria-label')).toBe(
         'Grouped Admin',
       );
-      expect(parts().map(text)).toEqual(['Catalog', 'DevSecOps', 'QM Metric Tool']);
+      expect(parts().map(text)).toEqual(['Catalog', 'DevSecOps', 'QM Metrics']);
       expect(parts().map((link) => link.getAttribute('href'))).toEqual([
         '/grouped/admin/departments',
         '/grouped/admin/template',
@@ -208,7 +208,7 @@ describe('AdminPage', () => {
     it('shows no second level for a part with a single page', async () => {
       await harness.navigateByUrl('/grouped/admin/quality?search=ledger');
 
-      expect(openParts()).toEqual(['QM Metric Tool']);
+      expect(openParts()).toEqual(['QM Metrics']);
       expect(page().querySelector('nav.tab-bar')).toBeNull();
       expect(text(page().querySelector('.tab-content'))).toBe('Applications and targets');
     });

@@ -1,11 +1,5 @@
 import { notInQuality, qualityApplication } from '../testing/fixtures';
-import {
-  TARGET_FIELDS,
-  ownTargetsSummary,
-  participation,
-  targetText,
-  targetsSummary,
-} from './quality-texts';
+import { TARGET_FIELDS, ownTargetsSummary, participation, targetText } from './quality-texts';
 
 describe('quality texts', () => {
   it('names every target and the range the portal accepts for it', () => {
@@ -22,11 +16,6 @@ describe('quality texts', () => {
     expect(targetText(coverage, 80)).toBe('at least 80%');
     expect(targetText(defects, 0)).toBe('at most 0');
     expect(targetText(coverage, null)).toBe('not set');
-    expect(
-      targetsSummary({ coveragePercent: 80, passRatePercent: 95, maxCriticalDefects: 0 }),
-    ).toBe(
-      'Code coverage at least 80%, test pass rate at least 95%, open critical defects at most 0',
-    );
   });
 
   it('names only the targets an application sets for itself', () => {

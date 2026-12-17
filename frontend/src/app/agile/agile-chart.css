@@ -1,0 +1,70 @@
+.ov-agile-chart {
+  display: block;
+  min-width: 0;
+  --series: var(--ov-navy);
+}
+
+.ov-agile-chart .legend {
+  margin-top: 6px;
+}
+
+.ov-agile-chart .chart-empty {
+  margin: 0;
+  padding: 28px 12px;
+  color: var(--ov-muted);
+  text-align: center;
+}
+
+.ov-agile-chart .highcharts-axis-labels text {
+  fill: var(--ov-muted);
+  font-size: 11px;
+}
+
+.ov-agile-chart .highcharts-grid-line,
+.ov-agile-chart .highcharts-axis-line,
+.ov-agile-chart .highcharts-tick {
+  stroke: var(--ov-border);
+}
+
+.ov-agile-chart .completed {
+  --series: var(--ov-run-success);
+}
+
+.ov-agile-chart .overdue {
+  --series: var(--ov-danger);
+}
+
+.ov-agile-chart .ready-for-review {
+  --series: var(--ov-run-unstable);
+}
+
+.ov-agile-chart .requested,
+.ov-agile-chart .in-progress,
+.ov-agile-chart .report-requested,
+.ov-agile-chart .under-review {
+  --series: var(--ov-run-deploy);
+}
+
+.ov-agile-chart .not-started,
+.ov-agile-chart .preliminary {
+  --series: var(--ov-run-idle);
+}
+
+.ov-agile-chart .maturity,
+.ov-agile-chart .products,
+.ov-agile-chart .final {
+  --series: var(--ov-navy);
+}
+
+.ov-agile-chart .highcharts-series .highcharts-point {
+  fill: var(--series);
+  stroke: var(--ov-card);
+}
+
+.ov-agile-chart .highcharts-halo {
+  fill: var(--series);
+}
+
+.ov-agile-chart .legend .swatch {
+  background: var(--series);
+}

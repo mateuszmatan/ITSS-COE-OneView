@@ -37,11 +37,8 @@ public record ProductDetails(String code, String name, String description, Strin
         }
         problems.fits("name", name, NAME_MAX)
                 .fits("description", description, DESCRIPTION_MAX)
-                .fits("ownerTeam", ownerTeam, OWNER_TEAM_MAX)
-                .fits("apolloId", apolloId, APOLLO_ID_MAX);
-        if (apolloId != null && !apolloId.matches(APOLLO_ID_PATTERN)) {
-            problems.add("apolloId", APOLLO_ID_RULE);
-        }
+                .fits("ownerTeam", ownerTeam, OWNER_TEAM_MAX);
+        validateApolloId(problems);
         if (departmentId == null) {
             problems.add("departmentId", "choose the product's business service");
         } else if (!directory.departmentExists(departmentId)) {
@@ -61,6 +58,22 @@ public record ProductDetails(String code, String name, String description, Strin
                 .ifPresent(other -> {
                     throw new IllegalStateException("A product named " + other.name() + " already exists");
                 });
+        requireUniqueApolloId(productId, directory);
+    }
+
+    ProductDetails withApolloId(String changed) {
+        return new ProductDetails(code, name, description, ownerTeam, contactEmail, departmentId, changed);
+    }
+
+    ValidationProblems validateApolloId(ValidationProblems problems) {
+        problems.fits("apolloId", apolloId, APOLLO_ID_MAX);
+        if (apolloId != null && !apolloId.matches(APOLLO_ID_PATTERN)) {
+            problems.add("apolloId", APOLLO_ID_RULE);
+        }
+        return problems;
+    }
+
+    void requireUniqueApolloId(Long productId, ProductDirectory directory) {
         if (apolloId != null) {
             directory.findProductByApolloId(apolloId)
                     .filter(other -> !other.isProduct(productId))

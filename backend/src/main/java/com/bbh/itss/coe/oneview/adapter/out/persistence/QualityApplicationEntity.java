@@ -14,6 +14,7 @@ import static lombok.AccessLevel.PROTECTED;
 public class QualityApplicationEntity extends ProductOwnedEntity {
 
     private boolean enabled;
+    private boolean visible = true;
     private String qaLead;
     private String sonarProjectKey;
     private String defectProjectKey;
@@ -27,12 +28,13 @@ public class QualityApplicationEntity extends ProductOwnedEntity {
     }
 
     QualityProfile toDomain() {
-        return new QualityProfile(getId(), enabled, qaLead, sonarProjectKey, defectProjectKey, dashboardUrl,
+        return new QualityProfile(getId(), enabled, visible, qaLead, sonarProjectKey, defectProjectKey, dashboardUrl,
                 new QualityTargets(coverageTarget, passRateTarget, maxCriticalDefects), version(), updatedAt());
     }
 
     void apply(QualityProfile profile) {
         enabled = profile.enabled();
+        visible = profile.visible();
         qaLead = profile.qaLead();
         sonarProjectKey = profile.sonarProjectKey();
         defectProjectKey = profile.defectProjectKey();

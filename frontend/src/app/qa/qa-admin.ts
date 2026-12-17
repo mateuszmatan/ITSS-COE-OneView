@@ -19,8 +19,15 @@ import { RelativeTimePipe, formatRelative } from '@common/shared/formatting';
 import { GRID, GridColumn } from '@common/ui/grid';
 import { LoadError } from '@common/ui/load-error';
 import { OvLoading } from '@common/ui/loading';
-import { QualityApi } from '../core/api';
-import { QualityApplication, QualityTargets } from '../core/models';
+import {
+  NOT_ASSIGNED,
+  NOT_MAPPED,
+  applicationsSummary,
+  savedText,
+  visibility,
+} from './qa-admin-texts';
+import { QualityApi } from './qa-api';
+import { QualityApplication, QualityTargets } from './qa-models';
 import {
   QualityApplicationDialog,
   QualityApplicationDialogData,
@@ -59,6 +66,9 @@ export class QaAdmin implements HasUnsavedChanges {
 
   protected readonly fields = BBH_FIELDS;
   protected readonly participation = participation;
+  protected readonly visibility = visibility;
+  protected readonly notMapped = NOT_MAPPED;
+  protected readonly notAssigned = NOT_ASSIGNED;
   protected readonly form = new FormGroup({
     coveragePercent: integer(null, 0, 100, Validators.required),
     passRatePercent: integer(null, 0, 100, Validators.required),
@@ -80,11 +90,7 @@ export class QaAdmin implements HasUnsavedChanges {
   protected readonly scopeName = computed(() =>
     scopeNameIn(this.context.scope(), this.all(), this.context.scopeName()),
   );
-  protected readonly summary = computed(() => {
-    const applications = this.scoped();
-    const taking = applications.filter((application) => application.enabled).length;
-    return `${taking} of ${applications.length} ${applications.length === 1 ? 'application takes' : 'applications take'} part`;
-  });
+  protected readonly summary = computed(() => applicationsSummary(this.scoped()));
 
   protected readonly rowId = (application: QualityApplication) => application.productId;
   protected readonly columns = computed<GridColumn<QualityApplication>[]>(() => [
@@ -92,7 +98,15 @@ export class QaAdmin implements HasUnsavedChanges {
       key: 'name',
       header: 'Application',
       value: (application) => application.name,
-      minWidth: 180,
+      wrap: true,
+      minWidth: 205,
+    },
+    {
+      key: 'apolloId',
+      header: 'Apollo ID',
+      value: (application) => application.apolloId ?? NOT_MAPPED,
+      wrap: true,
+      minWidth: 105,
     },
     ...(this.level() === 'bbh'
       ? [
@@ -101,32 +115,44 @@ export class QaAdmin implements HasUnsavedChanges {
             header: 'Business service',
             value: (application: QualityApplication) =>
               application.departmentName ?? 'Not in a business service',
-            minWidth: 150,
+            wrap: true,
+            wrapHeader: true,
+            minWidth: 110,
           },
         ]
       : []),
-    { key: 'enabled', header: 'QM Metric Tool', value: participation, width: 150 },
+    {
+      key: 'lineOfBusiness',
+      header: 'LOB',
+      value: (application) => application.lineOfBusiness ?? NOT_ASSIGNED,
+      wrap: true,
+      minWidth: 100,
+    },
+    { key: 'enabled', header: 'QM Metrics', value: participation, wrap: true, minWidth: 135 },
+    { key: 'visible', header: 'Visible', value: visibility, wrap: true, minWidth: 80 },
     {
       key: 'qaLead',
       header: 'QA lead',
       value: (application) => application.qaLead ?? '',
-      minWidth: 120,
+      wrap: true,
+      minWidth: 90,
     },
     {
       key: 'targets',
       header: 'Targets',
       value: (application) => ownTargetsSummary(application.targets),
       wrap: true,
-      minWidth: 220,
+      minWidth: 130,
     },
     {
       key: 'updatedAt',
       header: 'Last changed',
       value: (application) => (application.updatedAt ? formatRelative(application.updatedAt) : ''),
       sortValue: (application) => application.updatedAt ?? '',
-      width: 130,
+      wrap: true,
+      minWidth: 118,
     },
-    { key: 'actions', header: '', width: 110 },
+    { key: 'actions', header: '', wrap: true, minWidth: 76 },
   ]);
 
   constructor() {
@@ -165,7 +191,7 @@ export class QaAdmin implements HasUnsavedChanges {
           const failure = saveFailure(
             this.form,
             error,
-            'Someone else saved the BBH targets after you opened this page, so nothing was saved.',
+            'Someone else saved the BBH targets or the Grafana panels after you opened this page, so nothing was saved.',
           );
           this.conflict.set(failure.conflict);
           this.saveError.set(failureText(failure));
@@ -205,11 +231,7 @@ export class QaAdmin implements HasUnsavedChanges {
       .closed.pipe(filter((saved): saved is QualityApplication => !!saved))
       .subscribe((saved) => {
         this.show(saved);
-        this.notifier.success(
-          saved.enabled
-            ? `${saved.name} saved. It takes part in the QM Metric Tool.`
-            : `${saved.name} saved. It does not take part in the QM Metric Tool.`,
-        );
+        this.notifier.success(savedText(saved));
       });
   }
 

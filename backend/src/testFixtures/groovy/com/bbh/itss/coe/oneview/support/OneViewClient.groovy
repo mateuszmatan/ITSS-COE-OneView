@@ -15,13 +15,19 @@ import static java.time.Duration.ofSeconds
 class OneViewClient {
 
     final String baseUrl
+    private final Map<String, String> headers
     private final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(ofSeconds(5))
             .proxy(NO_PROXY)
             .build()
 
-    OneViewClient(String baseUrl) {
+    OneViewClient(String baseUrl, Map<String, String> headers = [:]) {
         this.baseUrl = baseUrl.replaceAll('/+$', '')
+        this.headers = headers.asImmutable()
+    }
+
+    OneViewClient withHeader(String name, String value) {
+        new OneViewClient(baseUrl, headers + [(name): value])
     }
 
     Response get(String path) {
@@ -33,10 +39,7 @@ class OneViewClient {
     }
 
     Response postRaw(String path, String contentType, String body) {
-        send(HttpRequest.newBuilder(URI.create(baseUrl + path))
-                .timeout(ofSeconds(30))
-                .header('Content-Type', contentType)
-                .POST(ofString(body)))
+        send(request(path, contentType).POST(ofString(body)))
     }
 
     Response put(String path, Object body) {
@@ -47,10 +50,12 @@ class OneViewClient {
         send(request(path).DELETE())
     }
 
-    private HttpRequest.Builder request(String path) {
-        HttpRequest.newBuilder(URI.create(baseUrl + path))
+    private HttpRequest.Builder request(String path, String contentType = 'application/json') {
+        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(baseUrl + path))
                 .timeout(ofSeconds(30))
-                .header('Content-Type', 'application/json')
+                .header('Content-Type', contentType)
+        headers.each { name, value -> builder.header(name, value) }
+        builder
     }
 
     private static HttpRequest.BodyPublisher json(Object body) {

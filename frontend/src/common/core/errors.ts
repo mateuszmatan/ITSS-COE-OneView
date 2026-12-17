@@ -30,6 +30,10 @@ export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+export function notFound(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && error.status === 404;
+}
+
 export function fieldProblems(error: unknown): FieldProblem[] {
   if (error instanceof HttpErrorResponse && error.status === 400) {
     const errors = problem(error)?.errors;

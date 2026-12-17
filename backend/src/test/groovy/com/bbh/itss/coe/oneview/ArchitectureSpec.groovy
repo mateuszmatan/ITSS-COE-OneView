@@ -40,8 +40,11 @@ class ArchitectureSpec extends Specification {
     static final String ADAPTER = 'com.bbh.itss.coe.oneview.adapter..'
     static final String CONFIG = 'com.bbh.itss.coe.oneview.config..'
     static final String[] HTTP_ADAPTERS = ['com.bbh.itss.coe.oneview.adapter.out.influx..', 'com.bbh.itss.coe.oneview.adapter.out.bitbucket..',
-                                           'com.bbh.itss.coe.oneview.adapter.out.jenkins..', 'com.bbh.itss.coe.oneview.adapter.out.ois..']
-    static final String[] FRAMEWORKS = ['jakarta..', 'org.springframework..', 'org.hibernate..', 'tools.jackson..',
+                                           'com.bbh.itss.coe.oneview.adapter.out.jenkins..', 'com.bbh.itss.coe.oneview.adapter.out.ois..',
+                                           'com.bbh.itss.coe.oneview.adapter.out.notification..']
+    static final String DOCUMENT_ADAPTER = 'com.bbh.itss.coe.oneview.adapter.out.document..'
+    static final String[] OFFICE_LIBRARIES = ['org.apache.poi..', 'org.openxmlformats..']
+    static final String[] FRAMEWORKS =['jakarta..', 'org.springframework..', 'org.hibernate..', 'tools.jackson..',
                                         'com.fasterxml..', 'org.slf4j..']
     static final String[] HELPERS = ['org.apache.commons.lang3..', 'org.apache.commons.collections4..', 'lombok..']
 
@@ -95,6 +98,8 @@ class ArchitectureSpec extends Specification {
          noClasses().that().resideOutsideOfPackages(HTTP_ADAPTERS)
                  .should().dependOnClassesThat()
                  .resideInAnyPackage('org.springframework.web.client..', 'java.net.http..'),
+         noClasses().that().resideOutsideOfPackage(DOCUMENT_ADAPTER)
+                 .should().dependOnClassesThat().resideInAnyPackage(OFFICE_LIBRARIES),
          slices().matching('com.bbh.itss.coe.oneview.domain.(*)..').should().beFreeOfCycles(),
          slices().matching('com.bbh.itss.coe.oneview.application.(**)').should().beFreeOfCycles(),
          slices().matching('com.bbh.itss.coe.oneview.adapter.(**)').should().beFreeOfCycles(),

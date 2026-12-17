@@ -73,8 +73,8 @@ describe('App', () => {
     expect(areas().map(text)).toEqual([
       'Main Landing Page',
       'DevSecOps',
-      'QM Metric Tool',
-      'Agile Assessment & Adoption',
+      'QM Metrics',
+      'Agile COE',
       'Action history',
       'Admin',
     ]);
@@ -92,13 +92,13 @@ describe('App', () => {
     await TestBed.inject(Router).navigateByUrl('/qa');
     await fixture.whenStable();
 
-    expect(activeAreas()).toEqual(['QM Metric Tool']);
+    expect(activeAreas()).toEqual(['QM Metrics']);
     expect(links()).toEqual([]);
 
     await TestBed.inject(Router).navigateByUrl('/agile');
     await fixture.whenStable();
 
-    expect(activeAreas()).toEqual(['Agile Assessment & Adoption']);
+    expect(activeAreas()).toEqual(['Agile COE']);
     expect(links()).toEqual([]);
 
     await TestBed.inject(Router).navigateByUrl('/');

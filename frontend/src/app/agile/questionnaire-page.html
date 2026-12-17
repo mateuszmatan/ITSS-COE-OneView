@@ -1,0 +1,109 @@
+<div class="page">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/agile">{{ section.heading }}</a>
+    <span class="sep" aria-hidden="true">/</span>
+    <span>Questionnaire</span>
+  </nav>
+  <header class="page-header">
+    <div>
+      <h1>{{ heading }}</h1>
+      @if (shown(); as q) {
+        <p class="page-subtitle product">{{ productLine(q) }}</p>
+        @if (q.dueOn && q.state === 'OPEN') {
+          <p class="deadline">Please answer by {{ dayText(q.dueOn) }}.</p>
+        }
+      } @else {
+        <p class="page-subtitle">The questionnaire of the agile maturity assessment</p>
+      }
+    </div>
+  </header>
+
+  @if (chosenToken()) {
+    @if (questionnaire.isLoading()) {
+      <ov-loading class="loading" />
+    }
+    @if (done()) {
+      <section class="card empty-state thanks" role="status">
+        <h3>Thank you</h3>
+        <p>
+          Your answers for {{ answeredFor() }} have been recorded anonymously. OneView keeps only
+          that you completed the questionnaire, never which answers you gave. You can close this
+          page.
+        </p>
+        <a class="btn btn-outline-primary" [routerLink]="path">My questionnaires</a>
+      </section>
+    } @else if (unknown()) {
+      <section class="card empty-state unknown-link">
+        <h3>Questionnaire not found</h3>
+        <p>{{ unknownLink }}</p>
+        <a class="btn btn-outline-primary" [routerLink]="path">My questionnaires</a>
+      </section>
+    } @else if (questionnaire.error(); as error) {
+      <ov-load-error what="The questionnaire" [error]="error" (retry)="questionnaire.reload()" />
+    } @else if (shown(); as q) {
+      @switch (q.state) {
+        @case ('OPEN') {
+          <ov-agile-questionnaire-form
+            [questionnaire]="q"
+            (submitted)="finished()"
+            (reload)="questionnaire.reload()"
+          />
+        }
+        @case ('COMPLETED') {
+          <section class="card empty-state completed">
+            <h3>You have already answered this questionnaire</h3>
+            <p>
+              Your answers for {{ teamText(q.product) }} were recorded anonymously. Every invited
+              person answers once, and the answers cannot be changed afterwards. Thank you.
+            </p>
+            <a class="btn btn-outline-primary" [routerLink]="path">My questionnaires</a>
+          </section>
+        }
+        @default {
+          <section class="card empty-state closed">
+            <h3>This questionnaire is closed</h3>
+            <p>
+              The assessment of {{ q.product.name }} no longer takes responses: its report was
+              requested or the assessment was cancelled. Answers can no longer be given with this
+              link.
+            </p>
+            <a class="btn btn-outline-primary" [routerLink]="path">My questionnaires</a>
+          </section>
+        }
+      }
+    }
+  } @else {
+    <ov-agile-view-as [access]="access() ?? null" />
+    @if (invitations.isLoading()) {
+      <ov-loading class="loading" />
+    }
+    @if (invitations.error(); as error) {
+      <ov-load-error what="Your questionnaires" [error]="error" (retry)="invitations.reload()" />
+    } @else if (invitations.hasValue()) {
+      @let mine = invitations.value();
+      @if (mine.length === 0) {
+        <section class="card empty-state none">
+          <h3>No questionnaire is waiting for you</h3>
+          <p>
+            You are not invited to an open questionnaire of Agile COE. When a system owner invites
+            you to the agile maturity assessment of a product, its questionnaire shows up here and
+            you get a personal link to it. Each questionnaire is open until the report of its
+            assessment is requested.
+          </p>
+        </section>
+      } @else if (mine.length === 1) {
+        <section class="card empty-state opening" role="status">
+          <h3>Opening the questionnaire of {{ mine[0].productName }}</h3>
+        </section>
+      } @else {
+        <section class="card empty-state several">
+          <h3>Choose a product</h3>
+          <p>{{ invited() }} Choose the one you answer for now.</p>
+          <button type="button" class="btn btn-primary choose" (click)="chooseAgain()">
+            Choose a product
+          </button>
+        </section>
+      }
+    }
+  }
+</div>

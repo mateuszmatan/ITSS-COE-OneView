@@ -5,8 +5,8 @@ ITSS COE OneView is the portal of the ITSS Center of Excellence at BBH. It joins
 | Area | Shows and manages | State |
 |------|-------------------|-------|
 | **DevSecOps** | the products, pipelines and pipeline keys of the Jenkins shared library DSOEnhanced, the configuration every build reads, Pipeline Monitoring with the charts of Grafana and InfluxDB, and the OWASP SAMM maturity | in use |
-| **QM Metric Tool** | the quality assurance of every application: whether it takes part, its QA lead, its SonarQube and defect projects, its Grafana dashboard and its quality targets, under the targets of BBH | in use; the metrics from InfluxDB and Grafana follow, see `TODO.md` |
-| **Agile Assessment & Adoption** | the agile team of every application and its maturity assessments in five dimensions, summed up by business service and for BBH | in use; the BBH maturity model and the trend chart follow, see `TODO.md` |
+| **QM Metrics** | the quality of every application on three levels (all BBH, a business service, one application): test cases and executions, pass rate, automation coverage, defects and manual hours saved against the quality targets, and the Grafana panels of one application | the figures are sample data until the Grafana panels of BBH are configured, see `TODO.md` |
+| **Agile COE** | the agile maturity assessments of the products: request, start, invitations, an anonymous questionnaire, results after the questionnaire closes, three generated drafts, the final report, notifications, the metrics of a team, and dashboards by pillar, department and product | in use without sign-in (roles are previewed with "View as"); frequency, minimum responses and permissions pending confirmation by the Agile COE, see `TODO.md` |
 
 Above its pages a bar chooses the business service and, if wanted, one application (a product of the catalog): the
 pages then show that application alone, a summary of every application of the business service, or the whole of BBH.
@@ -20,7 +20,7 @@ This README is for developers. The people who use the portal read the
 
 | Folder | Holds |
 |--------|-------|
-| `backend/` | the service: REST API, domain, use cases, persistence (Liquibase), InfluxDB and Grafana adapters, Dockerfile |
+| `backend/` | the service: REST API, domain, use cases, persistence (Liquibase), InfluxDB and Grafana adapters, the sample figures of QM Metrics, the delivery of notifications and the Office documents of Agile COE, Dockerfile |
 | `frontend/` | the Angular GUI with the BBH Design System v6 (`@v6/v6-themes`, `@v6/v6-table`, `@v6/v6-icons`) |
 | `deploy/openshift/` | Kustomize manifests with `rd`, `qc` and `prod` overlays, and [how to run the image](deploy/openshift/README.md) |
 | `examples/` | Jenkinsfiles, REST calls and a rendered configuration, see [examples/README.md](examples/README.md) |
@@ -116,6 +116,25 @@ or `java -jar backend/build/libs/oneview-0.1.0-SNAPSHOT.jar` after `bootJar`. Th
 start with the five BBH Business Services and the BBH Library defaults, and keeps the data between starts. Logs go to
 the console and to `logs/oneview.log` (10 MB per file, 30 days, 2 GB in all; `LOG_PATH` moves the folder).
 
+The first start with the profile `local` also loads the sample data of QM Metrics and Agile COE (changeset 063,
+Liquibase context `sample-data`): 12 applications named "Sample ..." with the codes and Apollo IDs `SAMPLE-...` over
+the five business services, their QM set-up, the Agile COE teams, 14 roles of 13 sample people
+`<name>.sample@example.com` to try "View as" with (for example `robin.sample@example.com`, administrator,
+`taylor.sample@example.com`, executive, `alex.sample@example.com`, system owner of Fund Services, and
+`riley.sample@example.com`, team member), 10 assessments in every stage with their anonymous responses, 3 placeholder
+final reports that say they are sample data, notifications that are all "Recorded, not sent", and metrics of three
+teams. Every row is labelled as sample data. It is loaded only on H2, never on Oracle (`rd`, `qc`, `prod`), only once,
+and not at all when the database already holds one of its codes, names, Apollo IDs or people, or a LOB or pillar of
+the five business services. `ONEVIEW_LIQUIBASE_CONTEXTS=none` at the first start leaves it out, and keep the setting
+for every later start; switching it off later does not remove what was loaded: start with an empty `ONEVIEW_DATA_DIR`
+instead. Chapter 23 of the guide, "Sample data on the local database", lists what it holds.
+
+On H2 the profile `local` keeps the connections of its pool for the life of the application
+(`spring.datasource.hikari.max-lifetime: 0`). The H2 version that Spring Boot manages here (2.4.240) ties every check
+constraint of the form `X IN (...)` to the connection that created it; once the pool retires that connection, after
+30 minutes by default, every save into such a table answers 409 "The change violates a database constraint" until
+the next start. Do not set a `max-lifetime` for the profile `local`; troubleshooting in chapter 24 of the guide.
+
 For GUI work, run the service with `-PskipGui` and `npm start` in `frontend/`: the Angular development server on
 http://localhost:4200 rebuilds on every change and sends `/api` to port 8080.
 
@@ -126,6 +145,8 @@ http://localhost:4200 rebuilds on every change and sends `/api` to port 8080.
 | `SPRING_PROFILES_ACTIVE` | `local` | `rd`, `qc` or `prod` switch to Oracle (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DB_POOL_SIZE` of 5, 10 or 20 by default); `rd` logs at DEBUG |
 | `INFLUX_URL`, `INFLUX_TOKEN`, `INFLUX_ORG`, `INFLUX_BUCKET` | empty, empty, `DevSecOps`, `DORA-metrics` | the InfluxDB the pipelines report their runs to |
 | `GRAFANA_DASHBOARD_URL`, `GRAFANA_SECURITY_DASHBOARD_URL`, `GRAFANA_NAME` | empty, empty, `Grafana` | the DSOEnhanced dashboards linked from Pipeline Monitoring; `GRAFANA_2_*` for a second instance |
+| `ONEVIEW_AGILE_DELIVERY_URL` | empty | the HTTP address of the Power Automate flow that delivers the notifications of Agile COE (`oneview.agile.delivery-url`); empty: notifications are recorded and not sent. A value that is not an `http://` or `https://` address with a host stops the start, with a message that names the setting and never its value. The address carries the signature of the flow and is a secret: in OpenShift it comes from the optional Secret `oneview-agile` (`deploy/openshift/README.md`), never from the ConfigMap |
+| `ONEVIEW_LIQUIBASE_CONTEXTS` | `sample-data` | profile `local` only: the Liquibase contexts of the H2 database; `none` (or any value without `sample-data`) leaves out the sample data of changeset 063 |
 
 The InfluxDB and Grafana settings can also be set in the GUI under Admin, Library defaults, Portal monitoring; values
 saved there win over the variables. The InfluxDB token saved there is never shown again, and `INFLUX_TOKEN` is sent
@@ -333,14 +354,21 @@ The service is hexagonal with MVC at its edge, and the ArchUnit rules of `Archit
 - `adapter/out/{persistence,influx,grafana,bitbucket,jenkins,ois,key}`: JPA on H2 or Oracle, InfluxDB Flux queries,
   Grafana links, Bitbucket calls, the Jenkins REST API and its `config.xml`, the secret of the generic user from OIS,
   key generation.
+- `adapter/out/sample`: the figures of QM Metrics (`QualityMetricsPort`), computed from the product ID and the day, so
+  the same application shows the same figures on every reload; the answers carry the source `SAMPLE`, and the GUI
+  shows a banner until a real source replaces this adapter.
+- `adapter/out/notification`: the delivery of the notifications of Agile COE to the Power Automate flow of
+  `ONEVIEW_AGILE_DELIVERY_URL` (`NotificationDeliveryPort`), after the transaction of the action has committed.
+- `adapter/out/document`: the three drafts of Agile COE (XLSX, DOCX, PPTX) with Apache POI
+  (`AssessmentDocumentPort`); `ArchitectureSpec` keeps POI out of every other package.
 
 A feature is one package name in every layer, and every feature belongs to an area:
 
 | Area | Features (`domain/<feature>`, `application/<feature>`) | GUI (`frontend/src/app`) |
 |------|---------------------------------------------------------|--------------------------|
 | DevSecOps | `catalog`, `pipeline`, `dsoconfig`, `settings`, `monitoring`, `samm`, `report`, `discovery`, `automation`, `bitbucket`, `jenkins` | `pipelines`, `self-service`, `monitoring`, `samm`, `products`, `departments`, `settings` |
-| QM Metric Tool | `qa` | `qa` |
-| Agile Assessment & Adoption | `agile` | `agile` |
+| QM Metrics | `qa` | `qa` |
+| Agile COE | `agile` | `agile` |
 | shared by the areas | `actionlog`, `user`, `shared` | `history`, `core`, `shared`, and `frontend/src/common` |
 
 The areas are listed in `frontend/src/app/core/sections.ts` (`AREAS`, with the landing page `LANDING` and the pages
@@ -361,7 +389,9 @@ The database is the same Liquibase changelog on both databases (`db/changelog`, 
 `local` runs H2 in Oracle mode in a file, the profiles `rd`, `qc` and `prod` run Oracle (`DB_URL`, `DB_USERNAME`,
 `DB_PASSWORD`). The tables of the DevSecOps area keep the prefix `DSO_`, the API of the library keeps `/api/dso`, and
 the changesets up to 045 keep their author `dso-portal`, so a database of the DevSecOps Management Portal is taken
-over as it is; tables of the QM Metric Tool and Agile Assessment & Adoption areas get the prefixes `QA_` and `AGL_`.
+over as it is; tables of the QM Metrics and Agile COE areas get the prefixes `QA_` and `AGL_`, and their addresses
+stay `/qa` and `/agile` (`/api/qa`, `/api/agile`). The tables `AGL_ASSESSMENT` and `AGL_ASSESSMENT_LEVEL` of
+changeset 047 are kept but no longer read since changeset 061, until their drop is confirmed (`TODO.md`).
 
 The GUI calls the groups of products Business Services; the API, the code and the database keep their older name,
 department (`/api/departments`, `DSO_DEPARTMENT`).
@@ -413,11 +443,12 @@ with who, what, when and the result, and shown under Action history.
   "Retry a Gradle or Maven step with these repositories when a plugin is missing" is ticked after the upgrade and the
   settings sent to Jenkins carry `defaults.pluginRepositories`, the values of the library defaults. A settings request
   without the new fields ticks the box and leaves the repositories to the library defaults; a rollback drops the columns.
-- Changeset 047 adds the tables of the QM Metric Tool (`QA_SETTINGS`, the BBH quality targets, and `QA_APPLICATION`)
-  and of Agile Assessment & Adoption (`AGL_APPLICATION`, `AGL_ASSESSMENT`, `AGL_ASSESSMENT_LEVEL`). They start empty:
+- Changeset 047 adds the tables of QM Metrics (`QA_SETTINGS`, the BBH quality targets, and `QA_APPLICATION`)
+  and of Agile COE (`AGL_APPLICATION`, `AGL_ASSESSMENT`, `AGL_ASSESSMENT_LEVEL`). They start empty:
   OneView works to the BBH targets of 80% code coverage, a 95% test pass rate and no open critical defects until they
   are saved, and no application takes part in either area. The rows of an application go with its product; a
-  rollback drops the tables with whatever they hold.
+  rollback drops the tables with whatever they hold. Since changeset 061 `AGL_ASSESSMENT` and
+  `AGL_ASSESSMENT_LEVEL` are no longer read or written.
 - Changeset 048 adds `DEPARTMENT_ID` and `PRODUCT_ID` to `DSO_ACTION_LOG`, so the Action history follows the business
   service and the application chosen. Earlier entries keep both empty and are matched by the name of their business
   service; a rollback drops the columns and their indexes.
@@ -475,6 +506,32 @@ with who, what, when and the result, and shown under Action history.
   `OIS_CERTIFICATE`, `OIS_LOOKUP_BY_ACCOUNT_NAME`, `OIS_CA_BUNDLE`, `OIS_INSECURE`, `OIS_CREDENTIALS`). They start
   empty, which is read as the defaults of the library, so nothing is written to `platform.ois` until a value differs;
   a request without the new fields saves those defaults. A rollback drops the six columns and leaves both flags at 0.
+- Changeset 060 adds what QM Metrics needs, in five changesets of one statement each: `VISIBLE` (1 by default) with
+  its check `CK_QA_APPLICATION_VISIBLE` to `QA_APPLICATION`, `DASHBOARD_URL` and `DASHBOARD_VARIABLE` to
+  `QA_SETTINGS`, the table `QA_DEPARTMENT` (the LOB of a business service) and the table `QA_PANEL` (the Grafana panel of
+  each chart of Level 3). Every application set up before stays visible and keeps its targets; the new tables start
+  empty, so every chart shows its placeholder until Admin, QM Metrics, Grafana panels is filled. The Grafana settings
+  share the `version` of the BBH targets in `QA_SETTINGS`. A rollback drops the tables and the columns with what they
+  hold.
+- Changeset 061 creates the tables of Agile COE, one statement per changeset: `AGL_SETTINGS`, `AGL_DEPARTMENT`,
+  `AGL_CATEGORY`, `AGL_QUESTION`, `AGL_QUESTION_VARIANT`, `AGL_MATURITY_ASSESSMENT`, `AGL_ASSESSMENT_CATEGORY`,
+  `AGL_PARTICIPANT`, `AGL_RESPONSE`, `AGL_RESPONSE_ANSWER`, `AGL_RESPONSE_COMMENT`, `AGL_REPORT`, `AGL_NOTIFICATION`,
+  `AGL_ROLE_ASSIGNMENT`, `AGL_ROLE_PERMISSION`, `AGL_METRIC`, `AGL_METRIC_EVIDENCE` and `AGL_METRIC_MEASUREMENT`, with
+  their indexes, and adds `COACH_EMAIL` to `AGL_APPLICATION`. Every team set up before keeps its row and gets no coach
+  e-mail. The assessments recorded before by agile coaches are not taken over: `AGL_ASSESSMENT` and
+  `AGL_ASSESSMENT_LEVEL` stay with what they hold and are no longer read, and the endpoints that wrote them are gone.
+  A rollback drops the new tables and the column with what they hold (assessments, responses, reports, notifications,
+  roles and metrics) and leaves the two former tables as they are.
+- Changeset 062 fills the starting questionnaire of Agile COE: the six categories `VD`, `AR`, `TE`, `OL`, `TX`, `CI`
+  in `AGL_CATEGORY` and their 38 questions `Q10` to `Q52` in `AGL_QUESTION`, in one changeset per category. It changes
+  no other row. They stay the provisional set until the Agile COE agrees the final one; an administrator changes them
+  in Admin, Agile COE, Questionnaire. A rollback deletes the categories and questions, and stops while responses
+  refer to them.
+- Changeset 063 is the sample data of the local database (`dbms:h2 context:@sample-data`, 17 changesets with
+  preconditions `onFail:MARK_RAN`): it never runs on Oracle, so RD, QC and production get nothing from it. On an H2
+  database it loads only when the context `sample-data` is asked for (the default of the profile `local`) and none of
+  its rows clash with rows already there; it changes no existing row. A rollback deletes exactly the sample rows,
+  identified by the sample applications and the sample people, and nothing else.
 - The separate flow *Create a pipeline step by step* (`/pipelines/new`) is gone; Self-service does what it did. The
   calls `POST /api/catalog/inspect-repo` and `POST /api/pipeline-setup/jenkins-job` (the read of an existing Jenkins
   job) are removed with it: `POST /api/pipeline-setup/sources` reads the sources, and
@@ -493,6 +550,16 @@ management is [docs/MANAGEMENT_OVERVIEW.md](docs/MANAGEMENT_OVERVIEW.md).
   job looks for changes by polling. The OIS API key is stored in the database as it is.
 - The portal has no sign-in yet, so every action is recorded as the default administrator. BBH single sign-on and
   roles come later; until then the portal must stay inside the test network.
+- The figures of QM Metrics are sample data (`adapter/out/sample`, source `SAMPLE`, with a banner on the pages) until
+  the Grafana panels of BBH are configured and a real source of the figures replaces the sample adapter.
+- Agile COE knows roles and permissions but, without sign-in, an administrator only previews them with "View as"
+  (header `X-OneView-View-As`); everybody acts as the default administrator until BBH single sign-on exists.
+- Notifications of Agile COE are delivered only when `ONEVIEW_AGILE_DELIVERY_URL` names the Power Automate flow;
+  without it they are recorded and not sent. Delivery follows the commit of the action; a notification that was not
+  delivered (no address, a refusal of the flow, or a stop between saving and delivering) is not tried again by itself.
+  Reminders are sent by hand: there is no reminder job, and nothing is sent when a deadline passes.
+- The assessment frequency (validity of six months), the minimum of three responses before a report can be requested
+  and the permission matrix of the roles are pending confirmation by the Agile COE.
 - A new Liquibase service gets the build command `updateSQL` without flags, which fails unless flags or a
   `liquibase.properties` name the changelog and a URL, and a Nexus IQ application without a scan pattern, which the
   save refuses until a pattern is typed or the application is removed.

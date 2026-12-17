@@ -1,6 +1,6 @@
 # ITSS COE OneView - User and Administrator Guide
 
-This guide explains BBH ITSS COE OneView to the people who use it. Product teams use it to set up the DevSecOps pipelines of their products, QA leads to follow the quality of their applications and agile coaches to record the agile maturity of their teams. The ITSS COE uses it to look after products, pipelines, keys, quality targets and assessments, and the settings every pipeline shares. No DevSecOps knowledge is needed to follow the step-by-step chapters.
+This guide explains BBH ITSS COE OneView to the people who use it. Product teams use it to set up the DevSecOps pipelines of their products, QA leads to follow the quality of their applications, and system owners, team members and agile coaches to run the agile maturity assessments of their products. The ITSS COE uses it to look after products, pipelines, keys, quality targets, Grafana panels, questionnaires and assessments, and the settings every pipeline shares. No DevSecOps knowledge is needed to follow the step-by-step chapters.
 
 The guide is written in `docs/documentation.md`. The page `docs/documentation.html` is generated from it by the build (`gradle documentation`), and `gradle check` fails when the page is out of date. Developers find the build, the tests and the architecture in the [README](../README.md).
 
@@ -25,8 +25,8 @@ The guide is written in `docs/documentation.md`. The page `docs/documentation.ht
 - [17. Bitbucket Pull Request Decoration & Shift-Left Feedback](#17-bitbucket-pull-request-decoration--shift-left-feedback)
 - [18. Business Services](#18-business-services)
 - [19. Action history](#19-action-history)
-- [20. QM Metric Tool](#20-qm-metric-tool)
-- [21. Agile Assessment & Adoption](#21-agile-assessment--adoption)
+- [20. QM Metrics](#20-qm-metrics)
+- [21. Agile COE](#21-agile-coe)
 - [22. Field reference: from the portal to devsecops_config.yaml](#22-field-reference-from-the-portal-to-devsecops_configyaml)
 - [23. Database and environments](#23-database-and-environments)
 - [24. Troubleshooting](#24-troubleshooting)
@@ -50,7 +50,9 @@ The portal does five things:
 |------|---------|
 | Business Service | A group of products, for example Custody or Fund Services. The API and the database call it a department. |
 | Product | An application that BBH builds and runs, for example Payments Hub. It has a short upper-case code, for example `PAYHUB`. |
-| Application | A product of the catalog, as the QM Metric Tool and Agile Assessment & Adoption call it. The bar above the pages chooses one, or all applications of a Business Service; see [Business service and application](#business-service-and-application). |
+| Application | A product of the catalog, as QM Metrics calls it; Agile COE calls it a product. The bar above the pages chooses one, or all applications of a Business Service; see [Business service and application](#business-service-and-application). |
+| Department | A Business Service, as Agile COE calls it. |
+| Apollo ID | The ID of an application in Apollo, the application inventory of BBH. It is stored once, with the product, and is the identifier that DevSecOps, QM Metrics and Agile COE share. |
 | Service | One part of a product that is built and deployed on its own, for example its API or its web front end. |
 | Pipeline | The automated build, test and security checks that Jenkins runs on the code of one service. A service has at most one pipeline of each type. |
 | Pipeline key | The secret code that the Jenkins job of a pipeline uses to fetch its settings from the portal. |
@@ -76,11 +78,11 @@ The portal does five things:
 
 ITSS COE OneView joins three areas. The menu on the left of every page links them, with the Main Landing Page first and, below the areas, the two pages that serve every area: Action history and Admin. The Main Landing Page (the address of OneView itself, `/`) shows one card for each area with its figures, and a click on a card opens that area. An address OneView does not know leads to the Main Landing Page.
 
-| Area | What it holds |
-|------|---------------|
-| DevSecOps | The pipelines of the products, their monitoring with the charts of Grafana and InfluxDB, and the OWASP SAMM maturity. Most chapters of this guide describe this area. |
-| QM Metric Tool | The quality assurance of every application: whether it takes part, its QA lead, where its test results, code quality and defects are, and the quality targets it works to. See [chapter 20](#20-qm-metric-tool). |
-| Agile Assessment & Adoption | The agile maturity of the team of every application and of every business service, from the assessments of the agile coaches. See [chapter 21](#21-agile-assessment--adoption). |
+| Area | Page title and subtitle | What it holds |
+|------|-------------------------|---------------|
+| DevSecOps | DevSecOps Pipelines, Self-service, Pipeline Monitoring, OWASP SAMM | The pipelines of the products, their monitoring with the charts of Grafana and InfluxDB, and the OWASP SAMM maturity. Most chapters of this guide describe this area. |
+| QM Metrics (`/qa`) | QM Metrics, "Quality Management Overview" | The quality of the applications in three levels: all business services, one business service, one application, with the test executions, the test automation, the manual testing, the defects and the manual hours saved, and the charts of Grafana for one application. The figures are sample data today. See [chapter 20](#20-qm-metrics). |
+| Agile COE (`/agile`) | Agile COE, "Agile Maturity Overview" | The agile maturity assessments of the products in three levels: pillar and departments, one department, one product, with the whole life of an assessment from the request to the final report, the anonymous questionnaire and the agile metrics of a team. See [chapter 21](#21-agile-coe). |
 
 ### Business service and application
 
@@ -94,22 +96,24 @@ Every product of the catalog is an application. The bar above the pages that sum
 
 The choice stays the same from page to page, and the browser remembers it for the next visit. Self-service preselects the business service chosen for a new product. A business service or an application that no longer exists is dropped from the choice, and an application that moved to another business service takes it along.
 
-The bar is above the Main Landing Page, Pipelines, Pipeline Monitoring, OWASP SAMM, the QM Metric Tool, Agile Assessment & Adoption, the Action history and the Admin tabs Products, Applications and targets, and Teams and assessments. The page of one pipeline or one product, Self-service and the other Admin tabs show what they hold whatever is chosen.
+QM Metrics and Agile COE take their level from the bar: All business services opens the first level, a business service the second and one application the third. The bar keeps its own words; the pages of Agile COE call a business service a department and an application a product. Both areas show a breadcrumb above the title, for example "QM Metrics / Custody / Payments Hub"; a click on an earlier part of it moves the bar up to that level.
+
+The bar is above the Main Landing Page, Pipelines, Pipeline Monitoring, OWASP SAMM, QM Metrics, Agile COE, the Action history and the Admin tabs Products, Applications and targets (QM Metrics) and Teams (Agile COE). The page of one pipeline or one product, Self-service, the questionnaire of Agile COE and the other Admin tabs show what they hold whatever is chosen.
 
 | Page | With a business service chosen | With one application chosen |
 |------|--------------------------------|-----------------------------|
-| Main Landing Page | The figures of every card count the applications of the business service. | The cards show the application: its pipelines and their latest results, whether it takes part in the QM Metric Tool with its coverage and pass rate targets, and the level of its latest agile assessment. |
+| Main Landing Page | The figures of every card count the applications of the business service. | The cards show the application: its pipelines and their latest results, its quality status, automation coverage and open defects in QM Metrics (marked as sample data), and the status and maturity of its assessment in Agile COE (marked as sample data when the figures include a sample product). |
 | Pipelines | The pipelines of its products. | The pipelines of the application. |
 | Pipeline Monitoring | The latest results, the products and the delivery performance (DORA) of its pipelines. | The same, for the pipelines of the application. |
 | OWASP SAMM | The maturity of its applications. The figures and the subtitle name the business service. | The maturity of the pipelines of the application, without a business service summary. |
-| QM Metric Tool | A summary of its applications and how they take part. | The application with its QA lead, its projects, its dashboard and its quality targets. |
-| Agile Assessment & Adoption | A summary of its teams, with the mean level of every dimension. | The team with its latest assessment, how it changed and every assessment. |
+| QM Metrics | Level 2: the dashboard of the business service with its applications. | Level 3: the dashboard of the application with its charts. |
+| Agile COE | Level 2: the dashboard of the department with its products. | Level 3: the page of the product with its assessment. |
 | Action history | The actions on the business service and on its products and applications. | The actions on the application. |
-| Admin: Products, Applications and targets, Teams and assessments | Only its products and applications. | Only the application. |
+| Admin: Products, Applications and targets, Teams | Only its products and applications. | Only the application. |
 
 ### The menus
 
-The menu at the top shows the sections of the area of the current page. The area DevSecOps has four sections, and a click on DevSecOps in the menu on the left opens Pipeline Monitoring.
+The menu at the top shows the sections of the area of the current page. The area DevSecOps has four sections, and a click on DevSecOps in the menu on the left opens Pipeline Monitoring. QM Metrics and Agile COE have one page each, whose levels the bar above chooses.
 
 | Menu | What you do there |
 |------|-------------------|
@@ -123,7 +127,7 @@ Below the areas, the menu on the left has the two pages of every area:
 | Menu | What you do there |
 |------|-------------------|
 | Action history | See who changed what and when, with the result, in every area. See [chapter 19](#19-action-history). |
-| Admin | The administration of OneView. Its first row names the four parts: Catalog, DevSecOps, QM Metric Tool and Agile Assessment & Adoption. A click on a part opens its first page, and the row below lists the pages of the open part: Catalog has Business Services and Products, DevSecOps has Service template, Library defaults, Bitbucket automation and Jenkins automation. QM Metric Tool (Applications and targets) and Agile Assessment & Adoption (Teams and assessments) have one page each and show no second row. |
+| Admin | The administration of OneView. Its first row names the four parts: Catalog, DevSecOps, QM Metrics and Agile COE. A click on a part opens its first page, and the row below lists the pages of the open part: Catalog has Business Services and Products; DevSecOps has Service template, Library defaults, Bitbucket automation and Jenkins automation; QM Metrics has Applications and targets, Business services and Grafana panels ([Administration of QM Metrics](#administration-of-qm-metrics)); Agile COE has Teams, Departments, Questionnaire, Roles and permissions and Settings ([Administration of Agile COE](#administration-of-agile-coe)). The addresses `/admin/qa` and `/admin/agile` open the first page of their part. |
 
 ### The help icons and the key chips
 
@@ -135,7 +139,7 @@ A hint that says "Library default: X" shows the value the service takes from the
 
 ### The product
 
-A product is added in Self-service, together with its services and pipelines ([chapter 4](#4-add-a-service-in-self-service)). Admin, Products, "Add product" adds a product alone, for example an application of the QM Metric Tool or of Agile Assessment & Adoption that has no pipeline yet ([chapter 5](#5-products-and-services-in-admin)).
+A product is added in Self-service, together with its services and pipelines ([chapter 4](#4-add-a-service-in-self-service)). Admin, Products, "Add product" adds a product alone, for example an application of QM Metrics or a product of Agile COE that has no pipeline yet ([chapter 5](#5-products-and-services-in-admin)).
 
 A product has these fields:
 
@@ -291,7 +295,7 @@ Admin, Products is for the DevSecOps team. It adds a product alone and changes w
 
 ### A new product without services
 
-Use it for a product that has no pipeline yet, for example an application of the QM Metric Tool or of Agile Assessment & Adoption. A product with pipelines is added in Self-service, which asks for the product, the pipeline and the services in one pass.
+Use it for a product that has no pipeline yet, for example an application of QM Metrics or a product of Agile COE. A product with pipelines is added in Self-service, which asks for the product, the pipeline and the services in one pass.
 
 1. Open Admin, Products and click "Add product".
 2. The dialog "Add product" asks for the product name and the Business Service. Click Continue.
@@ -1732,106 +1736,553 @@ The Pipelines page shows the pipelines of the Business Service chosen in the bar
 
 The Action history records every change made in the portal: who did it, when, what was done, on which resource and with which result. Search by user, resource or details, and filter by action, resource and status.
 
-The recorded actions are: create, update and delete a product; create, update and delete a pipeline; issue a new key; invalidate a key; create, rename and delete a business service; update the service template; update the Library defaults; update the BBH quality targets; set up or change an application of the QM Metric Tool; set up or change an agile team; record and delete an agile assessment; initialize the portal. An import of a devsecops_config.yaml or config.yaml stores nothing and is not recorded.
+The recorded actions are: create, update and delete a product; create, update and delete a pipeline; create a Jenkins job; issue a new key; invalidate a key; create, rename and delete a business service; update the service template; update the Library defaults; update the Jenkins automation; update the Bitbucket automation; initialize the portal. An import of a devsecops_config.yaml or config.yaml stores nothing and is not recorded.
+
+QM Metrics and Agile COE record these actions, under the names the Action filter shows:
+
+| Area | Actions |
+|------|---------|
+| QM Metrics | Update BBH quality targets; Update QM Metrics application; Update QM Metrics business service (its LOB); Update QM Metrics Grafana panels; Update Apollo ID, which DevSecOps and Agile COE share. |
+| Agile COE, administration | Update agile team; Update Agile COE department (its pillar); Add, Update and Delete maturity category; Add, Update and Delete question; Update and Remove department wording; Give, Update and Remove Agile COE role; Update permissions of the roles; Update Agile COE settings; Send test notification. |
+| Agile COE, assessments | Request assessment; Start assessment; Cancel assessment; Invite participants; Remove participant; Send reminder; Request report (also when it is sent again); Review assessment; Upload report. |
+| Agile COE, metrics | Update team metric; Record metric value; Remove metric value. |
+
+An action of Agile COE that prepares notifications says in its details what happened to them, since delivery follows only after the action is saved: for example "Requested an assessment in Agile COE; 1 notification recorded, not sent because no delivery address is configured", "Sent 3 reminders for the assessment in Agile COE" only when all three were sent, and "Recorded 3 reminders for the assessment in Agile COE (...)" otherwise ([Notifications](#notifications)). A response to the questionnaire of Agile COE is never recorded, so that no entry tells who responded or when. A change that OneView refused, for example a role for a person who has it already, is recorded with the result Failure. While an administrator views Agile COE as another person ([View as](#roles-permissions-and-view-as)), every action is still recorded under the administrator. Entries of the former assessments of agile coaches, Record agile assessment and Delete agile assessment, stay in the history; nothing writes them any more.
 
 The Action history shows the actions of the business service or the application chosen in the bar above it. Every action keeps the business service and the application it was on. Actions recorded before changeset 048 kept only the name of their business service: they are shown for the business service of that name, and not for one application.
 
 The portal has no sign-in yet. Every action is recorded as the default administrator until BBH single sign-on is added.
 
-## 20. QM Metric Tool
+## 20. QM Metrics
 
-The QM Metric Tool follows the quality assurance of every application. Every product of the catalog is an application. It takes part once an administrator sets it up with its QA lead, where its results are and, where it needs them, quality targets of its own.
+QM Metrics (`/qa`, title "QM Metrics", subtitle "Quality Management Overview") shows the quality of the applications: the test executions, the test automation, the manual testing, the defects and the manual hours saved by automation. Every product of the catalog is an application. An application is counted once an administrator sets it up, lets it take part and leaves it visible ([Administration of QM Metrics](#administration-of-qm-metrics)).
 
-| State | Meaning |
-|-------|---------|
-| Takes part | The application was set up and takes part. It is counted in the figures of its business service and of BBH. |
-| Not set up | Nobody has set up the application yet. It works to the BBH targets. |
-| Does not take part | The application was set up and then taken out. Its settings are kept for when it takes part again. |
+> [!IMPORTANT]
+> The figures of QM Metrics are sample data today. They come from a sample source inside OneView until the test and defect tools are connected, and every level says so in a banner: "Sample data. These figures are examples that show how the page works; they are not production metrics." OneView has no metrics engine: it stores no metric and runs no job, it only sums and compares what its source answers. The real metrics, their tools and the Grafana panels are still to be agreed (item O.1 of `TODO.md`).
 
-### The page of the QM Metric Tool
+| State of an application | Meaning |
+|-------------------------|---------|
+| Takes part | The application was set up and takes part. It has its own dashboard and is counted in the figures of its business service and of BBH. |
+| Not set up | Nobody has set up the application yet. It is in no figure and works to the BBH targets. |
+| Does not take part | The application was set up and then taken out. Its dashboard says so; its settings are kept for when it takes part again. |
+| Hidden | The application is not visible in QM Metrics: it is in no dashboard and no figure, and its own dashboard cannot be opened. Its set-up, its targets and its Apollo ID are kept. |
 
-With All business services or one business service chosen, the page sums up the applications: how many there are, how many take part, how many do not take part yet and how many of those that take part have a Grafana dashboard, and it names the BBH targets. The table lists every application with its business service, whether it takes part, its QA lead, the targets it sets for itself and a link to its dashboard. A click on an application shows it alone, as if it had been chosen above.
+### The three levels of QM Metrics
 
-With one application chosen, the page shows it with its business service, its QA lead, its SonarQube project, its defect project, a link to its quality dashboard in Grafana and when it was last changed, and the quality targets it works to. A target the application does not set for itself is the BBH target, and the page says which is which.
+The bar above the page chooses the level ([Business service and application](#business-service-and-application)): All business services opens Level 1, a business service Level 2 and one application Level 3. A click on a row of a table opens the next level, as if it had been chosen in the bar, and the breadcrumb "QM Metrics / business service / application" moves back up. The line of business (LOB) groups business services above them: it is a filter of Level 1 and is shown on Levels 2 and 3, but the bar does not offer it.
 
-The results themselves, the test results, the code quality, the defects and their trends, come from InfluxDB and Grafana once the quality metrics are connected; the card "Coming next" names them.
+Every level has the filter Time period and a Refresh button, and shows a loading state, an error with Try again, and an empty state that says what is missing, for example that no application of the business service takes part yet.
+
+| Level | Filters | KPI cards | Charts | Table |
+|-------|---------|-----------|--------|-------|
+| 1, All business services | Time period, Line of business (LOB), Business service | Total applications, Total test executions (automated and manual), Test automation coverage (of the test cases), Open defects (critical among them), Manual hours saved | Test execution trends, Manual vs automated testing, Defect trends (open defects above, new and resolved below, on one time axis), Quality overview by business service | Business services: Business service, Applications, Test executions, Automation coverage, Open defects, Quality status |
+| 2, One business service | Time period | Applications, Test executions, Automated tests, Manual tests, Open defects, Manual hours saved | Testing activity over time, Automation vs manual testing, Defects by application, Test results overview | Applications: Application, Apollo ID, Automated tests, Manual tests, Test results, Open defects, Quality status |
+| 3, One application | Time period, Application | Total test cases, Test executions, Passed tests, Failed tests, Open defects, Manual hours saved | The 14 charts of Grafana in four categories, see [Grafana panels of an application](#grafana-panels-of-an-application) | none |
+
+- Level 1 lists every business service of the catalog after the LOB filter, also one whose applications are not counted (with zeros and the status No data). A row "No business service" appears only when a counted application has no business service. The filter Business service opens Level 2 like the bar; its list follows the LOB.
+- Level 2 names the business service, its quality status and its LOB ("Not assigned" without one). Automated tests and Manual tests are the automated and manual executions of the period. An application without an Apollo ID shows "Not mapped".
+- Level 3 names the application with its code, its quality status, its Apollo ID, its business service, its LOB and its QA lead, and the quality targets it works to. The filter Application lists the other applications of the same business service that take part and are visible. An application that does not take part shows "Does not take part" and no figures; a hidden or unknown application shows that it is not in QM Metrics.
+
+![QM Metrics, all BBH, with sample data](../examples/screenshots/v25/01-qm-level-1-all-of-bbh.png)
+
+![Applications of a business service and their quality status](../examples/screenshots/v25/02-qm-level-2-business-service.png)
+
+![QM Metrics of one application: the header, its targets and the key figures](../examples/screenshots/v25/03-qm-level-3-header.png)
+
+### Time period
+
+Time period offers 7, 30, 90, 180 and 365 days, 30 days by default. The choice is kept in the address (`/qa?range=90d`), so a link opens the same period. The charts over time have one point a day for 7 and 30 days, one a week for 90 and 180 days (13 and 26 points, the oldest shorter) and one a month for 365 days (12 points); every period ends today. The Grafana panels of Level 3 show the same period (`from=now-<period>`).
+
+### Quality status
+
+Every application, business service and BBH as a whole has a quality status. An application is compared with the targets it works to (its own, or the BBH targets, see [Quality targets](#quality-targets)):
+
+| Status | Rule |
+|--------|------|
+| No data | The application has no test execution in the period. |
+| At risk | More open critical defects than allowed, or a pass rate more than 10 points below the pass rate target. |
+| Needs attention | A pass rate below the pass rate target, or an automation coverage below the coverage target. |
+| On target | None of the above. |
+
+A business service and BBH have the worst status of their applications that have data, in the order At risk, Needs attention, On target, and No data when none has data. The thresholds are provisional, and the pages say so: the 10 points are a starting value, and the coverage target is compared with the automation coverage (the share of the test cases that are automated) because the sample source has no code coverage.
+
+### Where the figures come from
+
+The sample source derives the figures of an application from the number of its product and from the days of the period. It uses no random numbers and stores nothing: the same application shows the same figures for the same day, and the series moves on by one day each day. Applications differ in character, so that every quality status appears among a handful of them. The figures add up: passed and failed tests make the executions, automated and manual executions make them too, and the open defects of the severities make the open defects.
+
+The banner is on all three levels and on the QM Metrics card of the Main Landing Page ("Sample data: these figures are examples, not production metrics."). Every answer of the API names its source, `"source": "SAMPLE"`. A real source later is a second adapter of the same port in the backend; the pages and the API stay as they are.
+
+### Grafana panels of an application
+
+Level 3 shows 14 charts in four categories. Each chart is a panel of Grafana, embedded in OneView, once an administrator configures it under [Admin, QM Metrics, Grafana panels](#grafana-panels):
+
+| Category | Charts |
+|----------|--------|
+| Test execution | Test execution trends, Passed vs failed tests, Test execution history |
+| Automated testing | Automated test executions, Automation coverage, Automation trends |
+| Manual testing | Manual test executions, Manual test cases, Manual testing trends, Manual hours saved |
+| Quality issues | Open defects, Defect severity distribution, Defect trends, Code quality |
+
+A panel has the same height as the others, so that the charts line up, and it shows one of these states:
+
+| State | What the panel shows |
+|-------|----------------------|
+| Loading | "Loading the panel from Grafana..." while Grafana answers. The panel is only asked for once it scrolls into view. |
+| Shown | The panel of Grafana for this application and period, with "Open in Grafana", which opens the whole dashboard on the same application and period. |
+| Error | "The Grafana panel did not load. Grafana did not answer within 15 seconds.", with Retry and Open in Grafana. |
+| Placeholder | No panel is configured for the chart: "Placeholder: no Grafana panel is configured for this chart", a chart of the sample figures where the sample has them (a single figure for Manual test cases and Manual hours saved; a sentence for Code quality, for which the sample has nothing), and a link to Admin, QM Metrics, Grafana panels for the administrator. |
+
+OneView builds the address of a panel itself. It takes the dashboard that applies (the dashboard of the chart, else the Grafana dashboard of the application, else the default quality dashboard), replaces `/d/` in its path with `/d-solo/`, keeps its query and adds `panelId=<panel id>`, `var-<variable>=<Apollo ID>` (left out without an Apollo ID), `from=now-<period>`, `to=now` and `theme=light`. A chart has no panel, and shows the placeholder, when it has no panel id, when no dashboard applies or when the address of the dashboard has no `/d/`. Grafana itself decides what the panel shows: the person must be able to open the dashboard in Grafana, and Grafana must allow its panels to be embedded.
+
+![Grafana panels of an application, here placeholders because no panel is configured](../examples/screenshots/v25/04-qm-level-3-test-execution.png)
+
+### The Apollo ID
+
+The Apollo ID is the identifier of an application that QM Metrics, DevSecOps and Agile COE share. It is stored once, with the product: Admin, Products, the application dialog of QM Metrics and the team dialog of Agile COE change the same value, and a change in one shows in the others. Grafana receives it in the dashboard variable, so a panel shows the figures of that application. Level 2 lists it for every application. No two products may carry the same Apollo ID; the rules are those of [the product](#the-product).
 
 ### Quality targets
 
 | Target | Meaning | Values | BBH target when OneView starts |
 |--------|---------|--------|--------------------------------|
-| Code coverage (%) | At least this share of the code is covered by tests. | 0 to 100 | at least 80% |
+| Code coverage (%) | At least this share is covered; the quality status compares it with the automation coverage for now. | 0 to 100 | at least 80% |
 | Test pass rate (%) | At least this share of the tests passes. | 0 to 100 | at least 95% |
 | Open critical defects (at most) | At most this many critical defects are open. | 0 to 999999 | at most 0 |
 
-Admin, Applications and targets, BBH quality targets sets the targets of BBH. They need all three values. A change applies at once to every application without a target of its own, and leaving the page with a change that is not saved asks first. When someone else saved the targets after you opened the page, nothing is saved and nothing is overwritten: Reload shows their targets, then make your change again.
+Admin, QM Metrics, Applications and targets, BBH quality targets sets the targets of BBH. They need all three values. A change applies at once to every application without a target of its own, and leaving the page with a change that is not saved asks first. The BBH targets and the Grafana panels are stored together, in one row: when someone else saved either of them after you opened the page, nothing is saved and nothing is overwritten. The page then says "Someone else saved the BBH targets or the Grafana panels after you opened this page. The two are stored together."; Reload shows the current values, then make your change again.
 
-### Set up an application
+### Administration of QM Metrics
 
-Admin, Applications and targets lists the applications of the business service or the application chosen above. Set up, or Edit for an application set up before, opens the application:
+Admin, QM Metrics has three tabs: Applications and targets (`/admin/qa/applications`, with the bar), Business services (`/admin/qa/business-services`) and Grafana panels (`/admin/qa/grafana`). `/admin/qa` opens the first.
+
+#### Applications and targets
+
+Below the BBH quality targets, the table lists the applications of the business service or the application chosen in the bar: Application, Apollo ID ("Not mapped" without one), Business service, LOB ("Not assigned"), QM Metrics (whether it takes part), Visible (Visible or Hidden), QA lead, Targets and Last changed. The summary above it counts them, for example "1 of 2 applications take part, 1 hidden". Set up, or Edit for an application set up before, or a click on its name opens the application:
 
 | Field | Meaning |
 |-------|---------|
-| Takes part in the QM Metric Tool | Ticked for an application that was never set up. Untick it to keep the application out; its settings are kept. |
+| Takes part in QM Metrics | Ticked for an application that was never set up. Untick it to keep the application out; its settings are kept. |
+| Visible in QM Metrics | Untick it to hide an application that must not be shown, for example one that is being retired. A hidden application is in no dashboard and no figure. |
+| Apollo ID | The ID of the application in Apollo, for example `APM0012345`. Up to 100 letters, digits, `.`, `_`, `:` or `-`, starting with a letter or a digit, and unique. The hint says that it is shared with DevSecOps and Agile COE. |
 | QA lead | The person who leads the quality of the application. At most 200 characters. |
 | SonarQube project key | The key of its project in SonarQube, for example `com.bbh:cert-scanner`. At most 400 characters. |
 | Defect project key | The key of the project its defects are tracked in, for example `CERT`. At most 100 characters. |
-| Grafana dashboard | The address of its quality dashboard in Grafana, starting with `http://` or `https://`, without spaces, double quotes, backslashes, `$` or backticks. At most 1000 characters. |
+| Grafana dashboard | The address of its own quality dashboard in Grafana, starting with `http://` or `https://`, without spaces, double quotes, backslashes, `$` or backticks. At most 1000 characters. Its panels are used for the charts that have no dashboard of their own. |
 | Code coverage (%), Test pass rate (%), Open critical defects (at most) | The targets of its own. Leave one empty to use the BBH target, which the hint under the field shows. |
 
-A field left empty is not set. The limits count an accented letter or a symbol as two or three characters. When someone else changed the application after you opened it, nothing is saved and nothing is overwritten: the window and the list then show their changes, so make your change again and save.
+The Apollo ID is saved first, by a request of its own, and only when it changed. When it is refused (not valid, or used by another product: "Apollo ID X is already used by Y"), the field says so and nothing else is saved. When the Apollo ID was saved and the rest is refused, the dialog stays open and says "The Apollo ID was saved; the rest was not." A field left empty is not set. The limits count an accented letter or a symbol as two or three characters. When someone else changed the application after you opened it, nothing is saved and nothing is overwritten: the window and the list then show their changes, so make your change again and save.
 
-### REST API of the QM Metric Tool
+![Admin, QM Metrics, Applications and targets](../examples/screenshots/v25/05-admin-qm-applications-and-targets.png)
 
-| Request | What it does |
-|---------|--------------|
-| `GET /api/qa/defaults` | The BBH targets (`coveragePercent`, `passRatePercent`, `maxCriticalDefects`) with their `version`, which is `null` while they were never saved. |
-| `PUT /api/qa/defaults` | Saves the BBH targets: `{"targets": {...}, "version": <the version read>}`. 400 names a target that is missing or out of range; 409 means someone else saved first. |
-| `GET /api/qa/applications` | Every application with how it takes part, its own `targets` and the `effectiveTargets` it works to, by business service and name. |
-| `GET /api/qa/applications/{productId}` | One application; 404 for an unknown product. |
-| `PUT /api/qa/applications/{productId}` | Sets up or changes one application: `enabled`, `qaLead`, `sonarProjectKey`, `defectProjectKey`, `dashboardUrl`, `targets` (a target left `null` is the BBH target) and the `version` read, `null` for an application never set up. |
+#### Business services
 
-## 21. Agile Assessment & Adoption
+The table lists every business service with its LOB and the number of its applications. "Set LOB" or "Change LOB" opens one business service: the LOB is free text of at most 200 characters, and the line "Already in use:" offers the LOBs that other business services have as buttons, so that the same name is written the same way. An empty field removes the LOB. The LOB filter of Level 1 compares the names exactly.
 
-Agile Assessment & Adoption follows how mature the agile way of working of the team of every application is. An agile coach rates the team in five dimensions, from level 1, just starting, to level 5, fully mature and improving on its own. The overall level of an assessment is the mean of its levels, with one decimal.
+![Admin, QM Metrics, Business services](../examples/screenshots/v25/06-admin-qm-business-services.png)
 
-| Dimension | What it rates |
-|-----------|---------------|
-| Team and roles | A stable, cross-functional team with a product owner and an agile lead who know their part. |
-| Planning and delivery | A refined backlog, short planning cycles and a steady flow of finished work. |
-| Engineering practices | Automated build, tests and deployment, and a definition of done the team keeps. |
-| Product ownership | Work ordered by business value, with stakeholders reviewing what is delivered. |
-| Continuous improvement | Retrospectives that lead to changes, and metrics the team uses to improve. |
+#### Grafana panels
 
-The dimensions are the starting set of the ITSS COE. The BBH maturity model is still to be agreed, see `TODO.md`.
+| Field | Meaning |
+|-------|---------|
+| Default quality dashboard | The address of the Grafana dashboard that holds the quality panels, for example `https://grafana.bbh.com/d/<uid>/quality`. Rules as for the Grafana dashboard of an application. |
+| Dashboard variable for the Apollo ID | The name of the variable of the dashboard that receives the Apollo ID: letters, digits and `_`, at most 100. Empty means `apollo_id`. |
+| Panel id (one for each of the 14 charts) | The id of the panel in the dashboard, a whole number from 1. Empty removes the panel of the chart, which then shows the placeholder. |
+| Own dashboard (one for each chart) | Optional: the address of another dashboard for this chart. A chart with its own dashboard needs a panel id. |
 
-### The page of Agile Assessment & Adoption
+Under every chart a chip says what Level 3 will show: Embedded, Placeholder or Not decided, with the reason (no panel id, no dashboard, or an address without `/d/`). "Save Grafana panels" saves the page; leaving it with changes asks first. Which panels and dashboards BBH uses is not decided yet: until an administrator fills this page, every chart of Level 3 shows its placeholder.
 
-With All business services or one business service chosen, the page sums up the teams: how many applications there are, how many teams take part, how many were assessed and their average level. The table lists every team with its business service, whether it takes part, its name, its way of working, its agile coach, the day of its latest assessment and its level. Maturity by dimension shows the mean level of every dimension over the latest assessments, and with All business services, By business service shows the mean overall level of every business service. Assessed and the means count only the teams that take part and were assessed. A team taken out keeps its assessments for when it takes part again, but they are not counted. A click on an application shows its team alone.
+![Admin, QM Metrics, Grafana panels](../examples/screenshots/v25/07-admin-qm-grafana-panels.png)
 
-With one application chosen, the page shows the team with its business service, its name, its way of working and its agile coach, its latest assessment with the level of every dimension and how it changed since the assessment before (for example "up 1 from 3"), the notes of the assessment and every assessment, the latest first.
-
-### Set up a team and record an assessment
-
-Admin, Teams and assessments lists the teams of the business service or the application chosen above, and every assessment of these teams, the latest first.
-
-1. Set up, or Edit for a team set up before, opens the team: Takes part in Agile Assessment & Adoption (ticked for a team that was never set up), Team (at most 200 characters), Way of working (Scrum, Kanban, SAFe, Other or Not set) and Agile coach (at most 200 characters).
-2. Record assessment opens the assessment of a team that takes part: the day of the assessment, today unless you change it and never in the future; who made it, the agile coach of the team unless you change it; a level from 1 to 5 for every dimension; and notes of at most 4000 characters, which everyone who opens the application sees.
-3. An assessment cannot be changed. Delete an assessment that was recorded by mistake under Assessments, and record it again with the right levels. The other assessments of the team stay as they are.
-
-Only a team that takes part is assessed. For a team that was never set up, or was taken out, Record assessment is off and says what to do first: set up the team, or edit it and tick Takes part. The limits count an accented letter or a symbol as two or three characters. When someone else changed the team after you opened it, nothing is saved and nothing is overwritten: the window and the list then show their changes, so make your change again and save.
-
-### REST API of Agile Assessment & Adoption
+### REST API of QM Metrics
 
 | Request | What it does |
 |---------|--------------|
-| `GET /api/agile/model` | The dimensions and the ways of working with their codes, labels and descriptions, and the lowest and highest level. |
-| `GET /api/agile/applications` | Every application with its team and its assessments, the latest first, by business service and name. |
-| `GET /api/agile/applications/{productId}` | One application; 404 for an unknown product. |
-| `PUT /api/agile/applications/{productId}` | Sets up or changes the team: `enabled`, `teamName`, `framework` (`SCRUM`, `KANBAN`, `SAFE`, `OTHER` or `null`), `coach` and the `version` read, `null` for a team never set up. 409 means someone else changed the team first. |
-| `POST /api/agile/applications/{productId}/assessments` | Records an assessment of a team that takes part: `assessedOn`, `assessor`, `levels` (one level for every dimension code) and `notes`. `assessedOn` can be any day up to today in UTC+14, the earliest time zone, so that today in any browser is accepted. 201 with the assessment and its `overallLevel`; 400 names what is missing or out of range; 409 means the team does not take part. |
-| `GET /api/agile/assessments/{id}` | One assessment. |
-| `DELETE /api/agile/assessments/{id}` | Deletes one assessment; 204. |
+| `GET /api/qa/dashboard?range=&lineOfBusiness=` | Level 1: `totals`, `trend`, every business service with its totals, and `linesOfBusiness` for the filter. `range` is `7d`, `30d` (default), `90d`, `180d` or `365d`; another value is 400. |
+| `GET /api/qa/dashboard/business-services/{departmentId}?range=` | Level 2: the business service with its LOB, `totals`, `trend` and its applications; 404 for an unknown business service. |
+| `GET /api/qa/dashboard/applications/{productId}?range=` | Level 3: the application, `totals`, `trend`, `defectsBySeverity`, the effective `targets` and the 14 `panels` with `embedUrl` and `dashboardUrl` (`null` when not configured). 404 for an unknown or hidden application; 200 with `enabled: false` and no figures for one that does not take part. |
+| `GET /api/qa/summary?departmentId=&productId=` | The figures of the card of the Main Landing Page, over 30 days. |
+| `GET /api/qa/defaults`, `PUT /api/qa/defaults` | The BBH targets (`coveragePercent`, `passRatePercent`, `maxCriticalDefects`) with their `version`, which is `null` while they were never saved; the PUT sends `{"targets": {...}, "version": <the version read>}`. 409 means someone else saved the targets or the Grafana panels first. |
+| `GET /api/qa/applications`, `GET /api/qa/applications/{productId}` | Every application, or one, with `apolloId`, `lineOfBusiness`, `enabled`, `visible`, `setUp`, its own `targets` and the `effectiveTargets` it works to. |
+| `PUT /api/qa/applications/{productId}` | Sets up or changes one application: `enabled`, `visible` (true when left out), `qaLead`, `sonarProjectKey`, `defectProjectKey`, `dashboardUrl`, `targets` (a target left `null` is the BBH target) and the `version` read, `null` for an application never set up. |
+| `GET /api/qa/business-services`, `PUT /api/qa/business-services/{departmentId}` | The business services with their LOB and `applicationCount`; the PUT sends `{"lineOfBusiness": ..., "version": ...}`. |
+| `GET /api/qa/grafana`, `PUT /api/qa/grafana` | The default dashboard, the variable and the 14 charts with their panel id and own dashboard. The PUT changes only the charts it names; `panelId: null` removes a panel. It shares its `version` with `/api/qa/defaults`. |
+| `PUT /api/products/{productId}/apollo-id` | Sets or removes (`null` or empty) the Apollo ID of a product: `{"apolloId": "APM0012345"}`. 400 for an ID that breaks the rules, 409 when another product has it, 404 for an unknown product. |
+
+## 21. Agile COE
+
+Agile COE (`/agile`, title "Agile COE", subtitle "Agile Maturity Overview") runs the agile maturity assessments of the products of BBH. It replaces the questionnaire in Microsoft Forms and the evaluation in Excel: a system owner starts an assessment of a product, the team answers an anonymous questionnaire, the agile coaches get three generated drafts and upload the final report, and the dashboards show the maturity and the progress by product, department and pillar.
+
+Agile COE says department for a business service and product for an application. A department belongs to a pillar, which an administrator sets ([Departments](#departments)). A product takes part once an administrator sets up its team and ticks Takes part ([Teams](#teams)); a product that does not take part is in no dashboard, and its own page says so.
+
+What is not decided yet is marked as such in OneView and in this chapter: the assessment frequency (a completed assessment is valid for six months, "pending confirmation"), the permissions of the roles ("Provisional"), the six maturity categories and their questions (a starting set that an administrator changes), and who may do what before BBH single sign-on exists ("View as").
+
+### The three levels of Agile COE
+
+The bar above the page chooses the level ([Business service and application](#business-service-and-application)): All business services opens Level 1, a department Level 2 and one product Level 3. A click on a row opens the next level, and the breadcrumb "Agile COE / department / product" moves back up. Every level has a Refresh button, a loading state, an error with Try again and an empty state, and says "You do not have access" with the reason when the person may not open it ([Roles, permissions and View as](#roles-permissions-and-view-as)).
+
+| Level | Filters | KPI cards | Charts | Table |
+|-------|---------|-----------|--------|-------|
+| 1, Executive / pillar | Pillar, Department (the same as the bar), Assessment period, Assessment status | Total products (with how many have not started), Assessments requested, Assessments in progress (with the participation), Completed assessments, Average agile maturity (with its level), Overdue assessments | Agile maturity overview (a radar of the average of every category), Maturity distribution across products (how many products are at each of the five maturity levels), Assessment status distribution (all eight statuses), Agile maturity by department, Assessment completion trends (requested and completed assessments of the last 12 months) | Departments: Department, Pillar, Products, Requested, In progress, Completed, Overdue, Average maturity, Participation |
+| 2, Department | Assessment period, Assessment status | The same six cards for the department, with the shorter labels In progress and Average maturity | Maturity by product (final or preliminary), Assessment progress (the participation of every product with an assessment, "threshold reached" or "below the threshold"), Maturity category comparison (a radar of the department against all of BBH) | Products: Product, Apollo ID, Assessment status, Participation rate, Maturity level, Last assessment, Next assessment due, Actions (View, Request) |
+| 3, Product | none | Assessment status, Invited participants, Completed responses, Participation rate, Last assessment date, Next assessment due | The steps of the assessment: Requested, In progress, Threshold reached, Report requested, Under review, Completed | The tabs of the product, see [The page of a product](#the-page-of-a-product) |
+
+- The filters are kept in the address (`/agile?pillar=...&period=2026-H2&status=OVERDUE`). Assessment period is "Latest assessment" (the current assessment of every product) or a half-year such as "2026 H2", which takes the newest assessment requested in that half-year; a product without one counts as Not started for it. Assessment status keeps only the products in that status, before anything is summed.
+- In progress counts the statuses In progress, Ready for review, Report requested and Under review. Participation is the share of the invited people who responded, over the assessments shown.
+- The maturity of a product is the overall score of its newest assessment whose report was requested, under review or completed. It is preliminary, and marked so, until the assessment is completed. Average agile maturity is the mean of the maturities of the products shown.
+- Level 1 shows Agile maturity overview over the whole width, its radar and Maturity distribution across products side by side, then Assessment status distribution next to Agile maturity by department, then Assessment completion trends over the whole width. Level 2 shows Maturity by product above Assessment progress, next to Maturity category comparison. In a window narrower than 1100 px every chart takes the whole width.
+- Level 1 shows only the departments the person may see; Level 2 compares a department with all counted products of BBH, whatever the person sees.
+- Request in the table of Level 2 asks for an assessment of a product; it is off, with the reason written next to it, where the person may not request one or the product has an open assessment (requested, in progress, report requested or under review, also when it is overdue).
+- A product whose code starts with `SAMPLE-` (case ignored) is sample data. While a level or a product page shows such a product, it carries the sample-data banner, and the Agile COE card of the Main Landing Page marks its figures as sample data ([Sample data on the local database](#sample-data-on-the-local-database)).
+
+![Maturity of all BBH](../examples/screenshots/v25/08-agile-level-1.png)
+
+![Maturity of a department](../examples/screenshots/v25/09-agile-level-2-department.png)
+
+### The page of a product
+
+Level 3 names the product with its code and its status, and lists its Apollo ID, department, pillar, team, way of working and agile coach. Below the six summary cards, the steps of the assessment show how far the current assessment is, with the day of each step. The tabs are kept in the address (`?tab=results`):
+
+| Tab | What it shows |
+|-----|---------------|
+| Overview | Questionnaire completion ("6 of 8 invited people completed the questionnaire", with a bar that marks the threshold), whether the report can be requested and, once it is, when, by whom and for whom, the card Actions with every action of the assessment, the facts of the current assessment, the previous completed assessment, the assessment rules (threshold, frequency with "pending confirmation", time to respond, reminder due) and the assessment history. |
+| Questionnaire | The categories and questions as the department of the product reads them, with a note that the wording can differ by department while the questions stay comparable; "Open my questionnaire" for a person who is invited. |
+| Participants & responses | Invited, Completed, Pending and Participation rate, Invite participants, Send reminder to everybody pending, and the list of the invited people ([Inviting participants and reminders](#inviting-participants-and-reminders)). It never shows who gave which answer. |
+| Maturity results | The results, once the report is requested ([Maturity results](#maturity-results)). |
+| Reports | The report status, the request date, the agile coach of the team and the reviewer, Request report (or Request report again) with its reason when it is off, Start review, Upload final report, the validity and next assessment due, the three generated drafts (once the report is requested) and the final reports with View and Download. |
+| Metrics | The agile metrics of the team ([Metrics of a team](#metrics-of-a-team)). |
+| Notifications | The notifications of the product and whether they were sent ([Notifications](#notifications)). |
+
+A click on an earlier assessment in Assessment history shows it read-only, with a banner and "Back to the current assessment"; the address keeps it (`?assessment=<id>`). The Metrics tab always shows the metrics as they are now.
+
+![Maturity of a product: an assessment in progress](../examples/screenshots/v25/10-agile-level-3-in-progress.png)
+
+![Maturity of a product: a completed assessment](../examples/screenshots/v25/11-agile-level-3-completed.png)
+
+### Assessment statuses
+
+An assessment is stored with its stage: Requested, In progress, Report requested, Under review, Completed or Cancelled. The status a product shows is derived from it every time it is read, never stored:
+
+| Status | When |
+|--------|------|
+| Not started | The product has no assessment, or only cancelled ones. |
+| Requested | Someone asked for an assessment; nobody has started it. |
+| In progress | The questionnaire is open and the report cannot be requested yet: the participation threshold is not reached, or fewer than three people responded. |
+| Ready for review | The questionnaire is open, the participation threshold is reached and at least three people responded: the report can be requested. No results are shown yet. |
+| Report requested | The report was requested from the agile coaches. The questionnaire is closed. |
+| Under review | An agile coach took the assessment into review. |
+| Completed | The final report was uploaded and the assessment is still valid. |
+| Overdue | The current assessment of the product is requested or in progress and its response deadline has passed, or it is completed and its validity has ended, so that the next assessment is due. An earlier assessment, superseded by a newer one, never shows Overdue; it shows the status of its stage. |
+
+The current assessment of a product is its newest assessment that is not cancelled. A product has at most one open assessment (requested, in progress, report requested or under review); a second request is refused with "An assessment of <product> is already open."
+
+### The life of an assessment
+
+| Step | Action and who takes it by default | What happens |
+|------|------------------------------------|--------------|
+| Request | Request assessment (executive, department head, system owner, agile coach) | A dialog with an optional note. The assessment is Requested. OneView records an assessment request notification to the system owners of the product, when it has any. |
+| Start | Start assessment (system owner) | A dialog with the Response deadline (today plus the response time of the settings), the Assessment owner e-mail (the person who starts it), the People to invite (may be empty) and the Invitation text of the settings. It starts the requested assessment, or creates one and starts it. The questionnaire is open: In progress. |
+| Invite | Invite participants (system owner) | People are added while the assessment is in progress; each gets an invitation with a personal link. |
+| Remind | Send reminder to everybody pending, or Remind on one person (system owner, team owner, agile coach) | A reminder with the personal link goes to the people who have not responded. |
+| Threshold | Reached by the responses, or by taking back a pending invitation | The response or the take-back that first meets the threshold and the minimum of three responses records a threshold reached notification to the assessment owner, once. The status becomes Ready for review: the report can be requested. No results are shown yet. |
+| Request report | Request report (system owner), only from Ready for review on | OneView closes the questionnaire, stores the results as they are, generates the three drafts and records the report request with them for the agile coaches: Report requested. From now on the results and the drafts are shown. |
+| Review | Start review (agile coach) | The agile coach becomes the reviewer: Under review. |
+| Upload | Upload final report (agile coach) | The first upload completes the assessment. |
+| Cancel | Cancel assessment (system owner; also who may request while it is only requested) | Any open assessment can be cancelled; a cancelled assessment counts nowhere. |
+
+Every action is on the Overview tab of the product, in the card Actions, or on the tab it belongs to. A button that is off says why in a line under it, for example "You need the permission Start assessment for Payments Hub." or "People are invited only while the assessment is in progress."; the reasons are not hidden in a tooltip. Every action is recorded in the Action history, except a response to the questionnaire; the entry says what happened to the notifications of the action, for example "Requested an assessment in Agile COE; 1 notification recorded, not sent because no delivery address is configured" ([Notifications](#notifications)). When someone else changed the assessment after the page was loaded, OneView refuses the action (409): the dialog closes, a message gives the reason followed by "The page now shows the current state of the assessment.", and the page loads again. OneView has no background job: invitations and reminders go out when a person sends them, and nothing is sent automatically when a deadline passes.
+
+### Inviting participants and reminders
+
+Invite participants (and the people field of Start assessment) takes e-mail addresses separated by new lines, commas or semicolons, also in the form `Name <name@bbh.com>`. The field counts the valid addresses as you type and lists the ones it cannot read. Addresses are compared in lower case; a person invited before is skipped and named. An optional Message goes with the invitation.
+
+Every participant gets a personal link `<portal address>/agile/questionnaire/<token>`, where the token is 43 random characters. The portal address is set in Admin, Agile COE, Settings; without it the link is relative (`/agile/questionnaire/<token>`) and only works for someone who opens it on OneView. The tab Participants & responses lists the invited people with the day of their invitation, Completed or Pending, the reminders sent, and the buttons Remind, Copy link and Remove. Copy link is there only for a person who has not completed, only for whoever may manage participants, and only while the assessment is in progress; otherwise it is off with "Personal links work only while the assessment is in progress." The personal link goes only into the message that is delivered to the person: the stored notification, which the tab Notifications shows, carries "[personal link, sent only to the participant]" in its place. Remove takes back an invitation of a person who has not responded, while the assessment is in progress; a person who has responded stays a participant.
+
+A pending person is marked "Reminder due" when the reminder time of the settings (7 days by default) has passed since the invitation or the last reminder. The mark is a hint: OneView sends nothing by itself.
+
+![Participants and responses of an assessment in progress](../examples/screenshots/v25/12-agile-tab-participants-in-progress.png)
+
+### The 70% rule and the minimum of three responses
+
+The report of an assessment can be requested only when enough of the invited people have responded, and when enough people have responded at all. The threshold is a setting (70% by default) and is copied into an assessment when it starts, so a later change of the setting does not move it. The minimum of three responses is fixed in OneView (`MaturityAssessment.MINIMUM_RESPONSES`), is not a setting and is pending confirmation by the Agile COE ([Open decisions](#open-decisions)).
+
+- Participation rate = completed responses / invited people. The threshold is reached when at least one person is invited and the rate is at or above the threshold.
+- Below the threshold, Request report is off and the page says exactly: "At least 70% participation is required to request a report." (with the threshold of the assessment), and how many more responses are needed. The API refuses the request with the same sentence (409).
+- With the threshold reached by fewer than three responses, for example two of two invited people, Request report stays off and the page says exactly: "At least 3 responses are required to request a report, so that no single person's answers can be read." The API refuses the request with the same sentence (409). The tab Overview lists the minimum among the assessment rules, marked "pending confirmation".
+- With both met, Request report is on, and the status of the product is Ready for review. Taking back a pending invitation stays possible at any time while the assessment is in progress; the minimum protects the result, not the list of people.
+- The API answers `minimumResponses` next to the threshold (`thresholdPercent` of an assessment, `participationThreshold` of the settings), so the pages never assume the number.
+
+![Request report stays off below 70% participation](../examples/screenshots/v25/13-agile-request-report-disabled.png)
+
+### The questionnaire
+
+Each participant answers through the personal link. The page has no bar above it and needs no menu; `/agile/questionnaire` without a link lists the open invitations of the person and asks which product to answer for when there are several. The pages are:
+
+1. Introduction: that the questionnaire is anonymous, the estimated time (1.5 minutes a question, about 60 minutes for the 38 questions of the starting set), the response deadline, when to choose "I don't know", and that the answers are kept in this browser tab.
+2. About you: the roles of the respondent (at least one), the organization (optional), three agreements answered Yes, No or Not sure (whether they want the results of the team, the results of the organization, and to share details), a contact (optional, given on purpose), the satisfaction from 1 to 5 and the support the team needs.
+3. One page for each category: its description, then every question with its help, its five levels and "I don't know", and an optional comment for the category.
+4. Submit: a summary per category, the confirmation text and Submit answers. A thank-you page follows.
+
+The navigation lists the pages with "n of m answered" and a progress bar "Answers given". Next is refused on a page with an unanswered required question: the page marks the missing answers, says "Please answer all required questions (N missing)." and moves to the first. Previous is always possible. The answers are kept in the browser tab (`sessionStorage`) while the person works, so moving between pages or reloading loses nothing; closing the tab discards them, and a successful submit removes them. When OneView refuses the submit (400 or 409), the page says why and offers "Reload the questionnaire"; the answers stay in the tab. A link whose questionnaire was submitted says so, as does a link of an assessment that no longer takes responses (409 "This assessment no longer takes responses."), and an unknown link says "This questionnaire link is not known. Open the personal link of your invitation or ask for a new one."
+
+The five levels of every question are 0 Non-existent, 1 Just started, 2 Defined, 3 Maturing and 4 Seasoned; "I don't know" is counted separately and not as a level. The tab Questionnaire of a product shows the questions as its department sees them, with "Open my questionnaire" for a person who is invited.
+
+![The questionnaire as a participant sees it: the introduction](../examples/screenshots/v25/14-q-introduction.png)
+
+![The questionnaire as a participant sees it: a category page](../examples/screenshots/v25/15-q-category-page-answered.png)
+
+![The questionnaire as a participant sees it: the thank-you page](../examples/screenshots/v25/16-q-confirmation.png)
+
+### Anonymity
+
+Answers are never linked to a person, and the database makes that impossible rather than merely hidden:
+
+- A response (`AGL_RESPONSE`) has a random id and holds no participant, no e-mail and no time. Its answers and comments hang on that response only.
+- A participant (`AGL_PARTICIPANT`) keeps only whether and on which day the person completed (`COMPLETED_ON`), and the number of reminders.
+- Submitting writes no entry in the Action history and no log line that names the person; the request log keeps the route pattern, never the token.
+- The pages show counts and averages only. Results, scores, the draft analysis and the three drafts exist only once the report is requested, which closes the questionnaire. While the assessment is in progress nobody sees them, whatever the participation, and the tab Maturity results says: "Results are shown once the report is requested. Requesting the report closes the questionnaire, so nobody can work out one person's answers from changes in the results." Live results next to the list of who completed would otherwise let a reader work out the answers of one person from the change between two looks.
+- A report needs at least three responses ([The 70% rule and the minimum of three responses](#the-70-rule-and-the-minimum-of-three-responses)), so that no result stands for one or two people.
+- The overall score, the satisfaction and their levels of an assessment are shown only to who may view results of the product; everybody else reads "Not available to you".
+- Free text of respondents (the comments of the categories and the support texts) is answered by the API and written into the drafts only for who may review the assessment (agile coach, administrator). A draft downloaded by anyone else has no sheet "All comments" and no answer texts in "Areas pointed by team". The report request goes to the agile coaches and holds them. Comments are listed per category, sorted by their text (case ignored), never one respondent after the other.
+- A stored notification never holds a personal link ([Notifications](#notifications)).
+
+A respondent who writes a name or a contact in the optional contact field gives it on purpose; it is kept with the answers and shown nowhere: not on the pages, not in the answers of the API and not in the drafts.
+
+The guarantee is about the data model, the API and the documents. A response and the completion of its participant are saved in one transaction, so that no answer is lost and no link is used twice; a database administrator who reads commit times or the redo log of the database can therefore relate the two, and is outside this guarantee.
+
+### Wording of a department
+
+An administrator can give a department its own wording of a question: its title, its help and any of its five level texts; a text left empty keeps the common text. The question keeps its id and its code, so the answers of every department count for the same question and the results stay comparable across departments and assessments. The same holds when a question is reworded, moved or made inactive.
+
+### Maturity results
+
+The tab Maturity results is open once the report is requested (Report requested, Under review, Completed); before that it shows the sentence of [Anonymity](#anonymity), also for a cancelled assessment. It is marked Preliminary until the assessment is completed: "Preliminary: the report is not final until an agile coach uploads it; the figures come from the responses collected when the report was requested." The API answers 409 with the sentence of [Anonymity](#anonymity) for results and drafts asked for earlier.
+
+| What | Rule |
+|------|------|
+| Question average | Mean of its answers from 0 to 4; "I don't know" is left out. Level: below 0.6 Non-existent, below 1.6 Just started, below 2.6 Defined, below 3.6 Maturing, else Seasoned. |
+| Category average | Mean of the averages of its questions. Level: below 0.8 Non-existent, below 1.8 Just started, below 2.8 Defined, below 3.8 Maturing, else Seasoned. |
+| Overall maturity | Mean of the category averages, with the levels of a category. |
+| "I don't know" | Share of the answers to a question that were "I don't know"; the tab marks a share of 25% or more, and states the total, for example "160 answers of 798 were "I don't know" (20.1%)." |
+| Satisfaction | Mean of the answers from 1 to 5, with their distribution. |
+| Support topics | The support needs grouped by keywords into topics, with their share. |
+
+The results come from the snapshot taken when the report was requested: they list the categories of that moment, also one made inactive since, and score the questions that were answered then. A question moved to another category after the snapshot is shown under its current category. The tab shows the radar of the six categories (with the previous assessment as a second line), the average and level of every category, the questions by category with the count of each answer, the number of questions at each maturity level, the "I don't know" statistics, the satisfaction, the support topics and, for the reviewer, the comments and support requests. Previous against current: when the product has an earlier assessment whose report was requested, the tab names it ("Previous assessment, completed on ...") and shows the change of every category, for example "+0.25".
+
+When the report is requested OneView stores the results (the number of responses, the overall and satisfaction scores, the average and the "I don't know" share of every category) unrounded, with six decimals; the levels come from these unrounded values (taken to the six stored decimals, so that a mean of several products such as (0.01 + 3.59) / 2 counts as 1.80, Defined, and not as a value just below it), and only the pages, the API answers and the drafts round to two decimals. The dashboards, the tab and the comparison with the previous assessment read these stored results. While the questionnaire is open and a response is saved, the report request waits for it (and the other way round), so a response is either in the snapshot or refused with "This assessment no longer takes responses.". Inviting people, taking back an invitation and sending reminders wait the same way, so none of them changes an assessment whose report is being requested. When the database gives up waiting, the action answers 409 "Someone else is changing the same record right now. Try again in a moment." and changes nothing. The six categories of the starting set are Value Delivery, Adaptability & Responsiveness to Change, Team Empowerment, Organizational & Leadership Support, Technical Excellence and Continuous Improvements, with 38 questions; their names are provisional and an administrator changes them ([Questionnaire](#questionnaire)).
+
+![Maturity results of a completed assessment](../examples/screenshots/v25/17-agile-tab-results-shown.png)
+
+### Report request and the three drafts
+
+Request report opens a dialog with To (the coach e-mail of the team, else the coach e-mail of the settings), Cc (the assessment owner; several addresses separated by `;` or a comma, at most 2000 characters once joined), Subject, Note for the agile coaches, the participation ("6 of 8 invited people responded (75%).") and the names of the three drafts that will be generated. It shows no results and no analysis: "The draft summary and the other attachments are generated when the report is requested: requesting it closes the questionnaire and keeps the results as they are then." Sending it closes the questionnaire, stores the results, generates the three drafts and records a report request notification with the three files attached. While the report is requested or under review, "Send the request again" sends the same package again, without storing the results again, and offers the drafts as downloads; the drafts of every request and every download are built alike, from the stored results and the categories of the snapshot, also one made inactive since.
+
+| Draft | File | What it holds |
+|-------|------|---------------|
+| Processed data (Excel) | `Agile maturity self-assessment - <team> team.xlsx` | The sheets Matrix (with formulas), Dictionary, Areas pointed by team, All comments, Participation (invited, responded, rate, required participation, dates) and, when the team links metrics, Metrics implementation. Aggregated data only: no row per respondent, comments and support needs as sorted anonymous lists. The sheet All comments and the answer texts of Areas pointed by team are only in the copy for who may review the assessment and in the report request. |
+| Summary brief draft (Word) | `<team> summary brief - DRAFT.docx` | The draft line, the overview, satisfaction, strengths, low hanging fruits, highest needs, the metrics of the team, a table of the categories and room for the observations of the coach. |
+| Report draft (PowerPoint) | `Agile maturity report - <team> - DRAFT.pptx` | Key findings, the research method, an executive summary with the radar chart, the challenges, the recommendations, the requests to the leadership, the metrics (when there are any) and two appendix slides. |
+
+The drafts carry "DRAFT - generated automatically, needs coach review"; they are a starting point for the agile coaches, not the final report. Their texts follow the preliminary analysis of the former Excel evaluation. The tab Reports offers the same three downloads, to who may request the report, review the assessment or view reports, once the report is requested; before that it says "The drafts are generated when the report is requested, from the responses kept then."
+
+![Requesting the report](../examples/screenshots/v25/18-story-request-report-dialog.png)
+
+### Review, final report and validity
+
+On the tab Reports an agile coach clicks Start review to become the reviewer (Under review), then Upload final report: a PDF, PPTX, DOCX or XLSX file of at most 20 MB, with an optional note of at most 2000 characters. OneView checks that the content matches the type. The first upload completes the assessment: it sets the completion date and Valid until = today plus the validity of the settings (six months by default), and records a notification to the assessment owner. An upload is also possible straight after the report request. A later upload adds a version; the tab lists the versions, newest first, with View (PDF) and Download.
+
+Next assessment due is the Valid until of the newest completed assessment. When that day has passed, the product shows Overdue until a new assessment is requested. Who may view reports reads them on the tab Reports and on the dashboards; the frequency of six months is provisional and marked "pending confirmation" until the Agile COE confirms it.
+
+![Uploading the final report](../examples/screenshots/v25/19-story-upload-dialog.png)
+
+![The final report of a completed assessment](../examples/screenshots/v25/20-agile-tab-reports-final.png)
+
+### Notifications
+
+OneView prepares every message of an assessment as a notification and keeps it:
+
+| Kind | Sent to |
+|------|---------|
+| Assessment request | The system owners of the product (none is recorded when the product has none). |
+| Invitation, Reminder | The invited person. The message delivered to the person carries the personal link; the stored text carries "[personal link, sent only to the participant]" instead. |
+| Threshold reached | The assessment owner. |
+| Report request | The agile coaches (To and Cc of the dialog), with the three drafts. |
+| Final report uploaded | The assessment owner. |
+| Delivery test | The recipient of the test in the settings. |
+
+An action records its notifications inside its own transaction, as Recorded with the detail "Recorded, not sent yet: it is delivered once the action that records it is saved." Delivery through the flow starts only after the action is saved, outside its transaction; the result of each notification is then stored on its own. A failed or slow delivery therefore never undoes an action, never makes it fail and never holds a database connection. The flow never receives a message about a change that was not saved.
+
+Each notification ends with a delivery state: Recorded, not sent ("Recorded, not sent: no delivery address is configured for Agile COE."), Sent (the flow accepted it) or Failed (the flow refused it or could not be reached, with the reason, for example "Not sent: the delivery address answered HTTP 500."). The page never says a message was sent unless the flow accepted it. The answer of the action carries `delivery` (`sent`, `recorded`, `failed` and the `detail` of the first failure), and its entry in the Action history ends with what happened, for example "; 1 notification sent", "; 2 notifications: 1 sent; 1 not delivered: <reason>" or "; 1 notification recorded, not sent because no delivery address is configured". Reminders read "Sent N reminders ..." only when every reminder was sent, and "Recorded N reminders ... (<what happened>)" otherwise. The messages on the page say "... recorded. The Notifications tab shows whether they were sent." to who may open that tab.
+
+A notification stays Recorded with the detail "not sent yet" when the process stops between saving the action and delivering, or when its result cannot be stored (the database is down right after the action); in the second case the action is listed in the Action history as failed although its change was saved. There is no retry job. Each delivery waits at most 5 seconds for the connection and 10 seconds for the answer, and the notifications of one action are delivered one after the other for at most 10 seconds in all: a notification whose turn comes later is not tried and stays Recorded with "Recorded, not sent: the notifications of this action took longer than 10 seconds to deliver, so this one was not tried. Send it again once the flow answers quickly.", and the answer and the Action history count it as "recorded, not sent because the delivery took longer than 10 seconds". So an action answers within about 25 seconds, before the route of OpenShift gives up after 30 seconds, even when the flow is slow. The tab Notifications of a product lists its newest 200 notifications with kind, recipient, subject, text, attachments and delivery, for whoever may manage participants or review; the attachments download the current drafts of the assessment. A recorded or failed notification is not sent again by itself: send a reminder or the report request again once delivery works.
+
+Delivery goes through a Power Automate flow. `ONEVIEW_AGILE_DELIVERY_URL` holds the HTTP address of the flow; OneView posts one JSON message per notification to it (`action`, `kind`, `to`, `cc`, `subject`, `text` and `attachments` with the files in base64) and counts an answer 2xx within 10 seconds as sent. The address contains the signature of the flow (`sig=...`), a secret: it is never stored in the database, never shown and never written to the log, and in OpenShift it comes from the optional Secret `oneview-agile`. Without it, notifications are recorded only, and Admin, Agile COE, Settings says "Notifications are recorded only. Nobody receives them until the address of the flow is configured (ONEVIEW_AGILE_DELIVERY_URL)." See [Settings of QM Metrics and Agile COE](#settings-of-qm-metrics-and-agile-coe).
+
+![The notifications of an assessment](../examples/screenshots/v25/21-agile-tab-notifications.png)
+
+### Metrics of a team
+
+The tab Metrics records which agile metrics a team uses. The catalogue is the Metrics Catalogue v3 of the Agile Community Working Groups (33 metrics), grouped by perspective (Flow & Speed, Predictability, Quality & Stability, Value & Customer, Team Efficacy, Learning & Improvement), by maturity category or by family; "The perspectives are a proposal." Tiles show how many metrics of a group are implemented or planned, and a click filters the catalogue below; search and a status filter narrow it further. The table Metrics in use lists the metrics of the product with their status, evidence, current value and trend.
+
+A metric opens a side panel with the tabs Implementation and Catalogue description:
+
+- Status: Not implemented, Planned / in progress or Implemented. Implemented fills Implemented since with today when it is empty; adding evidence to a metric that is not implemented sets it to Planned / in progress.
+- Owner (200 characters), Implemented since, Notes (4000), Unit (50), Target and Better when (lower or higher).
+- Evidence: up to 50 links (`http://` or `https://`, at most 2000 characters) with a label. A link is previewed in the panel only from a known host: Power BI from `powerbi.com`, Grafana from a host of `bbh.com` whose name has a label that starts with `grafana` (for example `grafana.bbh.com` or `grafana-prod.bbh.com`), Excel, Word and PowerPoint files from `sharepoint.com`; the frame of a preview is sandboxed, and the person must be signed in there. Every other address (for example a OneDrive link, a Grafana host with another name or a Grafana host outside `bbh.com`) is shown as a link only, "Open in a new tab".
+- Measurements: a value for a day, entered by hand. "Measurements are saved at once. A measurement on a day that already has one replaces it." The panel shows the current value, its change, a chart with the target and the last eight measurements, each with Delete.
+
+Save changes saves everything but the measurements; when someone else changed the metric first, nothing is saved and the panel shows their version. Values are entered by hand: OneView fetches nothing from Jira, SonarQube, Grafana or other tools. The metrics in use go into the report request and the three drafts.
+
+![Metrics of a team](../examples/screenshots/v25/22-agile-tab-metrics.png)
+
+### Roles, permissions and View as
+
+OneView has no sign-in yet: everyone who opens it acts as the default administrator. Agile COE nevertheless knows who may do what, so that the rules can be agreed and tried before BBH single sign-on comes:
+
+- An administrator gives people roles in Admin, Agile COE, Roles and permissions. A role holds everywhere, or for one pillar, one department or one product. A person invited to an assessment of a product is a team member of that product.
+- What a role allows is the matrix below, the default of OneView. It is provisional, and the page says "Provisional: the permissions of the roles are pending confirmation by the Agile COE." The administrator changes any cell; the Administrator role always has every permission.
+- View as: a bar on the pages of Agile COE, shown only to the administrator, says "OneView has no sign-in yet. Choose a person to see Agile COE with their roles." and lists the people who have a role. Choosing one shows Agile COE exactly as that person would see it: their levels, their actions, their reasons, their 403 answers. The choice holds for the browser tab; "Administrator (yourself)" in the list, or Back to administrator, ends it. It is a preview for the administrator, not a sign-in, and changes nothing: actions taken while viewing as someone are recorded under the administrator.
+
+| Permission | Executive / Pillar manager | Department head | System owner | Team owner | Team member | Agile coach |
+|------------|----------------------------|-----------------|--------------|------------|-------------|-------------|
+| View executive dashboard | yes | | | | | yes |
+| View department dashboard | yes | yes | | | | yes |
+| View product | yes | yes | yes | yes | yes | yes |
+| View results | yes | yes | yes | yes | | yes |
+| View reports | yes | yes | yes | | | yes |
+| Request assessment | yes | yes | yes | | | yes |
+| Start assessment | | | yes | | | |
+| Manage participants | | | yes | | | |
+| Send reminders | | | yes | yes | | yes |
+| Request report | | | yes | | | |
+| Review assessment | | | | | | yes |
+| Manage metrics | | | yes | yes | | yes |
+| Configure Agile COE | | | | | | |
+
+A permission counts where the role holds: a department head of Custody may request assessments of the products of Custody only. Level 1 needs View executive dashboard and shows only the departments the role covers; a department needs View department dashboard (or View executive dashboard) for it; Configure Agile COE counts only from a role that holds everywhere. A missing permission is answered with 403 and a sentence such as "You need the permission Request report for Payments Hub." The sentence names the product only to who may view it; anybody else reads "You do not have access to this product. You need the permission View product." or "You do not have access to this department. You need the permission View department dashboard.", so a refusal never reveals a product or department the person may not see. The page shows the places the person may open instead: a department only for a role that may open department dashboards, otherwise the products of that department ("Product <name>").
+
+What a person may not view is left out of the open answers too: the card of the Main Landing Page (`/api/agile/summary`) counts only the products the person may view, shows an average maturity only of the products whose results the person may view (a team member sees none), and is refused (403) for a product or department outside them, and the list of teams (`/api/agile/applications`) leaves the status, the agile coach and the coach e-mail empty for a product the person may neither view nor configure.
+
+![Viewing Agile COE as another person: the View as bar](../examples/screenshots/v25/23-viewas-bar.png)
+
+![Viewing Agile COE as another person: a refused product](../examples/screenshots/v25/24-viewas-team-member-refused.png)
+
+### Administration of Agile COE
+
+Admin, Agile COE has five tabs: Teams (`/admin/agile/teams`, with the bar), Departments, Questionnaire, Roles and permissions and Settings. `/admin/agile` opens Teams. Every change needs Configure Agile COE; a page opened without it is read-only or says why. When the roles of the person cannot be loaded, Teams and Questionnaire say "Your roles in Agile COE could not be loaded." with Try again and change nothing until they are known. A change refused because someone else saved first (409) keeps the dialog open with the reason.
+
+#### Teams
+
+The table lists the products of the business service or the product chosen in the bar: Product, Team, Way of working, Agile coach (with the coach e-mail under the name), Apollo ID, Pillar (of its department), Status (of its assessment) and Takes part. Set up or Edit opens the team:
+
+| Field | Meaning |
+|-------|---------|
+| Takes part in Agile COE | A product that takes part can be assessed and is counted in the dashboards. |
+| Team | The name of the team; the questionnaire and the reports carry it. At most 200 characters. |
+| Apollo ID | The same Apollo ID as in QM Metrics and DevSecOps ([The Apollo ID](#the-apollo-id)); it is saved first, as in QM Metrics. |
+| Way of working | Scrum, Kanban, SAFe, Other or Not set. |
+| Agile coach | The agile coach of the team. At most 200 characters. |
+| Coach e-mail | The address the report request goes to; empty uses the coach e-mail of the settings. |
+
+![Admin, Agile COE, Teams](../examples/screenshots/v25/25-admin-agile-teams.png)
+
+#### Departments
+
+The table lists every department with its pillar and the number of its products. A pillar is free text of at most 200 characters; the six pillars of BBH and the pillars in use are offered. An empty field removes it. The filter Pillar of Level 1 and the roles for a pillar compare it exactly as written.
+
+![Admin, Agile COE, Departments](../examples/screenshots/v25/26-admin-agile-departments.png)
+
+#### Questionnaire
+
+The categories in their order, each with its code, Active or Inactive, its questions and the buttons Add question, Edit and Delete; every question with its code, short title, Team controlled, Active, the number of department wordings and the buttons Edit, Department wording and Delete.
+
+- A category has a code (at most 20 characters, letters, digits, `.`, `_`, `-`, unique), a name (200), a description (2000), a position and Active.
+- A question has its category, a code (unique over all questions), a title (500), a short title (200, used in the analysis), help (1000), the texts of its five levels (1000 each, all required), a recommendation (1000), Team controlled (whether the team can change it alone; the analysis uses it), a position and Active.
+- A question that has answers, also "I don't know", cannot be deleted: "The question has answers; make it inactive instead." A category with questions or with results cannot be deleted either. An inactive question or category leaves the questionnaire and the results, and its answers stay stored.
+- Department wording: choose a department and give the title, the help and the level texts it reads differently; "Remove the wording" goes back to the common text.
+
+A change applies at once to every questionnaire opened afterwards, also of an assessment in progress; the results stored when a report was requested stay as they are, and a category made inactive after that still shows in them.
+
+![Admin, Agile COE, Questionnaire](../examples/screenshots/v25/27-admin-agile-questionnaire.png)
+
+#### Roles and permissions
+
+The table Person, Role, Scope lists the roles given, with Edit and Remove; Add a role asks for the e-mail, the role and the scope (Everywhere, Pillar, Department or Product). The same person, role and scope cannot be given twice. Below it the matrix of the 13 permissions and the seven roles: a cell that differs from the default is marked, the list "Entries that differ from the default" names them with "Back to the default", and "Save permissions" saves the changed cells. OneView stores only what differs from the default.
+
+![The provisional permission matrix](../examples/screenshots/v25/28-admin-agile-roles-and-permissions.png)
+
+#### Settings
+
+| Setting | Meaning | Default |
+|---------|---------|---------|
+| Participation threshold (%) | The share of the invited people who must respond before the report can be requested; copied into an assessment when it starts. 1 to 100. | 70 |
+| Validity in months | How long a completed assessment stays valid before the next one is due. 1 to 60. Marked "pending confirmation": the requirements name both a yearly and a twice-yearly assessment. | 6 |
+| Reminder due after (days) | When a pending participant is marked "Reminder due". 1 to 90. | 7 |
+| Response time (days) | The response deadline that Start assessment proposes. 1 to 180. | 14 |
+| Coach e-mail | The address of the agile coaches for report requests of teams without a coach e-mail. | `agilecoreteam@bbh.com` |
+| Portal address | The address of OneView that the personal links start with, for example `https://oneview.apps.bbh.com`. | empty |
+| Invitation text | The text of an invitation, which Start assessment proposes. At most 4000 characters; empty means the default text. | the text of the Agile Core Team |
+
+The card Delivery of notifications shows "Recorded only" or "Sent through the flow". "Send a test notification" records a delivery test for the address in Recipient of the test and hands it to the delivery, as an invitation would be; the answer says whether it was sent, only recorded or refused, with the reason. The test is in the Action history, not in the notifications of a product.
+
+![Delivery of notifications](../examples/screenshots/v25/29-admin-agile-settings-test-notification.png)
+
+### What replaced the assessments of agile coaches
+
+Before this version an agile coach recorded the level of a team in five dimensions in Admin, Teams and assessments. That model, its pages and its endpoints (`GET /api/agile/model` in its former form, `POST /api/agile/applications/{productId}/assessments`, `GET` and `DELETE /api/agile/assessments/{id}`) are gone. The assessments recorded with it are not converted: the tables `AGL_ASSESSMENT` and `AGL_ASSESSMENT_LEVEL` stay in the database unchanged and unused, and their Action history entries stay. The teams themselves (`AGL_APPLICATION`) are kept and are the teams of Agile COE.
+
+### REST API of Agile COE
+
+Every endpoint is under `/api/agile`. The header `X-OneView-View-As: <e-mail>` answers as that person would see it ([View as](#roles-permissions-and-view-as)). A missing permission is 403 with the reason in `detail`; changes of a stored row send the `version` read, and a stale one is 409.
+
+| Request | Permission | What it does |
+|---------|------------|--------------|
+| `GET /access` | none | The effective person, their roles (each with `departmentDashboard`: whether the role may open department dashboards), whether they are an administrator, may open Level 1 or configure, and for the administrator the people of View as. |
+| `GET /model` | none | Levels, categories with their questions, respondent roles, agreements, pillars, ways of working, statuses, roles and permissions with their labels. |
+| `GET /dashboard?pillar=&period=&status=` | View executive dashboard | Level 1. `period` is `LATEST` or a half-year such as `2026-H2`; `status` one of the eight statuses. Also `maturityDistribution` (`[{level, label, products}]` for the levels 0 to 4) and `sample`. |
+| `GET /dashboard/departments/{departmentId}?period=&status=` | View department dashboard | Level 2, with `sample` and, for every product, `open` (an open assessment exists). |
+| `GET /summary?departmentId=&productId=` | View product, for the products counted | The card of the Main Landing Page, over the products the person may view, with `sample`. 403 for a product the person may not view or a department without one; 404 for an unknown department. |
+| `GET /products/{productId}` | View product | Level 3: the product (with `sample`), its status, current assessment, history, next assessment due, settings (with `minimumResponses`), the person's own invitation and permissions. Scores of an assessment are `null` without View results or before the report is requested. |
+| `POST /products/{productId}/assessments` | Request assessment | Requests an assessment, `{"note": ...}`; 201, the assessment with `delivery`. |
+| `POST /products/{productId}/assessments/start` | Start assessment | `{"dueOn", "ownerEmail", "invitationText", "participants": [{"email", "name"}]}`; 200, or 201 when it created the assessment; the assessment with `delivery`. |
+| `POST /assessments/{id}/cancel` | Start assessment (Request assessment too while only requested) | `{"version"}`. |
+| `GET`, `POST /assessments/{id}/participants`; `DELETE /assessments/{id}/participants/{participantId}` | View product; Manage participants | The participants (empty without Manage participants or View results; `link` only for who manages them and only while the assessment is in progress); invites `{"participants", "message"}` and answers `added`, `alreadyInvited`, `participants` and `delivery`; takes an invitation back, 204. |
+| `POST /assessments/{id}/reminders` | Send reminders | `{"participantIds": null}` reminds everybody pending; answers `reminded` and `delivery`. |
+| `GET /assessments/{id}/results` | View results | The maturity results with `uncertainPercent` and `uncertain` on every category and question; `comments` and `supportTexts` only with Review assessment. 409 until the report is requested. |
+| `GET /assessments/{id}/report-request/preview`, `POST /assessments/{id}/report-request` | Request report | The preview answers `recipient`, `copyTo`, `subject`, `invited`, `responded`, `participationRate` and the `documents` that will be generated, no results; the POST sends the request `{"recipient", "copyTo", "subject", "note", "version"}` and answers the assessment with `delivery`. 409 below the threshold or below three responses; 400 when `copyTo` joined with "; " is longer than 2000 characters. |
+| `GET /assessments/{id}/documents/{kind}` | Request report, Review assessment or View reports | The draft `xlsx`, `docx` or `pptx` as a download, free texts only with Review assessment. 409 until the report is requested. |
+| `POST /assessments/{id}/review` | Review assessment | `{"version"}`: Under review. |
+| `POST /assessments/{id}/reports`, `GET /assessments/{id}/reports`, `GET /reports/{reportId}/content` | Review assessment; View reports | Uploads a final report (multipart `file`, optional `note`; 201); lists the reports; downloads one. |
+| `GET /products/{productId}/notifications` | Manage participants or Review assessment | The newest 200 notifications of the product. |
+| `GET /products/{productId}/questionnaire` | View product | The questionnaire as the department of the product reads it. |
+| `GET /questionnaires/mine`, `GET /questionnaires/{token}`, `POST /questionnaires/{token}/responses` | the link | The open invitations of the person; one questionnaire (404 for an unknown link); submits the answers, 201. |
+| `GET /metrics/catalogue` | none | The metrics catalogue. |
+| `GET /products/{productId}/metrics` | View product | The metrics the product uses. |
+| `PUT /products/{productId}/metrics/{metricCode}`; `PUT`, `DELETE /products/{productId}/metrics/{metricCode}/measurements/{date}` | Manage metrics | Saves a metric; records or removes the value of a day. |
+| `GET`, `PUT /settings`; `POST /settings/delivery-test` | Configure Agile COE | The settings (with `minimumResponses`, not changeable); sends a test notification `{"recipient"}`, recorded first and delivered after it is saved, and answers `delivery` and `detail`. |
+| `GET /departments`, `PUT /departments/{departmentId}` | Configure Agile COE | The pillars of the departments. |
+| `GET /applications`, `GET /applications/{productId}`; `PUT /applications/{productId}` | none; Configure Agile COE | The teams (`status`, `coach` and `coachEmail` are `null` for a product the person may neither view nor configure); sets up or changes a team `{"enabled", "teamName", "framework", "coach", "coachEmail", "version"}`. |
+| `POST /categories`, `PUT`, `DELETE /categories/{id}`; `POST /questions`, `PUT`, `DELETE /questions/{id}`; `GET /questions/{id}/variants`, `PUT`, `DELETE /questions/{id}/variants/{departmentId}` | Configure Agile COE | The questionnaire and the wordings of the departments. |
+| `GET /roles`; `POST /roles/assignments`, `PUT`, `DELETE /roles/assignments/{id}`; `PUT /roles/matrix` | Configure Agile COE | The roles given and the matrix; the PUT of the matrix sends only the changed cells. |
+
+The Apollo ID of a product is set with `PUT /api/products/{productId}/apollo-id`, shared with QM Metrics ([REST API of QM Metrics](#rest-api-of-qm-metrics)).
+
+### Open decisions
+
+These rules are provisional. OneView works with them today, marks them on the pages where a person meets them, and waits for the Agile COE to confirm or change them (item O.2 of `TODO.md`):
+
+| Open decision | What OneView does until it is decided | Where it can be changed |
+|---------------|----------------------------------------|-------------------------|
+| Assessment frequency: the requirements name both a yearly and a twice-yearly assessment | A completed assessment is valid for six months; the tab Overview and Admin, Agile COE, Settings mark it "pending confirmation". | The setting Validity in months; the mark itself is fixed in the code (`AgileSettings.validityConfirmed`) and is removed once the policy is confirmed. |
+| Minimum of responses for a report | Three responses, next to the participation threshold; the tab Overview marks it "pending confirmation". | Fixed in the code (`MaturityAssessment.MINIMUM_RESPONSES`); not a setting. |
+| Participation threshold | 70%, as the requirements say. | The setting Participation threshold. |
+| Permissions of the roles | The default matrix of [Roles, permissions and View as](#roles-permissions-and-view-as); Admin, Agile COE, Roles and permissions says "Provisional: the permissions of the roles are pending confirmation by the Agile COE." A dashboard permission includes the average maturity of what the dashboard covers, also for a role without View results; the default matrix gives View results to every role that has a dashboard. | The matrix in Admin, Agile COE, Roles and permissions. |
+| The six maturity categories and their 38 questions | The starting set taken from the former questionnaire; the names of the categories are provisional labels. | Admin, Agile COE, Questionnaire. |
+| Perspectives of the metrics catalogue | The six perspectives of the tab Metrics, marked "The perspectives are a proposal." | Only in the code (`backend/src/main/resources/agile/metrics-catalogue.json`). |
+| Maturity levels, the "I don't know" mark and the analysis of the drafts | The limits of the former Excel evaluation (questions from 0.6, 1.6, 2.6, 3.6; categories from 0.8, 1.8, 2.8, 3.8), a question with 25% or more "I don't know" is marked, and the texts of the drafts follow the former preliminary analysis. | Only in the code (`MaturityScale`, `MaturityAnalysis`). |
+| Order of the free texts | Comments and support texts are sorted by their text, so the order tells nothing about who wrote them. | Only in the code (`MaturityScore`). |
+| Delivery of notifications | No Power Automate flow exists yet: every notification is recorded and not sent, and reminders go out only when a person sends them (item O.7 of `TODO.md`). | The Secret `oneview-agile` with `ONEVIEW_AGILE_DELIVERY_URL`, see [Settings of QM Metrics and Agile COE](#settings-of-qm-metrics-and-agile-coe). |
+| The former assessments of agile coaches | The tables `AGL_ASSESSMENT` and `AGL_ASSESSMENT_LEVEL` are kept unused until their removal is confirmed (item O.8 of `TODO.md`). | A later changeset. |
+
+Who may do what is decided by the matrix, but who a person is is not: OneView has no sign-in, and View as stands in for it until BBH single sign-on exists (item O.6 of `TODO.md`). That decision does not belong to the Agile COE; it is listed here because the roles take effect only with it. Action history is the log of the whole portal and is not limited by the roles of Agile COE: it names the actions of every product. Today every user is the local administrator; with sign-in its rows of Agile COE need the same scope as the pages.
 
 ## 22. Field reference: from the portal to devsecops_config.yaml
 
@@ -2431,16 +2882,56 @@ Some headings of the service form name the section they write to: `deploy.vm.rd`
 
 `SPRING_PROFILES_ACTIVE` chooses the profile; `local` is the default. The profiles `rd`, `qc` and `prod` use Oracle with `DB_URL`, `DB_USERNAME` and `DB_PASSWORD`, and a pool of 5, 10 or 20 connections by default (`DB_POOL_SIZE`). `PORT` sets the HTTP port (8080 by default). [deploy/openshift/README.md](../deploy/openshift/README.md) describes the OpenShift deployment.
 
+### Settings of QM Metrics and Agile COE
+
+| Variable | Property | Default | Meaning |
+|----------|----------|---------|---------|
+| `ONEVIEW_AGILE_DELIVERY_URL` | `oneview.agile.delivery-url` | empty | The HTTP address of the Power Automate flow that delivers the notifications of Agile COE ([Notifications](#notifications)). Empty: notifications are recorded and not sent. A value that is not an `http://` or `https://` address with a host stops the start with "oneview.agile.delivery-url (ONEVIEW_AGILE_DELIVERY_URL) must be an http:// or https:// address"; the message never shows the value. |
+| `ONEVIEW_LIQUIBASE_CONTEXTS` | `spring.liquibase.contexts` | `sample-data` with the profile `local`, not set otherwise | The Liquibase contexts of the local H2 database. `sample-data` loads the sample data of changeset 063; any other value, for example `none`, leaves it out ([Sample data on the local database](#sample-data-on-the-local-database)). The profiles `rd`, `qc` and `prod` do not read it. |
+
+The address of the flow contains its signature (`sig=...`) and is a secret. OneView never stores it in the database, never returns it from the API and never writes it to the log. In OpenShift it comes from the optional Secret `oneview-agile` (key `ONEVIEW_AGILE_DELIVERY_URL`), which `deploy/openshift/oneview/base/deployment.yaml` reads with `envFrom` and `optional: true`; the ConfigMap `oneview-config` does not hold it. Without the Secret the pod starts and Agile COE records its notifications without sending them. Create it once per namespace, keeping the address out of Git:
+
+```bash
+oc create secret generic oneview-agile --from-literal=ONEVIEW_AGILE_DELIVERY_URL='<address of the flow>'
+```
+
+After a change, restart the pod and send a test notification from Admin, Agile COE, Settings. [deploy/openshift/README.md](../deploy/openshift/README.md) lists the Secret with the other settings.
+
+The Grafana panels of QM Metrics are no variables: an administrator sets them in Admin, QM Metrics, Grafana panels ([Grafana panels](#grafana-panels)). The upload of a final report of Agile COE is limited to 20 MB (`spring.servlet.multipart.max-file-size`, and 21 MB for the whole request); a larger upload is refused with 413 before it reaches OneView.
+
 ### Liquibase rules
 
 Liquibase updates the schema when the portal starts. The changesets are in `backend/src/main/resources/db/changelog`.
 
 1. Never change a changeset that a database has already applied. Liquibase refuses to start when its checksum changes.
 2. Add a new file `oracle/<next number>-<name>.sql` that starts with `--liquibase formatted sql`.
-3. Give each changeset the header `--changeset oneview:<id> dbms:oracle,h2` and a `--rollback` that undoes it.
+3. Give each changeset the header `--changeset oneview:<id> dbms:oracle,h2` and a `--rollback` that undoes it. The only exception is the local sample data of changeset 063, `dbms:h2 context:@sample-data` ([Sample data on the local database](#sample-data-on-the-local-database)).
 4. Include the file in `db.changelog-master.yaml`.
 5. Keep names of constraints at 30 characters or fewer, as Oracle requires.
 6. Test the update, the rollback and the update again on H2, and on Oracle Free 23 when a container can run it.
+
+### Sample data on the local database
+
+On a BBH laptop OneView fills its H2 database with sample data, so that QM Metrics and Agile COE can be tried and shown without real data. Changeset 063 (`oracle/063-qm-agile-sample-data.sql`) holds it in 17 changesets `063-sample-...`, each with the header `--changeset oneview:063-sample-<part> dbms:h2 context:@sample-data`:
+
+- `dbms:h2`: Liquibase runs them only on H2, never on Oracle, so RD, QC and production never get them.
+- `context:@sample-data`: Liquibase runs them only when the context `sample-data` is asked for. The profile `local` asks for it by default (`ONEVIEW_LIQUIBASE_CONTEXTS`, see [Settings of QM Metrics and Agile COE](#settings-of-qm-metrics-and-agile-coe)); the other profiles and the automated tests do not.
+
+Every row is labelled as sample data: the twelve applications are named "Sample ..." with the codes `SAMPLE-...`, the Apollo IDs `SAMPLE-1001` to `SAMPLE-1012` and the description "Sample application of the local sample data; not a real BBH application."; the people are `<name>.sample@example.com`; the final reports are small PDF files that say "This document is sample data of ITSS COE OneView." with the note "Sample data: a placeholder file, not a real report.".
+
+| Part | What changeset 063 loads |
+|------|--------------------------|
+| Applications | 12 sample applications over the five BBH business services (AI Lab, Capital Partners, Corporate Technology, Custody, Fund Services), with owner team and contact. |
+| QM Metrics | The LOB of the five business services (Investor Services, Investment Management, Corporate Functions); 11 applications set up with a QA lead and project keys, of which Sample Corporate Actions Portal does not take part, Sample ETF Basket Builder is hidden and Sample Custody Ledger has targets of its own. No BBH targets and no Grafana panels: every chart shows its placeholder. The figures themselves come from the sample source, as always. |
+| Agile COE, set-up | The pillars of the five departments; a team for each of the 12 products (Sample Forecasting Workbench does not take part), with the coaches Casey Sample and Kim Sample; 14 roles for 13 sample people, every role at least once, with scopes everywhere, for a pillar, for a department and for a product, to try View as (for example `robin.sample@example.com` is an administrator, `morgan.sample@example.com` the department head of Fund Services). |
+| Agile COE, assessments | 10 assessments in every stage: two completed assessments of Sample Alts Data Explorer (ADX), the newer one with the 21 responses of the sample of the mockup (overall 2.23, satisfaction 3.52) and the older one to compare with; a completed one whose validity has ended (Overdue); one report requested; one under review; three in progress (one past the threshold, one past its deadline, one below the threshold); one requested; one cancelled. Two products that take part have none (Not started). With them 107 participants, 73 anonymous responses with their answers and comments, 3 placeholder final reports and 19 notifications, all "Recorded, not sent". |
+| Agile COE, metrics | 6 metrics of three products with their status, 4 evidence links to `example.com` and 18 measurements. |
+
+The dates are counted back from the day the sample data is loaded, so the deadlines and validities make sense on that day; they then age like real data.
+
+Each changeset first checks the database and, when the check fails, is marked as run and loads nothing (`onFail:MARK_RAN`). The sample data is skipped when the database already holds a product with one of its codes, names or Apollo IDs, a LOB or a pillar of the five business services, or a role of one of its people, and when the five business services (under their starting names) or the six categories and 38 questions of changeset 062 are not there. The later changesets load only when the twelve sample applications exist. So a database that holds real rows of these names keeps them, and a database is never filled twice. Each changeset has a rollback that deletes exactly its sample rows.
+
+This holds for a local database that exists from an earlier version, too: it gets the sample data at its first start with this version. To work without the sample data, start a new database with `ONEVIEW_LIQUIBASE_CONTEXTS=none`, and keep the setting for every later start: a database started without the sample data gets it at the first start with the default, as long as its checks pass. Switching it off later does not remove what was loaded: stop OneView, move the data folder away (or point `ONEVIEW_DATA_DIR` to an empty folder) and start again with `ONEVIEW_LIQUIBASE_CONTEXTS=none`.
 
 ### Upgrade note: changeset 031
 
@@ -2506,12 +2997,12 @@ Changeset `043-plugin-repositories` adds `PLUGIN_REPOSITORIES_ENABLED` (0 or 1, 
 
 ### Upgrade note: changeset 047
 
-Changeset 047 adds the tables of the QM Metric Tool and of Agile Assessment & Adoption, in five changesets, one table each:
+Changeset 047 adds the first tables of QM Metrics and of Agile COE, in five changesets, one table each:
 
 - `047-qa-settings` creates `QA_SETTINGS`, the one row of the BBH quality targets (check `CK_QA_SETTINGS_ONE_ROW`). It starts empty: until the targets are saved the first time, OneView works to at least 80% code coverage, at least a 95% test pass rate and no open critical defects.
-- `047-qa-application` creates `QA_APPLICATION`, one row for each application set up in the QM Metric Tool, with its targets of its own.
+- `047-qa-application` creates `QA_APPLICATION`, one row for each application set up in QM Metrics, with its targets of its own.
 - `047-agl-application` creates `AGL_APPLICATION`, one row for each team set up, with the check `CK_AGL_APPLICATION_FRAMEWORK`.
-- `047-agl-assessment` creates `AGL_ASSESSMENT` with the index `IX_AGL_ASSESSMENT_PRODUCT`, and `047-agl-assessment-level` creates `AGL_ASSESSMENT_LEVEL`, the level of each dimension of an assessment, with the check `CK_AGL_LEVEL_RANGE`.
+- `047-agl-assessment` creates `AGL_ASSESSMENT` with the index `IX_AGL_ASSESSMENT_PRODUCT`, and `047-agl-assessment-level` creates `AGL_ASSESSMENT_LEVEL`, the level of each dimension of an assessment, with the check `CK_AGL_LEVEL_RANGE`. Since changeset 061 OneView no longer reads or writes these two tables; they stay with what they hold ([What replaced the assessments of agile coaches](#what-replaced-the-assessments-of-agile-coaches)).
 
 The rows of an application are deleted with its product. Every application starts as not set up in both areas, so DevSecOps and every pipeline stay as they were. A rollback drops the tables with whatever they hold.
 
@@ -2539,6 +3030,42 @@ Changeset 059 (`oracle/059-sequential-by-default-and-ois-credentials.sql`) does 
 - `059-ois-credentials` adds the columns of the block "Credentials from OIS": `OIS_LOOKUP_ENABLED`, `OIS_LOOKUP_BY_ACCOUNT_NAME` and `OIS_INSECURE` (0 or 1), `OIS_CERTIFICATE`, `OIS_CA_BUNDLE` and `OIS_CREDENTIALS`. They start empty, which OneView reads as the defaults of the library: the lookup on, the certificate `PROXY_ASOCJenk`, the search by account name on, no CA file, the certificate of OIS checked and no listed credential. Nothing is written to `platform.ois` until a value differs from those defaults.
 
 The API of the Library defaults gets `platform.oisLookupEnabled`, `platform.oisCertificate`, `platform.oisLookupByAccountName`, `platform.oisCaBundle`, `platform.oisInsecure` and `platform.oisCredentials`; a request without them saves the defaults. A rollback drops the six columns with what they hold and leaves both flags at 0.
+
+### Upgrade note: changeset 060
+
+Changeset 060 (`oracle/060-qm-metrics.sql`) adds what QM Metrics needs, in five changesets of one statement each:
+
+- `060-qa-application-visible` adds `VISIBLE` (0 or 1, 1 by default) to `QA_APPLICATION`, and `060-qa-application-visible-check` its check `CK_QA_APPLICATION_VISIBLE`. Every application set up before stays visible.
+- `060-qa-settings-grafana` adds `DASHBOARD_URL` (the default quality dashboard) and `DASHBOARD_VARIABLE` (the variable for the Apollo ID, `apollo_id` when empty) to `QA_SETTINGS`, the row of the BBH targets. Both are saved with the same `version` as the targets.
+- `060-qa-department` creates `QA_DEPARTMENT`, the LOB of a business service, one row for each business service that has one, deleted with the business service.
+- `060-qa-panel` creates `QA_PANEL`, one row for each chart of Level 3 that has a Grafana panel: the chart (`CHART`, primary key), its `PANEL_ID` (check `CK_QA_PANEL_ID`, 1 or more) and an optional `DASHBOARD_URL` of its own.
+
+The tables start empty, so every chart shows its placeholder until an administrator fills Admin, QM Metrics, Grafana panels. A rollback drops the tables and the columns with what they hold.
+
+### Upgrade note: changeset 061
+
+Changeset 061 (`oracle/061-agile-coe.sql`) creates the tables of Agile COE, one statement per changeset. By purpose:
+
+| Purpose | Tables and columns |
+|---------|--------------------|
+| Settings | `AGL_SETTINGS`, one row (check `CK_AGL_SETTINGS_ONE_ROW`): threshold, validity in months, reminder and response days, coach e-mail, portal address and invitation text, with checks of their ranges. Empty until first saved; OneView then works to the defaults of [Settings](#settings). |
+| Departments and teams | `AGL_DEPARTMENT`, the pillar of a department; `AGL_APPLICATION.COACH_EMAIL`, the coach e-mail of a team. |
+| Questionnaire | `AGL_CATEGORY`, `AGL_QUESTION` (five level texts, recommendation, team controlled, position, active; index `IX_AGL_QUESTION_CATEGORY`) and `AGL_QUESTION_VARIANT`, the wording of a department. |
+| Assessments | `AGL_MATURITY_ASSESSMENT` (stage, the dates and people of every step, threshold, deadline, validity and the stored scores; index `IX_AGL_MATURITY_PRODUCT`) and `AGL_ASSESSMENT_CATEGORY`, the stored average and "I don't know" share of every category. |
+| Participation and answers | `AGL_PARTICIPANT` (e-mail, personal token, invitation, completion day, reminders; unique token and e-mail per assessment); `AGL_RESPONSE`, `AGL_RESPONSE_ANSWER` and `AGL_RESPONSE_COMMENT`, the anonymous responses, with no column that leads to a participant ([Anonymity](#anonymity)). |
+| Reports and notifications | `AGL_REPORT`, the uploaded final reports with their content; `AGL_NOTIFICATION`, every notification with its delivery state. |
+| Roles | `AGL_ROLE_ASSIGNMENT`, the roles of people with their scope; `AGL_ROLE_PERMISSION`, the cells of the matrix that differ from the default. |
+| Metrics | `AGL_METRIC`, `AGL_METRIC_EVIDENCE` and `AGL_METRIC_MEASUREMENT`, the metrics of a product. |
+
+The stored scores (`OVERALL_SCORE`, `SATISFACTION_SCORE`, `AVERAGE_SCORE`, `UNKNOWN_SHARE`) are `NUMBER(9,6)`, unrounded. The foreign keys that no other index covers have an index of their own (`IX_AGL_VARIANT_DEPARTMENT`, `IX_AGL_RESULT_CATEGORY`, `IX_AGL_ANSWER_QUESTION`, `IX_AGL_COMMENT_CATEGORY`, `IX_AGL_ROLE_DEPARTMENT`, `IX_AGL_ROLE_PRODUCT`), and `UK_AGL_ROLE_ASSIGNMENT` keeps the same person, role and scope from being given twice. E-mail addresses of participants and roles are stored in lower case. The rows of a product (assessments, notifications, roles for it, metrics) are deleted with the product, and the rows of a department with the department. `AGL_ASSESSMENT` and `AGL_ASSESSMENT_LEVEL` of changeset 047 stay as they are and are no longer read. A rollback drops the tables and the column with what they hold.
+
+### Upgrade note: changeset 062
+
+Changeset 062 (`oracle/062-agile-coe-questionnaire.sql`) fills the starting questionnaire: `062-agl-categories` the six categories (codes `VD`, `AR`, `TE`, `OL`, `TX`, `CI`) and one changeset per category the 38 questions (codes `Q10` to `Q52`), with their five level texts, short titles, recommendations and whether the team controls them. They are the questions of the former questionnaire in Microsoft Forms and remain the provisional set until the Agile COE agrees the final one; an administrator changes them in Admin, Agile COE, Questionnaire. A rollback deletes them.
+
+### Upgrade note: changeset 063
+
+Changeset 063 is the local sample data and changes nothing on Oracle; see [Sample data on the local database](#sample-data-on-the-local-database).
 
 ## 24. Troubleshooting
 
@@ -2731,6 +3258,76 @@ The InfluxDB of the portal is not set, or the pipeline has not run yet. Set it i
 ### The AppScan key of a product disappeared after the upgrade
 
 Changeset 031 moved the key to the services. A product without services lost it. Enter the key on the first service of the product.
+
+### A Grafana panel of QM Metrics stays empty or shows "The Grafana panel did not load"
+
+- "Placeholder: no Grafana panel is configured for this chart": the chart has no panel id, no dashboard applies, or the address of the dashboard has no `/d/`. Admin, QM Metrics, Grafana panels shows the reason under the chart; give the panel id and a default quality dashboard of the form `https://<grafana>/d/<uid>/<name>`.
+- "The Grafana panel did not load. Grafana did not answer within 15 seconds.": the browser did not reach Grafana in time. Check that the address opens in the same browser, then Retry; Open in Grafana opens the dashboard itself.
+- The frame shows the sign-in of Grafana, a refusal, or a panel without data: the frame shows what Grafana answers. The person must be signed in to Grafana and may open the dashboard, Grafana must allow its panels to be embedded in OneView, and the dashboard must have the variable of Admin, QM Metrics, Grafana panels (`apollo_id` by default) and know the Apollo ID of the application. An application without an Apollo ID gets the panel without the variable, so it shows whatever the dashboard shows by default: map the Apollo ID in Admin, QM Metrics, Applications and targets.
+
+### Saving the Grafana panels or the BBH targets answers 409
+
+The Grafana panels and the BBH quality targets are stored in one row with one version. After saving one of them, the other page holds the old version: "Someone else saved the Grafana panels or the BBH quality targets after you opened this page." Nothing was saved. Click Reload (or open the tab again), then make the change again.
+
+### "Request report" is off
+
+The line under the button says why:
+
+- "At least 70% participation is required to request a report.": too few of the invited people have responded; the Overview says how many more responses are needed. Send a reminder, or invite the people who are missing. The threshold is the one of the assessment, copied from the settings when it started.
+- "At least 3 responses are required to request a report, so that no single person's answers can be read.": the threshold is reached, but by fewer than three responses (for example two of two invited people). Invite more people and wait for their responses; the minimum is fixed and pending confirmation by the Agile COE ([Open decisions](#open-decisions)).
+- "You need the permission Request report for <product>.": by default only a system owner of the product may request the report. Give the person that role, or change the matrix, in Admin, Agile COE, Roles and permissions.
+- The assessment is not in progress: a requested assessment must be started first; after the request the button reads "Send the request again".
+
+### A participant lost the personal link
+
+Whoever may manage participants (by default a system owner of the product) opens the product, tab Participants & responses, and clicks Copy link next to the person, then sends it to them; when the browser does not allow copying, the page shows the link to copy by hand. The link is not in the tab Notifications: the stored invitation carries "[personal link, sent only to the participant]". Copy link works only while the assessment is in progress; after the report request the questionnaire is closed and the button says "Personal links work only while the assessment is in progress." Send reminder to everybody pending, or Remind next to the person, sends the link again as well, once delivery works. For a person who has responded the page shows no link: a link takes one response.
+
+### Notifications stay "Recorded, not sent"
+
+`ONEVIEW_AGILE_DELIVERY_URL` is empty, so OneView records the notifications and sends none; Admin, Agile COE, Settings shows "Recorded only". Set the address of the flow ([Settings of QM Metrics and Agile COE](#settings-of-qm-metrics-and-agile-coe)), restart OneView and click "Send a test notification". The answer says Sent, Recorded, not sent, or Failed with the reason, for example "Not sent: the delivery address answered HTTP 500." or "Not sent: the delivery address did not answer in time.". Notifications recorded before are not sent afterwards: send the reminders or the report request again.
+
+In OpenShift the address comes only from the Secret `oneview-agile`; a value put into the ConfigMap is not read by the deployment of `deploy/openshift`. A notification with the detail "Recorded, not sent yet: it is delivered once the action that records it is saved." was recorded, but OneView stopped, or could not store the result, before it was delivered ([Notifications](#notifications)); it is not sent again by itself either.
+
+### The tab Maturity results shows no results
+
+"Results are shown once the report is requested. Requesting the report closes the questionnaire, so nobody can work out one person's answers from changes in the results.": the assessment is still in progress, also when it is Ready for review. Nobody sees results, scores or drafts before the report request, whatever the participation. Request the report once it can be requested ([The 70% rule and the minimum of three responses](#the-70-rule-and-the-minimum-of-three-responses)). A score that reads "Not available to you" needs the permission View results on the product.
+
+### An action on the page of a product answers that the assessment changed
+
+Someone else changed the assessment after the page was loaded, for example started, cancelled or requested the report. OneView saved nothing; the message gives the reason, followed by "The page now shows the current state of the assessment.", and the page shows the current state. Check it and act again if the action still makes sense.
+
+### 403 while viewing Agile COE as another person
+
+The person chosen under View as has no role that allows what you opened, for example a department head on Level 1, which needs View executive dashboard. The page says "You do not have access" with the reason, such as "You need the permission View executive dashboard.", and offers the places the person may open. This is what that person would see. Choose "Administrator (yourself)" or Back to administrator to see everything again, or give the role in Admin, Agile COE, Roles and permissions.
+
+### The sample data did not load, or is not wanted
+
+- Nothing labelled "Sample" appears on a laptop: OneView runs with a profile other than `local`, `ONEVIEW_LIQUIBASE_CONTEXTS` is set to another value, or the checks of changeset 063 found rows of its names, a LOB or pillar of the five business services, or the starting business services or questionnaire changed; then the changesets were marked as run and loaded nothing. Start with an empty data folder and without `ONEVIEW_LIQUIBASE_CONTEXTS` to get it.
+- The sample data is not wanted: see [Sample data on the local database](#sample-data-on-the-local-database). RD, QC and production never load it.
+
+### Saves answer 409 "The change violates a database constraint" on the local database
+
+Symptom: on a laptop with the local H2 database, saves that worked a little earlier, for example an invitation, a reminder, a questionnaire response, a test notification or a product, answer 409 "The change violates a database constraint, most likely a duplicate name or key." for every person, and the log shows H2 error 23514 "Check constraint invalid" with the name of a constraint such as `CK_AGL_NOTIFICATION_KIND`. A restart makes them work again.
+
+Cause: H2 2.4.240, the version Spring Boot manages for OneView, ties every check constraint of the form `X IN (...)` (every flag `IN (0, 1)` and every list of values) to the connection that created it. When the pool closes that connection, every insert or update of such a table fails until H2 opens the database again. The pool of the profile `local` keeps its connections for the life of the application (`spring.datasource.hikari.max-lifetime: 0` in `application.yml`), so this happens only when the setting is overridden, for example with `SPRING_DATASOURCE_HIKARI_MAXLIFETIME` or `--spring.datasource.hikari.max-lifetime`; with the default of 30 minutes it happened about half an hour after a start that ran changesets, which every first start on a new folder does. Oracle (`rd`, `qc`, `prod`) is not affected.
+
+What to do: remove the override of `max-lifetime` and start OneView again; the restart alone makes the saves work until the pool closes a connection again. Nothing is lost: the refused saves changed nothing.
+
+### An action answers 409 "Someone else is changing the same record right now"
+
+Symptom: a response, an invitation, a reminder, taking back an invitation, a report request or the request or start of an assessment answers 409 "Someone else is changing the same record right now. Try again in a moment.".
+
+Cause: another action held the same assessment or product at that moment, for example a report request that was generating its drafts, and the database gave up waiting for it. Nothing was changed.
+
+What to do: try again a moment later. When the questionnaire was closed meanwhile, the second try answers with the reason, such as "This assessment no longer takes responses.".
+
+### Notifications stay Recorded with "took longer than 10 seconds to deliver"
+
+Symptom: after an action with many notifications, such as a start or reminders to everybody, some notifications stay Recorded with "Recorded, not sent: the notifications of this action took longer than 10 seconds to deliver, so this one was not tried. Send it again once the flow answers quickly.".
+
+Cause: the flow of `ONEVIEW_AGILE_DELIVERY_URL` answered slowly, and OneView delivers the notifications of one action for at most 10 seconds in all, so that the action answers before the route of OpenShift gives up.
+
+What to do: check that the flow answers quickly (the delivery test in Admin, Agile COE, Settings), then send the reminders, or the report request, again.
 
 ## 25. Bitbucket and Jenkins automation
 

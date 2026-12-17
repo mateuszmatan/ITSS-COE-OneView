@@ -1,0 +1,47 @@
+.ov-agile-metric-chart {
+  display: block;
+  min-width: 0;
+}
+
+.ov-agile-metric-chart .chart-empty {
+  margin: 0;
+  padding: 28px 12px;
+  color: var(--ov-muted);
+  text-align: center;
+}
+
+.ov-agile-metric-chart .highcharts-axis-labels text {
+  fill: var(--ov-muted);
+  font-size: 11px;
+}
+
+.ov-agile-metric-chart .highcharts-grid-line,
+.ov-agile-metric-chart .highcharts-axis-line,
+.ov-agile-metric-chart .highcharts-tick {
+  stroke: var(--ov-border);
+}
+
+.ov-agile-metric-chart .highcharts-series.measurement .highcharts-graph {
+  stroke: var(--ov-navy);
+  stroke-width: 2px;
+}
+
+.ov-agile-metric-chart .highcharts-series.measurement .highcharts-point {
+  fill: var(--ov-navy);
+  stroke: var(--ov-card);
+}
+
+.ov-agile-metric-chart .highcharts-halo {
+  fill: var(--ov-navy);
+}
+
+.ov-agile-metric-chart .highcharts-plot-line.target {
+  stroke: var(--ov-danger);
+  stroke-width: 1px;
+  stroke-dasharray: 5 4;
+}
+
+.ov-agile-metric-chart .highcharts-plot-line-label {
+  fill: var(--ov-danger);
+  font-size: 11px;
+}

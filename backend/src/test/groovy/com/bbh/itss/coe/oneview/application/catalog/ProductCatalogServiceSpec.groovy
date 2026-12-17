@@ -316,7 +316,7 @@ class ProductCatalogServiceSpec extends Specification {
 
     private static ProductSummary summary(long id, String code, String name, String ownerTeam, String description,
                                           Long departmentId, String departmentName) {
-        new ProductSummary(id, code, name, description, ownerTeam, departmentId, departmentName, CHANGED)
+        new ProductSummary(id, code, name, description, ownerTeam, departmentId, departmentName, CHANGED, null)
     }
 
     private static ServiceDraft service(Map args) {

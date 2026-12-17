@@ -12,7 +12,7 @@ import static java.util.Comparator.nullsLast;
 
 @Builder
 public record ProductSummary(long id, String code, String name, String description, String ownerTeam,
-                             Long departmentId, String departmentName, Instant updatedAt) {
+                             Long departmentId, String departmentName, Instant updatedAt, String apolloId) {
 
     public static final Comparator<ProductSummary> BY_DEPARTMENT_AND_NAME =
             comparing(ProductSummary::departmentName, nullsLast(CASE_INSENSITIVE_ORDER))

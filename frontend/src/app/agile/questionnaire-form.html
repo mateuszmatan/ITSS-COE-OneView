@@ -1,0 +1,468 @@
+@let q = questionnaire();
+@let d = draft();
+@let current = step();
+<div class="questionnaire">
+  <nav class="steps" aria-label="Parts of the questionnaire">
+    <ol>
+      @for (entry of entries(); track entry.step.key) {
+        <li>
+          <button
+            type="button"
+            class="step-link"
+            [class.current]="entry.index === d.page"
+            [class.complete]="entry.complete"
+            [class.blocked]="entry.blocked"
+            [attr.aria-current]="entry.index === d.page ? 'step' : null"
+            [attr.aria-disabled]="entry.blocked || null"
+            [attr.aria-describedby]="entry.blocked ? ids + '-blocked' : null"
+            (click)="go(entry.index)"
+          >
+            <span class="step-label">{{ entry.step.label }}</span>
+            @if (entry.status) {
+              &ngsp;<span class="step-status">{{ entry.status }}</span>
+            }
+          </button>
+        </li>
+      }
+    </ol>
+    <p class="visually-hidden" [id]="ids + '-blocked'">
+      Answer the required questions of the pages before it first.
+    </p>
+  </nav>
+
+  <div class="content">
+    <div class="answer-progress">
+      <ov-progress-bar
+        label="Answers given"
+        [value]="progress().percent"
+        [thresholdLabel]="answers()"
+        [tone]="progress().answered === progress().required ? 'success' : 'info'"
+      />
+      <p class="progress-text" role="status">{{ progressSentence() }}</p>
+    </div>
+
+    <section class="card step" [class]="current.kind" [attr.aria-labelledby]="ids + '-heading'">
+      <h2 class="step-heading" tabindex="-1" [id]="ids + '-heading'">{{ heading() }}</h2>
+
+      @if (missingMessage(); as message) {
+        <div class="banner danger missing-note" role="alert">
+          <span class="banner-text">{{ message }}</span>
+        </div>
+      }
+
+      @switch (current.kind) {
+        @case ('intro') {
+          <div class="intro">
+            <p>
+              The Agile Core Team invites you to take part in a questionnaire that assesses the
+              agile maturity of our organization. It is a crucial step in understanding our current
+              strengths and identifying areas for further improvement.
+            </p>
+            <p>
+              <strong>The questionnaire is anonymous.</strong> OneView keeps only whether and on
+              which day you completed it, never which answers you gave. If you would like to see the
+              results or talk more about the assessment, you can leave your name or another contact
+              on the next page; it is then kept with your answers.
+            </p>
+            <p>
+              Answer for {{ q.product.name
+              }}{{
+                q.product.teamName ? ' and the way of working of team ' + q.product.teamName : ''
+              }}. Choose the answer that best describes your way of working. Choose
+              <em>"{{ iDontKnow }}"</em> only if you really cannot choose any of the other answers.
+            </p>
+            <p class="facts">
+              Estimated time: about {{ minutes() }} minutes · {{ questions() }} maturity questions
+              in {{ q.categories.length }} categories.
+              @if (q.dueOn) {
+                Please answer by <strong>{{ dueText() }}</strong
+                >.
+              }
+            </p>
+            <p class="hint">
+              Your answers are kept in this browser tab while you work, so you can move between the
+              pages and come back. Closing the tab discards them until you submit.
+            </p>
+          </div>
+        }
+        @case ('about') {
+          <p class="hint">Questions marked * need an answer.</p>
+          <fieldset
+            class="question roles"
+            [id]="fieldId(rolesField)"
+            [class.missing]="!!errorOf(rolesField)"
+            [attr.aria-describedby]="describedBy(rolesField, true)"
+          >
+            <legend>
+              1. What is your role (formal or informal)?
+              <span class="required" aria-hidden="true">*</span>&ngsp;<span class="visually-hidden"
+                >(required)</span
+              >
+            </legend>
+            <p class="help" [id]="fieldId(rolesField) + '-help'">Select all that apply.</p>
+            <div class="options grid">
+              @for (role of q.respondentRoles; track role) {
+                <div class="option" [class.chosen]="d.roles.includes(role)">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    [id]="fieldId(rolesField) + '-' + $index"
+                    [checked]="d.roles.includes(role)"
+                    [attr.aria-invalid]="!!errorOf(rolesField) || null"
+                    (change)="toggleRole(role, $any($event.target).checked)"
+                  />
+                  <label class="form-check-label" [for]="fieldId(rolesField) + '-' + $index">{{
+                    role
+                  }}</label>
+                </div>
+              }
+            </div>
+            @if (errorOf(rolesField); as error) {
+              <p class="question-error" [id]="fieldId(rolesField) + '-error'">{{ error }}</p>
+            }
+          </fieldset>
+
+          <div
+            class="question text-question organization"
+            [id]="fieldId(organizationField)"
+            [class.missing]="!!errorOf(organizationField)"
+          >
+            <label class="question-title" [for]="fieldId(organizationField) + '-input'">
+              2. What is your organization, if it applies (for example Transfer Agency, Enterprise
+              Portal)?
+            </label>
+            <p class="help" [id]="fieldId(organizationField) + '-help'">
+              Optional, at most {{ organizationMax }} characters.
+            </p>
+            <input
+              class="form-control form-control-sm"
+              type="text"
+              autocomplete="off"
+              [id]="fieldId(organizationField) + '-input'"
+              [attr.maxlength]="organizationMax"
+              [value]="d.organization"
+              [attr.aria-describedby]="describedBy(organizationField, true)"
+              [attr.aria-invalid]="!!errorOf(organizationField) || null"
+              (input)="write('organization', $any($event.target).value)"
+            />
+            @if (errorOf(organizationField); as error) {
+              <p class="question-error" [id]="fieldId(organizationField) + '-error'">{{ error }}</p>
+            }
+          </div>
+
+          <fieldset class="question agreements">
+            <legend>
+              3. Which of the following do you agree with?
+              <span class="required" aria-hidden="true">*</span>
+            </legend>
+            @for (agreement of q.agreements; track agreement.key) {
+              @let field = agreementField(agreement.key);
+              <fieldset
+                class="agreement"
+                [id]="fieldId(field)"
+                [class.missing]="!!errorOf(field)"
+                [attr.aria-describedby]="describedBy(field, false)"
+              >
+                <legend class="agreement-text">{{ agreement.text }}</legend>
+                <div class="options inline">
+                  @for (choice of agreementChoices; track choice.value) {
+                    <div
+                      class="option"
+                      [class.chosen]="d.agreements[agreement.key] === choice.value"
+                    >
+                      <input
+                        class="form-check-input"
+                        type="radio"
+                        required
+                        [name]="fieldId(field)"
+                        [id]="fieldId(field) + '-' + choice.value"
+                        [value]="choice.value"
+                        [checked]="d.agreements[agreement.key] === choice.value"
+                        [attr.aria-invalid]="!!errorOf(field) || null"
+                        (change)="agree(agreement.key, choice.value)"
+                      />
+                      <label class="form-check-label" [for]="fieldId(field) + '-' + choice.value">{{
+                        choice.label
+                      }}</label>
+                    </div>
+                  }
+                </div>
+                @if (errorOf(field); as error) {
+                  <p class="question-error" [id]="fieldId(field) + '-error'">{{ error }}</p>
+                }
+              </fieldset>
+            }
+          </fieldset>
+
+          <div
+            class="question text-question contact"
+            [id]="fieldId(contactField)"
+            [class.missing]="!!errorOf(contactField)"
+          >
+            <label class="question-title" [for]="fieldId(contactField) + '-input'">
+              4. If you marked above that you would like to see results or talk more about the
+              assessment, leave your full name or another contact.
+            </label>
+            <p class="help" [id]="fieldId(contactField) + '-help'">
+              Optional. What you write here is kept with your answers, so leave it empty to stay
+              anonymous.
+            </p>
+            <input
+              class="form-control form-control-sm"
+              type="text"
+              autocomplete="off"
+              [id]="fieldId(contactField) + '-input'"
+              [attr.maxlength]="contactMax"
+              [value]="d.contact"
+              [attr.aria-describedby]="describedBy(contactField, true)"
+              [attr.aria-invalid]="!!errorOf(contactField) || null"
+              (input)="write('contact', $any($event.target).value)"
+            />
+            @if (errorOf(contactField); as error) {
+              <p class="question-error" [id]="fieldId(contactField) + '-error'">{{ error }}</p>
+            }
+          </div>
+
+          <fieldset
+            class="question satisfaction"
+            [id]="fieldId(satisfactionField)"
+            [class.missing]="!!errorOf(satisfactionField)"
+            [attr.aria-describedby]="describedBy(satisfactionField, true)"
+          >
+            <legend>
+              5. How happy are you with the current way of working of your team?
+              <span class="required" aria-hidden="true">*</span>
+            </legend>
+            <p class="help" [id]="fieldId(satisfactionField) + '-help'">
+              From 1, not at all, to 5, it's perfect.
+            </p>
+            <div class="options scale">
+              @for (choice of satisfactionChoices; track choice.value) {
+                <div class="option" [class.chosen]="d.satisfaction === choice.value">
+                  <input
+                    class="form-check-input"
+                    type="radio"
+                    required
+                    [name]="fieldId(satisfactionField)"
+                    [id]="fieldId(satisfactionField) + '-' + choice.value"
+                    [value]="choice.value"
+                    [checked]="d.satisfaction === choice.value"
+                    [attr.aria-invalid]="!!errorOf(satisfactionField) || null"
+                    (change)="rate(choice.value)"
+                  />
+                  <label
+                    class="form-check-label"
+                    [for]="fieldId(satisfactionField) + '-' + choice.value"
+                  >
+                    <strong class="value">{{ choice.value }}</strong
+                    >&ngsp;<span class="value-label">{{ choice.label }}</span>
+                  </label>
+                </div>
+              }
+            </div>
+            @if (errorOf(satisfactionField); as error) {
+              <p class="question-error" [id]="fieldId(satisfactionField) + '-error'">{{ error }}</p>
+            }
+          </fieldset>
+
+          <div
+            class="question text-question support"
+            [id]="fieldId(supportField)"
+            [class.missing]="!!errorOf(supportField)"
+          >
+            <label class="question-title" [for]="fieldId(supportField) + '-input'">
+              6. Do you find any areas in which you or your team could use some support?
+              <span class="required" aria-hidden="true">*</span>
+            </label>
+            <p class="help" [id]="fieldId(supportField) + '-help'">
+              For example refinement of requirements, test automation or knowledge sharing. Write
+              "No" if there is none.
+            </p>
+            <textarea
+              class="form-control"
+              rows="3"
+              required
+              [id]="fieldId(supportField) + '-input'"
+              [attr.maxlength]="textMax"
+              [value]="d.supportNeeds"
+              [attr.aria-describedby]="describedBy(supportField, true)"
+              [attr.aria-invalid]="!!errorOf(supportField) || null"
+              (input)="write('supportNeeds', $any($event.target).value)"
+            ></textarea>
+            @if (errorOf(supportField); as error) {
+              <p class="question-error" [id]="fieldId(supportField) + '-error'">{{ error }}</p>
+            }
+          </div>
+        }
+        @case ('category') {
+          @if (current.category; as category) {
+            @if (category.description) {
+              <p class="description">{{ category.description }}</p>
+            }
+            <p class="hint">Every question needs an answer; "{{ iDontKnow }}" is an answer too.</p>
+            @for (question of category.questions; track question.questionId; let number = $index) {
+              @let field = answerField(question.questionId);
+              @let chosen = answerOf(question.questionId);
+              <fieldset
+                class="question maturity"
+                [id]="fieldId(field)"
+                [class.missing]="!!errorOf(field)"
+                [attr.aria-describedby]="describedBy(field, !!question.help)"
+              >
+                <legend>
+                  {{ current.first + number }}. {{ question.title }}
+                  <span class="required" aria-hidden="true">*</span>
+                </legend>
+                @if (question.help) {
+                  <p class="help" [id]="fieldId(field) + '-help'">{{ question.help }}</p>
+                }
+                <div class="options">
+                  @for (level of question.levels; track $index) {
+                    <div class="option" [class.chosen]="chosen === $index">
+                      <input
+                        class="form-check-input"
+                        type="radio"
+                        required
+                        [name]="fieldId(field)"
+                        [id]="fieldId(field) + '-' + $index"
+                        [value]="$index"
+                        [checked]="chosen === $index"
+                        [attr.aria-invalid]="!!errorOf(field) || null"
+                        (change)="answer(question.questionId, $index)"
+                      />
+                      <label class="form-check-label" [for]="fieldId(field) + '-' + $index">{{
+                        level
+                      }}</label>
+                    </div>
+                  }
+                  <div class="option unknown" [class.chosen]="chosen === null">
+                    <input
+                      class="form-check-input"
+                      type="radio"
+                      required
+                      value="unknown"
+                      [name]="fieldId(field)"
+                      [id]="fieldId(field) + '-unknown'"
+                      [checked]="chosen === null"
+                      [attr.aria-invalid]="!!errorOf(field) || null"
+                      (change)="answer(question.questionId, null)"
+                    />
+                    <label class="form-check-label" [for]="fieldId(field) + '-unknown'">{{
+                      iDontKnow
+                    }}</label>
+                  </div>
+                </div>
+                @if (errorOf(field); as error) {
+                  <p class="question-error" [id]="fieldId(field) + '-error'">{{ error }}</p>
+                }
+              </fieldset>
+            }
+            @let remark = commentField(category.categoryId);
+            <div
+              class="question text-question comment"
+              [id]="fieldId(remark)"
+              [class.missing]="!!errorOf(remark)"
+            >
+              <label class="question-title" [for]="fieldId(remark) + '-input'">
+                Comments on {{ category.name }}
+              </label>
+              <p class="help" [id]="fieldId(remark) + '-help'">
+                Optional. If you have any comments or feedback on this category, share them with us.
+                The agile coaches read them without knowing who wrote them.
+              </p>
+              <textarea
+                class="form-control"
+                rows="3"
+                [id]="fieldId(remark) + '-input'"
+                [attr.maxlength]="textMax"
+                [value]="commentOf(category.categoryId)"
+                [attr.aria-describedby]="describedBy(remark, true)"
+                [attr.aria-invalid]="!!errorOf(remark) || null"
+                (input)="comment(category.categoryId, $any($event.target).value)"
+              ></textarea>
+              @if (errorOf(remark); as error) {
+                <p class="question-error" [id]="fieldId(remark) + '-error'">{{ error }}</p>
+              }
+            </div>
+          }
+        }
+        @default {
+          <p class="confirmation">
+            Thank you for your time. Your answers are submitted <strong>anonymously</strong>: only
+            the fact that you completed the questionnaire is recorded.
+          </p>
+          <ul class="summary">
+            @for (entry of summary(); track entry.key) {
+              <li>
+                <span class="summary-name">{{ entry.name }}</span
+                >&ngsp;<span class="summary-count">{{ summaryText(entry) }}</span>
+              </li>
+            }
+          </ul>
+          <p class="hint">
+            You can still go back to any page and change your answers before you submit.
+          </p>
+          @if (failure(); as problem) {
+            <div class="banner danger failure" role="alert" tabindex="-1">
+              <div class="banner-text">
+                <p class="failure-text">{{ problem.text }}</p>
+                @if (problemList().length) {
+                  <ul class="problems">
+                    @for (entry of problemList(); track entry.field) {
+                      <li>
+                        <button
+                          type="button"
+                          class="btn btn-link problem"
+                          (click)="show(entry.field)"
+                        >
+                          {{ entry.label }}</button
+                        >: {{ entry.message }}
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+              @if (problem.reload) {
+                <button
+                  type="button"
+                  class="btn btn-outline-primary reload"
+                  (click)="reload.emit()"
+                >
+                  Reload the questionnaire
+                </button>
+              }
+            </div>
+          }
+        }
+      }
+
+      <div class="step-nav">
+        @if (d.page > 0) {
+          <button type="button" class="btn btn-outline-primary previous" (click)="previous()">
+            Previous
+          </button>
+        } @else {
+          <span></span>
+        }
+        <span class="page-of">Page {{ d.page + 1 }} of {{ steps().length }}</span>
+        @if (current.kind === 'submit') {
+          <button
+            type="button"
+            class="btn btn-primary submit"
+            [disabled]="sending()"
+            (click)="submit()"
+          >
+            @if (sending()) {
+              <ov-spinner />
+            }
+            Submit answers
+          </button>
+        } @else {
+          <button type="button" class="btn btn-primary next" (click)="next()">
+            {{ current.kind === 'intro' ? 'Start' : 'Next' }}
+          </button>
+        }
+      </div>
+    </section>
+  </div>
+</div>

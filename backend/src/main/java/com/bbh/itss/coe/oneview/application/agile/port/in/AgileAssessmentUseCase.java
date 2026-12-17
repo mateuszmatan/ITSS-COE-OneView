@@ -1,25 +1,36 @@
 package com.bbh.itss.coe.oneview.application.agile.port.in;
 
-import com.bbh.itss.coe.oneview.domain.agile.AgileAssessment;
-import com.bbh.itss.coe.oneview.domain.agile.AgileDimension;
-import com.bbh.itss.coe.oneview.domain.agile.AgileProfile;
+import com.bbh.itss.coe.oneview.domain.agile.AgileNotification;
+import com.bbh.itss.coe.oneview.domain.agile.AssessmentOpening;
+import com.bbh.itss.coe.oneview.domain.agile.OutgoingNotification;
+import com.bbh.itss.coe.oneview.domain.agile.Person;
+import com.bbh.itss.coe.oneview.domain.agile.Viewer;
 
-import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 
 public interface AgileAssessmentUseCase {
 
-    List<AgileApplicationView> applications();
+    AssessmentSubject subjectOfProduct(long productId);
 
-    AgileApplicationView application(long productId);
+    AssessmentSubject subjectOfAssessment(long assessmentId);
 
-    AgileApplicationView changeProfile(long productId, Long version, AgileProfile changed);
+    AgileProductView product(Viewer viewer, long productId);
 
-    AgileAssessment recordAssessment(long productId, LocalDate assessedOn, String assessor,
-                                     Map<AgileDimension, Integer> levels, String notes);
+    Notified<AssessmentView> request(Viewer viewer, long productId, String note);
 
-    AgileAssessment assessment(long assessmentId);
+    AssessmentStart start(Viewer viewer, long productId, AssessmentOpening opening, List<Person> participants);
 
-    void deleteAssessment(long assessmentId);
+    AssessmentView cancel(Viewer viewer, long assessmentId, Long version);
+
+    List<ParticipantView> participants(Viewer viewer, long assessmentId);
+
+    InvitationView invite(Viewer viewer, long assessmentId, List<Person> participants, String message);
+
+    List<OutgoingNotification> removeParticipant(Viewer viewer, long assessmentId, long participantId);
+
+    Notified<Integer> remind(Viewer viewer, long assessmentId, List<Long> participantIds);
+
+    MaturityResultsView results(Viewer viewer, long assessmentId);
+
+    List<AgileNotification> notifications(Viewer viewer, long productId);
 }

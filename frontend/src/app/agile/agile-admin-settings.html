@@ -1,0 +1,238 @@
+<ov-agile-view-as [access]="access()" [model]="model()" />
+
+@if (denied()) {
+  <ov-agile-no-access [error]="settings.error()" [access]="access()" />
+} @else {
+  @if (settings.isLoading()) {
+    <ov-loading />
+  }
+
+  @if (settings.error(); as error) {
+    <ov-load-error what="The settings of Agile COE" [error]="error" (retry)="settings.reload()" />
+  } @else if (shown(); as current) {
+    @if (conflict()) {
+      <div class="banner danger conflict" role="alert">
+        <div class="banner-text">
+          <strong>Someone else saved the settings of Agile COE after you opened this page.</strong>
+          Your changes were not saved, so nothing was overwritten. Reload to get the current
+          settings, then make your changes again.
+        </div>
+        <button type="button" class="btn btn-primary" (click)="reload()">Reload</button>
+      </div>
+    }
+
+    <form class="settings-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <section class="card assessments-settings">
+        <header class="list-header">
+          <div class="list-title">
+            <h2>Assessments</h2>
+          </div>
+        </header>
+        <p class="section-help">
+          How assessments run. A change applies to the assessments started from now on; an
+          assessment that already runs keeps the threshold it started with.
+        </p>
+        <div class="form-fields">
+          <ov-form-field
+            class="span-3"
+            help="The share of the invited people who must respond before the results are shown and the report can be requested. Below it the answers of the few who responded could be recognised."
+          >
+            <ov-label>Participation threshold (%)</ov-label>
+            <input
+              ovInput
+              type="number"
+              min="1"
+              max="100"
+              step="1"
+              inputmode="numeric"
+              formControlName="participationThreshold"
+            />
+            <ov-hint>From 1 to 100; 70 by default</ov-hint>
+            <ov-error>{{ errorText(form.controls.participationThreshold) }}</ov-error>
+          </ov-form-field>
+          <ov-form-field
+            class="span-3"
+            help="How long the result of a completed assessment stays valid; then the product is due for its next assessment. The requirements name both a yearly and a twice-yearly assessment, so the six months are provisional until the Agile COE confirms the policy."
+          >
+            <ov-label
+              >Validity in months
+              @if (!current.validityConfirmed) {
+                <span class="chip warning pending">{{ pending }}</span>
+              }
+            </ov-label>
+            <input
+              ovInput
+              type="number"
+              min="1"
+              max="60"
+              step="1"
+              inputmode="numeric"
+              formControlName="validityMonths"
+            />
+            <ov-hint>From 1 to 60; 6 by default</ov-hint>
+            <ov-error>{{ errorText(form.controls.validityMonths) }}</ov-error>
+          </ov-form-field>
+          <ov-form-field
+            class="span-3"
+            help="After how many days without a response a pending participant is marked 'reminder due' on the product page, counted from the invitation or from the last reminder. Reminders are sent by a person; OneView sends none on its own."
+          >
+            <ov-label>Reminder due after (days)</ov-label>
+            <input
+              ovInput
+              type="number"
+              min="1"
+              max="90"
+              step="1"
+              inputmode="numeric"
+              formControlName="reminderAfterDays"
+            />
+            <ov-hint>From 1 to 90; 7 by default</ov-hint>
+            <ov-error>{{ errorText(form.controls.reminderAfterDays) }}</ov-error>
+          </ov-form-field>
+          <ov-form-field
+            class="span-3"
+            help="How many days the invited people get to respond: the deadline of a new assessment is this many days after its start, unless the person who starts it chooses another day."
+          >
+            <ov-label>Response time (days)</ov-label>
+            <input
+              ovInput
+              type="number"
+              min="1"
+              max="180"
+              step="1"
+              inputmode="numeric"
+              formControlName="responseDays"
+            />
+            <ov-hint>From 1 to 180; 14 by default</ov-hint>
+            <ov-error>{{ errorText(form.controls.responseDays) }}</ov-error>
+          </ov-form-field>
+        </div>
+      </section>
+
+      <section class="card invitation-settings">
+        <header class="list-header">
+          <div class="list-title">
+            <h2>Invitations and report requests</h2>
+          </div>
+        </header>
+        <p class="section-help">What the notifications of Agile COE say and where they lead to.</p>
+        <div class="form-fields">
+          <ov-form-field
+            class="span-6"
+            help="The address of the agile coaches. A report request goes to the coach of the team; when the team has no coach e-mail, it goes to this address."
+          >
+            <ov-label>Coach e-mail</ov-label>
+            <input
+              ovInput
+              type="email"
+              formControlName="coachEmail"
+              autocomplete="off"
+              placeholder="agilecoreteam@bbh.com"
+            />
+            <ov-hint>Used for teams without a coach e-mail of their own</ov-hint>
+            <ov-error>{{ errorText(form.controls.coachEmail) }}</ov-error>
+          </ov-form-field>
+          <ov-form-field
+            class="span-6"
+            help="The address of OneView as the invited people open it. The personal link of an invitation starts with it. Without it, the link is the path alone, which works only for people who know the address of OneView."
+          >
+            <ov-label>Portal address</ov-label>
+            <input
+              ovInput
+              type="url"
+              formControlName="portalUrl"
+              autocomplete="off"
+              placeholder="https://oneview.bbh.com"
+            />
+            <ov-hint>{{ linkHint() }}</ov-hint>
+            <ov-error>{{ errorText(form.controls.portalUrl, urlError) }}</ov-error>
+          </ov-form-field>
+          <ov-form-field
+            class="span-12"
+            help="The message an invitation starts with. Each person receives it with the personal link to the questionnaire and the deadline. Whoever starts an assessment can change it for that assessment."
+          >
+            <ov-label>Invitation text</ov-label>
+            <textarea ovInput rows="7" formControlName="invitationText"></textarea>
+            <ov-hint>Empty: the standard invitation of the Agile COE</ov-hint>
+            <ov-error>{{ errorText(form.controls.invitationText) }}</ov-error>
+          </ov-form-field>
+        </div>
+      </section>
+
+      <div class="save-bar">
+        @if (saveError(); as message) {
+          <span class="save-error" role="alert">{{ message }}</span>
+        } @else if (form.dirty) {
+          <span class="muted">Unsaved changes</span>
+        }
+        <span class="spacer"></span>
+        <button
+          type="button"
+          class="btn btn-link"
+          [disabled]="saving() || !form.dirty"
+          (click)="discard()"
+        >
+          Discard changes
+        </button>
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="saving() || conflict() || !form.dirty"
+        >
+          @if (saving()) {
+            <ov-spinner />
+          }
+          Save settings
+        </button>
+      </div>
+    </form>
+
+    <section class="card delivery" aria-labelledby="agile-delivery-heading">
+      <header class="list-header">
+        <div class="list-title">
+          <h2 id="agile-delivery-heading">Delivery of notifications</h2>
+          <span
+            class="chip mode"
+            [class.success]="current.delivery.mode === 'WEBHOOK'"
+            [class.warning]="current.delivery.mode !== 'WEBHOOK'"
+            >{{
+              current.delivery.mode === 'WEBHOOK' ? 'Sent through the flow' : 'Recorded only'
+            }}</span
+          >
+        </div>
+      </header>
+      <p class="section-help mode-text">{{ modeText() }}</p>
+      <form class="test-form" [formGroup]="testForm" (ngSubmit)="test()" novalidate>
+        <ov-form-field
+          class="recipient"
+          help="Records a test notification for this address and hands it to the delivery, as an invitation would be. The answer says honestly whether it was sent, only recorded or refused."
+        >
+          <ov-label>Recipient of the test</ov-label>
+          <input
+            ovInput
+            type="email"
+            formControlName="recipient"
+            autocomplete="off"
+            placeholder="your.name@bbh.com"
+          />
+          <ov-error>{{ errorText(testForm.controls.recipient) }}</ov-error>
+        </ov-form-field>
+        <button type="submit" class="btn btn-outline-primary send-test" [disabled]="testing()">
+          @if (testing()) {
+            <ov-spinner />
+          }
+          Send a test notification
+        </button>
+      </form>
+      @if (testLook(); as look) {
+        <p class="test-result" role="status">
+          <span class="chip" [class]="look.tone">{{ look.label }}</span
+          >&ngsp;<span class="test-text">{{ look.text }}</span>
+        </p>
+      }
+      @if (testError(); as message) {
+        <div class="banner danger test-error" role="alert">{{ message }}</div>
+      }
+    </section>
+  }
+}
